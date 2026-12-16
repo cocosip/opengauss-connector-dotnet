@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <!-- The upstream GIS suites are compiled out unless these switches are defined; enable both so the
          PostGIS GeoJSON and NetTopologySuite round-trip tests are discovered by the live-server run. -->
