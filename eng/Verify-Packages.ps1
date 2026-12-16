@@ -193,12 +193,15 @@ namespace Consume
             Write-Host "  ok: $tfm ($asset)"
         }
 
-        # The netstandard2.1 asset is neither the .NET Framework asset nor a modern asset. Load that exact
-        # DLL directly on the net10.0 host so its runtime behavior is exercised as well, and compare the
-        # copied file hash with the packaged asset to prove the modern asset was not substituted.
+        # The netstandard2.1 assets are neither the .NET Framework assets nor the modern assets. Load those
+        # exact DLLs directly on the net10.0 host so their runtime behavior is exercised as well, and compare
+        # the copied file hashes with the packaged assets to prove the modern assets were not substituted.
         $standard21Host = Join-Path $work 'run-netstandard21'
         New-Item -ItemType Directory -Force -Path $standard21Host | Out-Null
-        $ns21Dll = Join-Path $work 'OpenGaussConnector/lib/netstandard2.1/OpenGaussConnector.dll'
+        $ns21References = ($packages | ForEach-Object {
+            $dll = Join-Path $work "$_/lib/netstandard2.1/$_.dll"
+            "    <Reference Include=`"$_`"><HintPath>$dll</HintPath></Reference>"
+        }) -join "`n"
         @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -208,18 +211,27 @@ namespace Consume
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="OpenGaussConnector">
-      <HintPath>$ns21Dll</HintPath>
-    </Reference>
+$ns21References
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+    <PackageReference Include="OpenTelemetry" Version="1.20.1" />
+    <PackageReference Include="GeoJSON.Net" Version="1.4.1" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="NetTopologySuite.IO.PostGIS" Version="2.1.0" />
+    <PackageReference Include="NodaTime" Version="3.3.7" />
   </ItemGroup>
 </Project>
 "@ | Set-Content (Join-Path $standard21Host 'run-netstandard21.csproj')
         @'
 using System;
 using System.Data;
+using System.Data.Common;
+using Microsoft.Extensions.DependencyInjection;
 using OpenGaussConnector;
+using OpenTelemetry;
+using OpenTelemetry.Trace;
 
-var csb = new OpenGaussConnectionStringBuilder("Host=127.0.0.1;Port=5432;Database=probe;Username=u;Password=p");
+var connectionString = "Host=127.0.0.1;Port=5432;Database=probe;Username=u;Password=p";
+var csb = new OpenGaussConnectionStringBuilder(connectionString);
 using var connection = new OpenGaussConnection(csb.ConnectionString);
 if (connection.State != ConnectionState.Closed)
     throw new Exception("connection must be closed");
@@ -227,6 +239,19 @@ if (connection.Database != "probe")
     throw new Exception("database was " + connection.Database);
 if (OpenGaussFactory.Instance.GetType() != typeof(OpenGaussFactory))
     throw new Exception("factory type mismatch");
+using var provider = new ServiceCollection()
+    .AddOpenGaussConnection(connectionString)
+    .BuildServiceProvider();
+if (provider.GetRequiredService<DbConnection>() is not OpenGaussConnection)
+    throw new Exception("DI did not resolve the connection alias");
+OpenGaussConnection.GlobalTypeMapper
+    .UseNodaTime()
+    .UseGeoJson()
+    .UseNetTopologySuite()
+    .UseJsonNet();
+using var tracerProvider = Sdk.CreateTracerProviderBuilder().AddOpenGauss().Build();
+if (tracerProvider is null)
+    throw new Exception("OpenTelemetry plugin did not build a provider");
 Console.WriteLine("netstandard2.1 asset ok");
 '@ | Set-Content (Join-Path $standard21Host 'Program.cs')
         & dotnet build (Join-Path $standard21Host 'run-netstandard21.csproj') -c $Configuration --nologo
@@ -235,12 +260,16 @@ Console.WriteLine("netstandard2.1 asset ok");
             & dotnet (Join-Path $standard21Host "bin/$Configuration/net10.0/run-netstandard21.dll")
             if ($LASTEXITCODE -ne 0) { Fail 'netstandard2.1 host: run failed' }
             else {
-                $copied = Join-Path $standard21Host "bin/$Configuration/net10.0/OpenGaussConnector.dll"
-                if (-not (Test-Path $copied) -or (Get-FileHash $copied).Hash -ne (Get-FileHash $ns21Dll).Hash) {
-                    Fail 'netstandard2.1 host: did not run the netstandard2.1 asset'
+                $mismatch = $packages | Where-Object {
+                    $source = Join-Path $work "$_/lib/netstandard2.1/$_.dll"
+                    $copied = Join-Path $standard21Host "bin/$Configuration/net10.0/$_.dll"
+                    -not (Test-Path $copied) -or (Get-FileHash $copied).Hash -ne (Get-FileHash $source).Hash
+                }
+                if ($mismatch) {
+                    Fail "netstandard2.1 host: did not run the netstandard2.1 assets: $($mismatch -join ', ')"
                 }
                 else {
-                    Write-Host '  ok: netstandard2.1 asset on a net10.0 host'
+                    Write-Host '  ok: netstandard2.1 assets on a net10.0 host'
                 }
             }
         }
