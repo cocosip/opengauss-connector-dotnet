@@ -100,6 +100,14 @@ $env:OPENGAUSS_TEST_DB = 'Host=127.0.0.1;Port=15432;Username=gaussdb;Password=..
 dotnet test tests/OpenGaussConnector.Tests -c Release
 ```
 
+The suites create and drop databases, roles and other objects, so use a dedicated test instance. The
+script below builds once and runs the core, plugin, NodaTime and ADO.NET specification suites on
+`net8.0`, `net9.0` and `net10.0`, writing TRX results under `TestResults/Live`:
+
+```powershell
+./eng/Test-Live.ps1
+```
+
 ## Continuous integration
 
 [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on Windows and Linux:

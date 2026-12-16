@@ -84,6 +84,8 @@ The offline baseline is complete; the next unblocked step is M2 against a real o
 
 A disposable or dedicated test environment is preferred: the suites create and drop databases, tables, roles and replication objects, and may change session settings. Credentials should not be committed to the repository; they can be supplied locally through `OPENGAUSS_TEST_DB`.
 
+Once the variable is set, `eng/Test-Live.ps1` is the live entry point: it builds once and runs the core, plugin, NodaTime and specification suites on `net8.0`, `net9.0` and `net10.0`, recording TRX files in `TestResults/Live`. Without the variable it stops with a configuration error before building.
+
 ### Order for live-server runs
 
 1. Prepare single-node environments for 6.0.6 and 7.0.0, and record the release form, build number, database modes that can be created, test account privileges and authentication configuration.
