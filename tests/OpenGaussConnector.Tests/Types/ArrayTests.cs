@@ -407,13 +407,19 @@ namespace OpenGaussConnector.Tests.Types
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand(@"SELECT '{ ""2014-01-04"", ""2014-01-08"" }'::DATE[]", conn);
             var expectedRegular = new[] { new DateTime(2014, 1, 4), new DateTime(2014, 1, 8) };
-            var expectedPsv = new[] { new OpenGaussDate(2014, 1, 4), new OpenGaussDate(2014, 1, 8) };
+            var dateAsTimestamp = conn.CompatibilityMode == "A";
+            Array expectedPsv = dateAsTimestamp
+                ? new OpenGaussDateTime[] { new OpenGaussDateTime(2014, 1, 4, 0, 0, 0), new OpenGaussDateTime(2014, 1, 8, 0, 0, 0) }
+                : new OpenGaussDate[] { new OpenGaussDate(2014, 1, 4), new OpenGaussDate(2014, 1, 8) };
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
             Assert.That(reader.GetValue(0), Is.EqualTo(expectedRegular));
             Assert.That(reader.GetFieldValue<DateTime[]>(0), Is.EqualTo(expectedRegular));
             Assert.That(reader.GetProviderSpecificValue(0), Is.EqualTo(expectedPsv));
-            Assert.That(reader.GetFieldValue<OpenGaussDate[]>(0), Is.EqualTo(expectedPsv));
+            if (dateAsTimestamp)
+                Assert.That(reader.GetFieldValue<OpenGaussDateTime[]>(0), Is.EqualTo(expectedPsv));
+            else
+                Assert.That(reader.GetFieldValue<OpenGaussDate[]>(0), Is.EqualTo(expectedPsv));
         }
 #pragma warning restore 618
 

@@ -150,12 +150,16 @@ $expected = @(
     'src/OpenGaussConnector/OpenGaussDataReader.cs'
     'src/OpenGaussConnector/OpenGaussOperationInProgressException.cs'
     'src/OpenGaussConnector/TypeMapping/ConnectorTypeMapper.cs'
+    'src/OpenGaussConnector/OpenGaussSchema.cs'
     'tests/OpenGaussConnector.Specification.Tests/OpenGaussDataReaderTests.cs'
     'tests/OpenGaussConnector.Tests/ConnectionTests.cs'
+    'tests/OpenGaussConnector.Tests/CommandBuilderTests.cs'
     'tests/OpenGaussConnector.Tests/ExceptionTests.cs'
     'tests/OpenGaussConnector.Tests/MultipleHostsTests.cs'
     'tests/OpenGaussConnector.Tests/PoolTests.cs'
+    'tests/OpenGaussConnector.Tests/ReaderTests.cs'
     'tests/OpenGaussConnector.Tests/SecurityTests.cs'
+    'tests/OpenGaussConnector.Tests/Types/ArrayTests.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

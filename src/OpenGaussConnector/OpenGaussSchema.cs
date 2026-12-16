@@ -325,6 +325,11 @@ WHERE
             using var command = BuildCommand(conn, getIndexes, restrictions, false, "current_database()", "n.nspname", "t.relname", "i.relname");
             using var adapter = new OpenGaussDataAdapter(command);
             await adapter.Fill(indexes, async, cancellationToken);
+            // Oracle-compatible modes treat the empty string literal as NULL; the column is defined as a
+            // constant empty description, so expose the empty string the schema contract promises.
+            foreach (DataRow row in indexes.Rows)
+                if (row.IsNull("type_desc"))
+                    row["type_desc"] = "";
 
             return indexes;
         }
