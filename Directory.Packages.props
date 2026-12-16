@@ -17,7 +17,8 @@
   <!-- netstandard2.0 / 2.1 assets: BCL supplements not present in those reference sets. -->
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'netstandard2.1' ">
     <PackageVersion Include="System.Runtime.CompilerServices.Unsafe" Version="[6.1.2,)" />
-    <PackageVersion Include="System.Text.Json" Version="[10.0.0,)" />
+    <!-- 10.0.0 is flagged by NuGet audit (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89); floor at the patched line. -->
+    <PackageVersion Include="System.Text.Json" Version="[10.0.16,)" />
     <PackageVersion Include="System.Threading.Channels" Version="[10.0.0,)" />
     <PackageVersion Include="System.Collections.Immutable" Version="[10.0.0,)" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="[10.0.0,)" />
