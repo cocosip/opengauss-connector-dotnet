@@ -13,11 +13,12 @@ identity and the modern .NET target set. All public ADO.NET type names are prese
 
 ## Status
 
-Version `0.1.0` is a pre-release used for the first milestone: the core provider, the data source and
-dependency injection integration, the five extension packages and the migrated test suites all build,
-and the offline test entry passes. Nothing has been published to NuGet yet, and no package has been run
-against a live server in this repository's history — see the [development progress](docs/opengauss-connector-progress.md)
-document for what has and has not been verified.
+Version `0.1.0` is a pre-release used for the first milestone: the core provider, data source and
+dependency injection integration, the five extension packages and the migrated test suites all build
+and pass the offline tests. The packages have also passed live verification against openGauss 7.0.0 LTS
+(build `2397a86f`) in PG mode on `net8.0`, `net9.0` and `net10.0`; the 6.0.6 LTS matrix and
+PostGIS-dependent cases remain unavailable. Nothing has been published to NuGet yet — see the
+[development progress](docs/opengauss-connector-progress.md) document for what has and has not been verified.
 
 ## Packages
 
@@ -43,7 +44,7 @@ var connectionString = "Host=myserver;Port=5432;Database=mydb;Username=myuser;Pa
 await using var connection = new OpenGaussConnection(connectionString);
 await connection.OpenAsync();
 
-await using var command = new OpenGaussCommand("SELECT name FROM cities WHERE population > @min", connection);
+using var command = new OpenGaussCommand("SELECT name FROM cities WHERE population > @min", connection);
 command.Parameters.Add(new OpenGaussParameter("min", 100000));
 
 await using var reader = await command.ExecuteReaderAsync();
@@ -57,7 +58,7 @@ An `OpenGaussDataSource` can replace the process-wide pool on .NET 8 and later: 
 hands out closed connections whose connection string cannot change.
 
 ```csharp
-await using var dataSource = new OpenGaussDataSourceBuilder(connectionString).Build();
+using var dataSource = new OpenGaussDataSourceBuilder(connectionString).Build();
 await using var connection = await dataSource.OpenConnectionAsync();
 ```
 
@@ -89,20 +90,24 @@ and a `.slnx` solution.
 dotnet build OpenGaussConnector.slnx -c Release
 ./eng/Test-Offline.ps1        # tests that need no server
 ./eng/Verify-Packages.ps1     # packs the seven packages, inspects them and consumes them
+                              # (with OPENGAUSS_TEST_DB set, also live-smokes all five assets)
 ./eng/Verify-UpstreamFidelity.ps1   # compares the source tree with the pinned upstream snapshot
 ```
 
 Tests that need a server read the connection string from `OPENGAUSS_TEST_DB` (`NPGSQL_TEST_DB` is still
-accepted as a fallback):
+accepted as a fallback). Set `OPENGAUSS_TEST_CA` to the server CA certificate path to run the
+trusted-root `VerifyCA`/`VerifyFull` cases instead of skipping them:
 
 ```powershell
 $env:OPENGAUSS_TEST_DB = 'Host=127.0.0.1;Port=15432;Username=gaussdb;Password=...;Database=postgres'
-dotnet test tests/OpenGaussConnector.Tests -c Release
+$env:OPENGAUSS_TEST_CA = 'C:\path\to\ca.crt'
 ```
 
 The suites create and drop databases, roles and other objects, so use a dedicated test instance. The
-script below builds once and runs the core, plugin, NodaTime and ADO.NET specification suites on
-`net8.0`, `net9.0` and `net10.0`, writing TRX results under `TestResults/Live`:
+script below builds once and runs the core, plugin, NodaTime and ADO.NET specification suites
+sequentially per target framework on `net8.0`, `net9.0` and `net10.0`, writing TRX results under
+`TestResults/Live`. The upstream tests expect a `gaussdb` schema; see the Live Verification Record in
+the progress document for the scratch-database setup used on 7.0.0:
 
 ```powershell
 ./eng/Test-Live.ps1
