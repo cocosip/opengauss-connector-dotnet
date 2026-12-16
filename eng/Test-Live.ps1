@@ -9,7 +9,8 @@ the solution once, runs the core, plugin (GeoJSON, NetTopologySuite, Json.NET), 
 specification suites on net8.0, net9.0 and net10.0, and writes TRX results under TestResults/Live.
 
 The GeoJSON and NetTopologySuite cases require the PostGIS extension on the test server. A missing
-connection string is reported before any build or test runs.
+connection string is reported before any build or test runs. Set OPENGAUSS_TEST_CA to the server's
+CA certificate path to run the trusted-root VerifyCA/VerifyFull tests instead of skipping them.
 
 .PARAMETER Configuration
 Build configuration; Release by default.

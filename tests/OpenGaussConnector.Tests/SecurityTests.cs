@@ -56,6 +56,34 @@ namespace OpenGaussConnector.Tests
             Assert.That(ex.InnerException, Is.TypeOf<AuthenticationException>());
         }
 
+        [Test]
+        public void VerifyCA_accepts_certificate_with_trusted_root()
+            => AssertTrustedRoot(SslMode.VerifyCA);
+
+        [Test]
+        public void VerifyFull_accepts_certificate_with_trusted_root()
+            => AssertTrustedRoot(SslMode.VerifyFull);
+
+        void AssertTrustedRoot(SslMode sslMode)
+        {
+            var root = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_CA");
+            if (string.IsNullOrWhiteSpace(root))
+            {
+                Assert.Ignore("Set OPENGAUSS_TEST_CA to the server CA certificate path to run TLS root verification.");
+                return;
+            }
+
+            var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
+            {
+                SslMode = sslMode,
+                RootCertificate = root,
+                CheckCertificateRevocation = false
+            };
+
+            using var conn = OpenConnection(csb);
+            Assert.That(conn.IsSecure, Is.True);
+        }
+
         [Test, Description("Makes sure that ssl_renegotiation_limit is always 0, renegotiation is buggy")]
         public void No_ssl_renegotiation()
         {

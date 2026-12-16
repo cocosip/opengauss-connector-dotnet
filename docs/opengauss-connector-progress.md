@@ -37,7 +37,7 @@ Updated 2026-12-16
 | M0 · Establish design baseline | Done this round | Record upstream snapshot, versioned materials, scope and capability acceptance rules. |
 | M1 · Core, DI and five upstream extension ports | Done | Core, generator, DataSource, DI, the five extension packages, test project integration, packing and independent consumption verification are done: seven packages, five assets each, consumers on all five TFM sets. [M1 kickoff checklist](opengauss-connector-m1.md) |
 | M2 · 6.0.6 LTS core live runs | Blocked on 6.0.6 instance | The provided host is 7.0.0 LTS, so the 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) still needs a 6.0.6 LTS test instance. |
-| M3 · 7.0.0 LTS and cross-version regression | In progress | Baseline live suites passed on 7.0.0 build `2397a86f` for `net8.0`/`net9.0`/`net10.0` (core 2850 passed/363 skipped, plugins 20/58, NodaTime 60/40, specification 200/0 per runtime, 0 failed). Remaining: PostGIS-dependent GeoJSON/NetTopologySuite cases (host lacks PostGIS), TLS VerifyCA/VerifyFull matrix, catalog/version-conflict/upgrade scenarios and cross-version regression against 6.0.6. |
+| M3 · 7.0.0 LTS and cross-version regression | In progress | Baseline live suites passed on 7.0.0 build `2397a86f` for `net8.0`/`net9.0`/`net10.0` (core 2850 passed/363 skipped, plugins 20/58, NodaTime 60/40, specification 200/0 per runtime, 0 failed). Additional live checks passed on all three runtimes: trusted-root VerifyCA and VerifyFull, live `OpenGaussDataSource` query, and DataSource/DI smoke; A/B/PG modes were probed successfully. Remaining: PostGIS-dependent GeoJSON/NetTopologySuite cases (host lacks PostGIS), catalog/version-conflict/upgrade scenarios and cross-version regression against 6.0.6. |
 | M4 · Priority features and pre-release | Not started | Advance P1 items such as mixed authentication, SM3, primary/standby, batching, COPY, procedures and extension metadata per test results. Validate the consumption reports of the seven packages and the corresponding environment capabilities, and record known limitations and skip reasons. |
 | M5 · Specialized enhancements | To assess | Track the oGRAC, ATF, TLCP, fully encrypted and replication output plugins separately. |
 
@@ -101,6 +101,17 @@ Fixes required by the live runs:
 5. **Test harness and live runner**: pinned `xunit` 2.4.1 for `AdoNet.Specification.Tests 2.0.0-alpha8`; PostGIS unavailable now skips the GIS fixture instead of failing with a broken-connection error; environment-dependent fixtures use `OPENGAUSS_TEST_DB` (spec override for Npgsql null-text behavior, localhost closed port for physical failure, `pg_backend_pid()` for lifetime, `No_ssl_renegotiation` skipped on openGauss, `Serialization` skipped on .NET 8+); `eng/Test-Live.ps1` runs each target framework sequentially because `dotnet test` multi-targets TFMs concurrently and deterministic fixture names collide in the shared `gaussdb` schema.
 
 Post-change verification: `dotnet build OpenGaussConnector.slnx -c Release` passed with 0 warnings/0 errors; `eng/Test-Offline.ps1 -Configuration Release` passed 714 cases; `eng/Verify-Packages.ps1 -Configuration Release` passed all 7 packages × 5 assets including Package Validation and all consumers; `eng/Verify-UpstreamFidelity.ps1` reported no unexpected differences. The scratch `og_connector_live` database and test-residue database were dropped after the run.
+
+Additional live checks after the baseline run (all three test runtimes `net8.0`/`net9.0`/`net10.0`):
+
+| Check | Result |
+| --- | --- |
+| `SecurityTests.VerifyCA_accepts_certificate_with_trusted_root` and `VerifyFull_accepts_certificate_with_trusted_root` | Passed 2/2 per runtime using `OPENGAUSS_TEST_CA` pointing at the server's `ca.crt` copied read-only from the host; `Reject_self_signed_certificate(VerifyCA/VerifyFull)` also passed 2/2 per runtime |
+| `OpenGaussDataSourceTests.DataSource_opens_connection_and_executes_query` | Passed per runtime against `postgres`; `OpenGaussDataSource` returns a closed `OpenGaussConnection`, opens it, executes `SELECT 42` and closes it |
+| Live DataSource + DI smoke probe | Passed on all three runtimes using `OpenGaussDataSourceBuilder` and `ServiceCollection.AddOpenGaussDataSource` / `AddOpenGaussConnection`: opened connections and executed scalar queries (`42`, `current_database()`, `7`) |
+| Compatibility mode probes | `appdb` reports `CompatibilityMode=PG`, `appdb_a` reports `A`, `appdb_b` reports `B` with `OpenGaussVersion=7.0.0`; `SELECT 1` succeeded in all three |
+
+The trusted-root TLS tests skip when `OPENGAUSS_TEST_CA` is not set; `eng/Test-Live.ps1` documents this optional variable. No private key or credential was copied.
 
 Remaining gaps: a 6.0.6 LTS instance for M2; a PostGIS-enabled instance (or installing PostGIS on the 7.0.0 host) for the 54 GIS cases; and the full TLS/version/catalog matrix for M3.
 
