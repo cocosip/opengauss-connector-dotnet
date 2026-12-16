@@ -26,8 +26,8 @@ Updated 2026-12-16
 | Trimming and Native AOT (B07) | Measured, not supported | `dotnet publish tests/OpenGaussConnector.TrimmingTests -r win-x64 --self-contained true` fails trim analysis with IL2026, IL2060, IL2070, IL2087 and IL2093 in 8 files: `JsonHandler` uses the reflection-based `JsonSerializer` overloads, `ArrayHandler`/`NullableHandler` call `MakeGenericMethod`, `ConnectorTypeMapper` reflects over `ImplementedInterfaces`, `UnmappedEnumHandler`/`OpenGaussRange` pass unannotated type arguments, and `GetFieldType` disagrees with the base annotation. The legacy project had the same publish settings and no suppressions, so the gap is inherited. Closing it needs `JsonTypeInfo`/`JsonSerializerContext` support plus annotations validated against a live server, so it is an M4 item. |
 | Continuous integration | Done | `.github/workflows/ci-cd.yml` builds and runs the offline suites on Windows and Linux for every push to `master` and every pull request. Pull requests to `master`, pushes to `master`, manual dispatches and version tags run `eng/Verify-Packages.ps1` on Windows (the net48 consumer needs it), which includes the package-validation API compatibility check; a tag publishes the seven packages through NuGet trusted publishing and creates the GitHub release. `<Version>` stays the single version source and a mismatched tag fails the run. Live-server suites stay out of the pipeline because the runners have no openGauss instance. |
 | Batch usage from a Standard-compiled library | Known limitation, recorded | Virtual batch members resolve through the netstandard `DbBatch` shim, so a library compiled against the Standard asset that calls a batch fails on .NET 6+ with `TypeLoadException`; non-batch APIs bind normally. A library that needs batches must multi-target or keep the calls in the application assembly. [M1 checklist](opengauss-connector-m1.md) |
-| Server live runs | Not started | No package has been exercised against a real server; the M2 environments are still to be established. |
-| Actual deployment version and upgrade status | To confirm | Checked public materials for 6.0.6 and 7.0.0 LTS. The user environment's version, release form and upgrade situation are to be collected. |
+| Server live runs | 7.0.0 baseline passed 2026-12-16 | Against the provided openGauss 7.0.0 LTS instance (build `2397a86f`), the core, plugin, NodaTime and ADO.NET specification suites pass on `net8.0`, `net9.0` and `net10.0` with 0 failures. GeoJSON/NetTopologySuite remain skipped because the host has no PostGIS extension. The 6.0.6 M2 instance is still pending. See the Live Verification Record below. |
+| Actual deployment version and upgrade status | 7.0.0 LTS observed 2026-12-16 | Driver identified `OpenGaussVersion=7.0.0`, `LongServerVersion=(openGauss 7.0.0 build 2397a86f) ...`; `CompatibilityMode=PG` on the scratch PG database and `A` on maintenance `postgres`. The manual records 7.0.0 LTS minimal single-node, openEuler 22.03 x86_64, `ssl=on`; 6.0.6 remains unavailable for M2. |
 | Development machine SDK and runtime | Inventoried | Detected 10.0.403 SDK and .NET 8/9/10 runtimes; the repository sets no `global.json` and uses the installed SDK directly. The exact versions used by CI are to be recorded. |
 
 ## Milestones
@@ -36,8 +36,8 @@ Updated 2026-12-16
 | --- | --- | --- |
 | M0 · Establish design baseline | Done this round | Record upstream snapshot, versioned materials, scope and capability acceptance rules. |
 | M1 · Core, DI and five upstream extension ports | Done | Core, generator, DataSource, DI, the five extension packages, test project integration, packing and independent consumption verification are done: seven packages, five assets each, consumers on all five TFM sets. [M1 kickoff checklist](opengauss-connector-m1.md) |
-| M2 · 6.0.6 LTS core live runs | Not started | Verify P0 items C01, C02, C05, C07, C08, C13 and E01–E03, E10, T01–T03, T06, T07. Record results per A, B, PG. Complete the five-asset live smoke test in one verified mode, and create a connection through the DI path. |
-| M3 · 7.0.0 LTS and cross-version regression | Not started | Repeat the M2 core cases and the five-asset smoke test, complete per-package functional acceptance for the X01–X05 supported environments. Check catalog, compatibility mode, extension and type differences. Test version conflicts, unknown versions, mixed nodes and physical connection rebuild after upgrade. |
+| M2 · 6.0.6 LTS core live runs | Blocked on 6.0.6 instance | The provided host is 7.0.0 LTS, so the 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) still needs a 6.0.6 LTS test instance. |
+| M3 · 7.0.0 LTS and cross-version regression | In progress | Baseline live suites passed on 7.0.0 build `2397a86f` for `net8.0`/`net9.0`/`net10.0` (core 2850 passed/363 skipped, plugins 20/58, NodaTime 60/40, specification 200/0 per runtime, 0 failed). Remaining: PostGIS-dependent GeoJSON/NetTopologySuite cases (host lacks PostGIS), TLS VerifyCA/VerifyFull matrix, catalog/version-conflict/upgrade scenarios and cross-version regression against 6.0.6. |
 | M4 · Priority features and pre-release | Not started | Advance P1 items such as mixed authentication, SM3, primary/standby, batching, COPY, procedures and extension metadata per test results. Validate the consumption reports of the seven packages and the corresponding environment capabilities, and record known limitations and skip reasons. |
 | M5 · Specialized enhancements | To assess | Track the oGRAC, ATF, TLCP, fully encrypted and replication output plugins separately. |
 
@@ -68,11 +68,45 @@ Each stage closes with "build → test → review → update this file → commi
 | `eng/Verify-Packages.ps1 -Configuration Release` | Passed: 7 packages, 5 assets each; throwaway consumers ran on netstandard2.0, netstandard2.1, net8.0, net9.0, net10.0 and net48 (via the Standard asset); all seven exact netstandard2.1 DLLs also ran together on a net10.0 host. |
 | `dotnet pack` with `EnablePackageValidation=true` | Passed for all seven product projects; only the core package needed the documented compatibility suppressions. |
 | `eng/Verify-UpstreamFidelity.ps1` | No unexpected differences after recording tracing and test-harness deviations D20–D21. |
-| Live-server suites | Still not run; see M2 and the requested inputs below. |
+| Live-server suites | Ran 2026-12-16 against openGauss 7.0.0 LTS build `2397a86f`; all four suites pass on `net8.0`, `net9.0`, `net10.0` with 0 failures. See the Live Verification Record below for counts, skips and the 6.0.6/PostGIS gaps. |
+
+## Live Verification Record (2026-12-16, openGauss 7.0.0 build 2397a86f)
+
+Environment supplied by the project owner; no credentials are recorded here.
+
+| Item | Value |
+| --- | --- |
+| Server | openGauss 7.0.0 LTS, build `2397a86f`, minimal single-node, x86_64 openEuler 22.03, port 5432, `ssl=on` |
+| Driver probes | `SELECT version()` parsed as `OpenGaussVersion=7.0.0`; `LongServerVersion` stored the full version string; `CompatibilityMode=PG` on the scratch database (`A` on maintenance `postgres`); `SHOW ssl` = `on`; Remote TCP SHA256 login worked with `ogadmin` (SYSADMIN) |
+| Scratch database | `og_connector_live`, `TEMPLATE template0 DBCOMPATIBILITY 'PG'`, owner `ogadmin`; created schema `gaussdb` and set database `search_path` to `gaussdb, public` because the upstream test expectations hard-code the `gaussdb` schema while this 7.0.0 instance defaults to `public` |
+| Extensions | `pg_available_extensions` contains `age`, `dolphin`, `postgres_fdw`, `timescaledb` only; **no PostGIS** |
+| Live command | `$env:OPENGAUSS_TEST_DB = '...'; ./eng/Test-Live.ps1 -Configuration Release` (fixtures create and drop temporary databases, functions, roles and replication objects; use a disposable instance only) |
+| TLS | Default suite connection string used `SslMode=Prefer` (matching the upstream mock tests); explicit `SSL Mode=Require;Trust Server Certificate=true` connection to 7.0.0 succeeded in the initial probe. Full VerifyCA/VerifyFull remains for the C05 matrix |
+
+| Suite | `net8.0` | `net9.0` | `net10.0` |
+| --- | --- | --- | --- |
+| Core | 2850 passed, 363 skipped, 0 failed | 2850 passed, 363 skipped, 0 failed | 2850 passed, 363 skipped, 0 failed |
+| Plugin (GeoJSON + NetTopologySuite + Json.NET) | 20 passed, 58 skipped, 0 failed | 20 passed, 58 skipped, 0 failed | 20 passed, 58 skipped, 0 failed |
+| NodaTime | 60 passed, 40 skipped, 0 failed | 60 passed, 40 skipped, 0 failed | 60 passed, 40 skipped, 0 failed |
+| ADO.NET specification | 200 passed, 0 skipped, 0 failed | 200 passed, 0 skipped, 0 failed | 200 passed, 0 skipped, 0 failed |
+
+Skips are not new failures: core has the upstream `[Ignore]`/`[Explicit]`/multiplexing exclusions plus `No_ssl_renegotiation` (openGauss does not implement `DISCARD ALL`, SQLSTATE 0A000) and `Serialization` (`BinaryFormatter` disabled on .NET 8+); plugin skips include 54 GeoJSON/NetTopologySuite cases gated by missing PostGIS and 4 upstream Json.NET ignores; NodaTime has its upstream ignored cases. The 78 plugin cases are discovered, and all 20 Json.NET cases run and pass. TRX files are under `TestResults/Live/`.
+
+Fixes required by the live runs:
+
+1. **NodaTime plugin source generator**: added the source-generator analyzer reference to `OpenGaussConnector.NodaTime.csproj`. Its handlers implement additional `IOpenGaussSimpleTypeHandler<T>` interfaces; without generated object-level dispatch, writes failed with `Can't write CLR type ... with handler type ...` (32 NodaTime failures reduced to 0).
+2. **openGauss pool reset**: openGauss rejects `DISCARD ALL`/`DISCARD TEMP`/`DISCARD PLANS` with 0A000. The reset message now drops the session temp schema via a `DO` block when the server identifies as openGauss, preventing temporary tables/types/domains leaking into the next logical pooled connection.
+3. **Array parameter CLR type resolution**: accepts arrays and `List<T>` (including subclasses such as `IntList`) while rejecting other `IEnumerable` values, including .NET 10's `Enumerable.Range` iterator which now implements `IList<T>`, with the friendly `"IEnumerable parameters are not supported, pass an array or List instead"` exception.
+4. **ADO.NET contracts**: `DbCommand.Connection` setter now routes through command state validation (throws while a reader is open, including for null/same replacement); empty/null `OpenGaussConnection.ConnectionString` is accepted; closed or disposed readers throw `InvalidOperationException` as the specification's exact exception type; `OpenAsync`, `GetFieldValueAsync` and `IsDBNullAsync` return canceled tasks for already-canceled tokens on non-sequential paths; `OpenGaussOperationInProgressException` now derives `InvalidOperationException`.
+5. **Test harness and live runner**: pinned `xunit` 2.4.1 for `AdoNet.Specification.Tests 2.0.0-alpha8`; PostGIS unavailable now skips the GIS fixture instead of failing with a broken-connection error; environment-dependent fixtures use `OPENGAUSS_TEST_DB` (spec override for Npgsql null-text behavior, localhost closed port for physical failure, `pg_backend_pid()` for lifetime, `No_ssl_renegotiation` skipped on openGauss, `Serialization` skipped on .NET 8+); `eng/Test-Live.ps1` runs each target framework sequentially because `dotnet test` multi-targets TFMs concurrently and deterministic fixture names collide in the shared `gaussdb` schema.
+
+Post-change verification: `dotnet build OpenGaussConnector.slnx -c Release` passed with 0 warnings/0 errors; `eng/Test-Offline.ps1 -Configuration Release` passed 714 cases; `eng/Verify-Packages.ps1 -Configuration Release` passed all 7 packages × 5 assets including Package Validation and all consumers; `eng/Verify-UpstreamFidelity.ps1` reported no unexpected differences. The scratch `og_connector_live` database and test-residue database were dropped after the run.
+
+Remaining gaps: a 6.0.6 LTS instance for M2; a PostGIS-enabled instance (or installing PostGIS on the 7.0.0 host) for the 54 GIS cases; and the full TLS/version/catalog matrix for M3.
 
 ## Requested Live-Server Environment for M2
 
-The offline baseline is complete; the next unblocked step is M2 against a real openGauss 6.0.6 LTS instance. The project owner can provide a dedicated test instance with:
+The offline baseline is complete. On 2026-12-16 an openGauss 7.0.0 LTS host (`172.16.2.101:5432`) was provided and its baseline live suites passed; see the Live Verification Record above. M2's openGauss 6.0.6 LTS matrix still needs a dedicated 6.0.6 instance. The project owner can provide a dedicated test instance with:
 
 | Input | Needed for |
 | --- | --- |
@@ -104,4 +138,4 @@ Offline results go into the staged delivery record above; the table below record
 
 | Date | Feature ID | Driver commit or package version | Server and build number | Database mode and extensions | OS / host / asset TFM | Auth / TLS / topology | Result | Log or case path |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| To run | C01, C02 | To establish | 6.0.6 LTS, build number to record | A, extensions to record | Windows or Linux / .NET 10 / `net10.0` | SHA256 / to record / single node | To run | To record |
+| 2026-12-16 | Live baseline suites (C01/C02 and ADO core coverage; C05 partial) | 0.1.0 + live-fix commits | openGauss 7.0.0 LTS build `2397a86f` | Scratch `og_connector_live`, PG mode with schema `gaussdb`; `postgres` A mode probed; no PostGIS (available: age, dolphin, postgres_fdw, timescaledb) | Windows / .NET SDK 10.0.403 / `net8.0`, `net9.0`, `net10.0` | SHA256 password / TCP / `ssl=on`; suite default `SslMode=Prefer`, explicit `Require` + trust probe passed | Core 2850 pass / 363 skip / 0 fail per runtime; Plugin 20 / 58 / 0; NodaTime 60 / 40 / 0; Specification 200 / 0 / 0; `eng/Test-Live.ps1` all suites passed (net8 core rerun after Serialization skip) | `TestResults/Live/` TRX files; `docs/opengauss-connector-progress.md` Live Verification Record; openGauss 6.0.6 M2 and PostGIS GIS cases pending |

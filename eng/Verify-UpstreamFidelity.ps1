@@ -145,6 +145,16 @@ $expected = @(
     'tests/OpenGaussConnector.Benchmarks/BenchmarkEnvironment.cs'
     'tests/OpenGaussConnector.Specification.Tests/OpenGaussDbFactoryFixture.cs'
     'tests/OpenGaussConnector.Tests/TestBase.cs'
+    # D22: live openGauss 7.0.0 and ADO.NET specification fixes.
+    'src/OpenGaussConnector/OpenGaussCommand.cs'
+    'src/OpenGaussConnector/OpenGaussDataReader.cs'
+    'src/OpenGaussConnector/OpenGaussOperationInProgressException.cs'
+    'src/OpenGaussConnector/TypeMapping/ConnectorTypeMapper.cs'
+    'tests/OpenGaussConnector.Specification.Tests/OpenGaussDataReaderTests.cs'
+    'tests/OpenGaussConnector.Tests/ExceptionTests.cs'
+    'tests/OpenGaussConnector.Tests/MultipleHostsTests.cs'
+    'tests/OpenGaussConnector.Tests/PoolTests.cs'
+    'tests/OpenGaussConnector.Tests/SecurityTests.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.
