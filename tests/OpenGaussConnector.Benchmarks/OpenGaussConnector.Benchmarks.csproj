@@ -17,4 +17,8 @@
     <ProjectReference Include="../../src/OpenGaussConnector.NetTopologySuite/OpenGaussConnector.NetTopologySuite.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/TestEnvironment.cs" Link="TestEnvironment.cs" />
+  </ItemGroup>
+
 </Project>

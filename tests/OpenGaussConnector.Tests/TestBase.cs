@@ -65,9 +65,6 @@ namespace OpenGaussConnector.Tests
                 }
                 catch (PostgresException e)
                 {
-                    if (e.SqlState == PostgresErrorCodes.InvalidPassword && connectionString == TestUtil.DefaultConnectionString)
-                        throw new Exception("Please create a user opengauss_tests as follows: CREATE USER opengauss_tests PASSWORD 'opengauss_tests' SUPERUSER");
-
                     if (e.SqlState == PostgresErrorCodes.InvalidCatalogName)
                     {
                         if (!hasLock)

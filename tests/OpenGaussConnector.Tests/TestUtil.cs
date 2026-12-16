@@ -15,19 +15,11 @@ namespace OpenGaussConnector.Tests
     public static class TestUtil
     {
         /// <summary>
-        /// Unless the NPGSQL_TEST_DB environment variable is defined, this is used as the connection string for the
-        /// test database.
-        /// </summary>
-        public const string DefaultConnectionString = "Server=127.0.0.1;Port=15432;Username=gaussdb;Password=SZoscar55#;Database=postgres;Timeout=60;Command Timeout=60";
-
-        /// <summary>
         /// The connection string that will be used when opening the connection to the tests database.
-        /// May be overridden in fixtures, e.g. to set special connection parameters
+        /// Read from OPENGAUSS_TEST_DB, with NPGSQL_TEST_DB accepted as the legacy fallback. Reading it without
+        /// either variable set throws a configuration error.
         /// </summary>
-        public static string ConnectionString { get; }
-            = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_DB")
-              ?? Environment.GetEnvironmentVariable("NPGSQL_TEST_DB")
-              ?? DefaultConnectionString;
+        public static string ConnectionString => TestEnvironment.GetConnectionString();
 
         public static bool IsOnBuildServer =>
             Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null ||

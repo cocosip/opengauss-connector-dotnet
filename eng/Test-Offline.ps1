@@ -8,9 +8,10 @@ ADO.NET specification tests) only run with OPENGAUSS_TEST_DB (or the legacy NPGS
 reachable instance. This script covers the rest, so a checkout can be verified without one:
 
 - Dependency injection registration, lifetime, disposal and logging (23 tests)
-- Extension registration and OpenTelemetry source subscription (8 tests)
+- Extension registration, OpenTelemetry subscription/redaction and mapping tables (15 tests)
 - Upstream fixtures that are pure in-memory: connection string builder, buffers, SQL parser, name
-  translator, pgpass files and entries, plus the server version probe and settings (196 tests)
+  translator, pgpass files and entries, the server version probe and settings, and the test environment
+  resolver (199 tests)
 
 .PARAMETER Configuration
 Build configuration; Release by default.
@@ -35,7 +36,8 @@ $offlineFilter = @(
     'FullyQualifiedName~WriteBufferTests',
     'FullyQualifiedName~SnakeCaseNameTranslatorTests',
     'FullyQualifiedName~SqlQueryParserTests',
-    'FullyQualifiedName~ServerVersionTests'
+    'FullyQualifiedName~ServerVersionTests',
+    'FullyQualifiedName~TestEnvironmentTests'
 ) -join '|'
 
 $suites = @(
