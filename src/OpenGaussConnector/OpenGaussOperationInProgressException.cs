@@ -1,3 +1,4 @@
+using System;
 using OpenGaussConnector.Internal;
 
 namespace OpenGaussConnector
@@ -6,7 +7,7 @@ namespace OpenGaussConnector
     /// Thrown when trying to use a connection that is already busy performing some other operation.
     /// Provides information on the already-executing operation to help with debugging.
     /// </summary>
-    public sealed class OpenGaussOperationInProgressException : OpenGaussException
+    public sealed class OpenGaussOperationInProgressException : InvalidOperationException
     {
         /// <summary>
         /// Creates a new instance of <see cref="OpenGaussOperationInProgressException" />.

@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../OpenGaussConnector/OpenGaussConnector.csproj" />
+    <ProjectReference Include="..\OpenGaussConnector.SourceGenerators\OpenGaussConnector.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

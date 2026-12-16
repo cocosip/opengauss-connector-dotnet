@@ -2108,6 +2108,13 @@ namespace OpenGaussConnector.Internal
                 sb.Append("SELECT pg_advisory_unlock_all();");
                 _resetWithoutDeallocateResponseCount += 2;
             }
+            if (DatabaseInfo.ProductVersion is not null)
+            {
+                // openGauss does not implement DISCARD (0A000). Drop the session temp schema explicitly so
+                // pooled connections do not leak temp tables, types or domains into the next logical connection.
+                sb.Append("DO $og$ DECLARE r record; BEGIN FOR r IN SELECT nspname FROM pg_namespace WHERE oid = pg_my_temp_schema() LOOP EXECUTE 'DROP SCHEMA ' || quote_ident(r.nspname) || ' CASCADE'; END LOOP; END $og$;");
+                _resetWithoutDeallocateResponseCount++;
+            }
             // if (DatabaseInfo.SupportsDiscardSequences)
             // {
             //     sb.Append("DISCARD SEQUENCES;");

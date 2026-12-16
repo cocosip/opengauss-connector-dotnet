@@ -245,6 +245,12 @@ namespace OpenGaussConnector
         internal Task Open(bool async, CancellationToken cancellationToken)
         {
             CheckClosed();
+            if (cancellationToken.IsCancellationRequested)
+            {
+                if (async)
+                    return Task.FromCanceled(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
             Debug.Assert(Connector == null);
 
             if (_pool == null)
@@ -387,6 +393,12 @@ namespace OpenGaussConnector
                     throw new InvalidOperationException("The connection string cannot be changed on a connection created by an OpenGaussDataSource.");
 
                 _userFacingConnectionString = _connectionString = value ?? string.Empty;
+                if (_connectionString.Length == 0)
+                {
+                    _pool = null;
+                    Settings = DefaultSettings;
+                    return;
+                }
                 GetPoolAndSettings();
             }
         }

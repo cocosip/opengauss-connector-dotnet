@@ -391,9 +391,11 @@ namespace OpenGaussConnector.TypeMapping
                 if (typeInfo.IsArray)
                     return GetUnderlyingType(type.GetElementType()!); // The use of bang operator is justified here as Type.GetElementType() only returns null for the Array base class which can't be mapped in a useful way.
 
-                var ilist = typeInfo.ImplementedInterfaces.FirstOrDefault(x => x.GetTypeInfo().IsGenericType && x.GetGenericTypeDefinition() == typeof(IList<>));
-                if (ilist != null)
-                    return GetUnderlyingType(ilist.GetGenericArguments()[0]);
+                // Only arrays and List<T> (including subclasses) are supported as array parameters. Other
+                // enumerables (including framework iterators implementing IList<T>) fall through to the friendly error below.
+                for (var listType = type; listType is not null; listType = listType.BaseType)
+                    if (listType.IsGenericType && listType.GetGenericTypeDefinition() == typeof(List<>))
+                        return GetUnderlyingType(listType.GetGenericArguments()[0]);
 
                 if (typeof(IList).IsAssignableFrom(type))
                     throw new NotSupportedException("Non-generic IList is a supported parameter, but the OpenGaussDbType parameter must be set on the parameter");

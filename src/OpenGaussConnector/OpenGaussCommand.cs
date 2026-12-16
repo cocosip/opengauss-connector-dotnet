@@ -224,7 +224,7 @@ namespace OpenGaussConnector
         protected override DbConnection? DbConnection
         {
             get => _connection;
-            set => _connection = (OpenGaussConnection?)value;
+            set => Connection = (OpenGaussConnection?)value;
         }
 
         /// <summary>
@@ -238,13 +238,12 @@ namespace OpenGaussConnector
             get => _connection;
             set
             {
+                if (State != CommandState.Idle)
+                    throw new InvalidOperationException("An open data reader exists for this command.");
                 if (_connection == value)
                     return;
 
-                _connection = State == CommandState.Idle
-                    ? value
-                    : throw new InvalidOperationException("An open data reader exists for this command.");
-
+                _connection = value;
                 Transaction = null;
             }
         }

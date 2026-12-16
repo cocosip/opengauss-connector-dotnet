@@ -1571,6 +1571,9 @@ namespace OpenGaussConnector
         /// <returns></returns>
         public override Task<T> GetFieldValueAsync<T>(int ordinal, CancellationToken cancellationToken)
         {
+            if (!_isSequential && cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled<T>(cancellationToken);
+
             if (typeof(T) == typeof(Stream))
                 return (Task<T>)(object)GetStreamAsync(ordinal, cancellationToken);
 
@@ -1842,6 +1845,9 @@ namespace OpenGaussConnector
         /// <returns><b>true</b> if the specified column value is equivalent to <see cref="DBNull"/> otherwise <b>false</b>.</returns>
         public override Task<bool> IsDBNullAsync(int ordinal, CancellationToken cancellationToken)
         {
+            if (!_isSequential && cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled<bool>(cancellationToken);
+
             CheckRowAndGetField(ordinal);
 
             if (!_isSequential)
@@ -2265,9 +2271,8 @@ namespace OpenGaussConnector
             case ReaderState.InResult:
                 break;
             case ReaderState.Closed:
-                throw new InvalidOperationException("The reader is closed");
             case ReaderState.Disposed:
-                throw new ObjectDisposedException(nameof(OpenGaussDataReader));
+                throw new InvalidOperationException("The reader is closed");
             default:
                 throw new InvalidOperationException("No resultset is currently being traversed");
             }
@@ -2281,9 +2286,8 @@ namespace OpenGaussConnector
             case ReaderState.InResult:
                 break;
             case ReaderState.Closed:
-                throw new InvalidOperationException("The reader is closed");
             case ReaderState.Disposed:
-                throw new ObjectDisposedException(nameof(OpenGaussDataReader));
+                throw new InvalidOperationException("The reader is closed");
             default:
                 throw new InvalidOperationException("No row is available");
             }
@@ -2324,9 +2328,8 @@ namespace OpenGaussConnector
             switch (State)
             {
             case ReaderState.Closed:
-                throw new InvalidOperationException("The reader is closed");
             case ReaderState.Disposed:
-                throw new ObjectDisposedException(nameof(OpenGaussDataReader));
+                throw new InvalidOperationException("The reader is closed");
             }
         }
 
