@@ -66,6 +66,8 @@ namespace OpenGaussConnector.Tests
             };
 
             using var conn = OpenConnection(csb);
+            if (conn.OpenGaussVersion is not null)
+                Assert.Ignore("openGauss does not support DISCARD ALL.");
             Assert.That(conn.ExecuteScalar("SHOW ssl_renegotiation_limit"), Is.EqualTo("0"));
             conn.ExecuteNonQuery("DISCARD ALL");
             Assert.That(conn.ExecuteScalar("SHOW ssl_renegotiation_limit"), Is.EqualTo("0"));

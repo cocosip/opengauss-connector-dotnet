@@ -409,7 +409,8 @@ namespace OpenGaussConnector.Tests
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
                 ApplicationName = nameof(Open_physical_failure),
-                Port = 44444,
+                Host = "127.0.0.1",
+                Port = 1,
                 MaxPoolSize = 1
             }.ToString();
             using var conn = CreateConnection(connString);
@@ -466,13 +467,13 @@ namespace OpenGaussConnector.Tests
             using var _ = CreateTempPool(builder, out var connectionString);
             await using var conn = new OpenGaussConnection(connectionString);
             await conn.OpenAsync();
-            var processId = conn.ProcessID;
+            var processId = await conn.ExecuteScalarAsync("SELECT pg_backend_pid()");
             await conn.CloseAsync();
 
             await Task.Delay(2000);
 
             await conn.OpenAsync();
-            Assert.That(conn.ProcessID, Is.Not.EqualTo(processId));
+            Assert.That(await conn.ExecuteScalarAsync("SELECT pg_backend_pid()"), Is.Not.EqualTo(processId));
         }
 
         #region Support

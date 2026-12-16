@@ -35,11 +35,12 @@ if ([string]::IsNullOrWhiteSpace($configured)) {
 }
 
 $suites = @(
-    @{ Name = 'Core tests'; Project = 'tests/OpenGaussConnector.Tests/OpenGaussConnector.Tests.csproj' },
-    @{ Name = 'Plugin tests (PostGIS required for GeoJSON and NetTopologySuite)'; Project = 'tests/OpenGaussConnector.PluginTests/OpenGaussConnector.PluginTests.csproj' },
-    @{ Name = 'NodaTime tests'; Project = 'tests/OpenGaussConnector.NodaTime.Tests/OpenGaussConnector.NodaTime.Tests.csproj' },
-    @{ Name = 'ADO.NET specification tests'; Project = 'tests/OpenGaussConnector.Specification.Tests/OpenGaussConnector.Specification.Tests.csproj' }
+    @{ Key = 'core'; Name = 'Core tests'; Project = 'tests/OpenGaussConnector.Tests/OpenGaussConnector.Tests.csproj' },
+    @{ Key = 'plugins'; Name = 'Plugin tests (PostGIS required for GeoJSON and NetTopologySuite)'; Project = 'tests/OpenGaussConnector.PluginTests/OpenGaussConnector.PluginTests.csproj' },
+    @{ Key = 'nodatime'; Name = 'NodaTime tests'; Project = 'tests/OpenGaussConnector.NodaTime.Tests/OpenGaussConnector.NodaTime.Tests.csproj' },
+    @{ Key = 'spec'; Name = 'ADO.NET specification tests'; Project = 'tests/OpenGaussConnector.Specification.Tests/OpenGaussConnector.Specification.Tests.csproj' }
 )
+$frameworks = @('net8.0', 'net9.0', 'net10.0')
 
 Write-Host '==> build' -ForegroundColor Cyan
 & dotnet build (Join-Path $root 'OpenGaussConnector.slnx') -c $Configuration --nologo
@@ -51,11 +52,15 @@ $results = Join-Path $root 'TestResults/Live'
 $failed = @()
 
 foreach ($suite in $suites) {
-    Write-Host "==> $($suite.Name)" -ForegroundColor Cyan
-    & dotnet test (Join-Path $root $suite.Project) -c $Configuration --no-build --nologo `
-        --logger trx --results-directory $results
-    if ($LASTEXITCODE -ne 0) {
-        $failed += $suite.Name
+    foreach ($tfm in $frameworks) {
+        Write-Host "==> $($suite.Name) ($tfm)" -ForegroundColor Cyan
+        # dotnet test multi-targets in parallel, but these fixtures share deterministic database object
+        # names in one schema; run each runtime separately so the live suites cannot collide.
+        & dotnet test (Join-Path $root $suite.Project) -c $Configuration -f $tfm --no-build --nologo `
+            --logger trx --results-directory (Join-Path $results "$($suite.Key)-$tfm")
+        if ($LASTEXITCODE -ne 0) {
+            $failed += "$($suite.Name) ($tfm)"
+        }
     }
 }
 

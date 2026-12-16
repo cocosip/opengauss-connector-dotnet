@@ -140,11 +140,7 @@ namespace OpenGaussConnector.Tests
             }
             catch (PostgresException e) when (e.SqlState == "58P01")
             {
-                // PostGIS packages aren't available for PostgreSQL prereleases
-                if (IsPgPrerelease(conn))
-                {
-                    Assert.Ignore($"PostGIS could not be installed, but PostgreSQL is prerelease ({conn.ServerVersion}), ignoring test suite.");
-                }
+                Assert.Ignore($"PostGIS extension is not available ({e.MessageText}); ignoring test suite.");
             }
         }
 

@@ -840,10 +840,11 @@ namespace OpenGaussConnector.Tests
             // Because other tests might have marked some of the hosts as disabled
             ClusterStateCache.Clear();
 
+            var environment = new OpenGaussConnectionStringBuilder(ConnectionString);
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
-                Host = "127.0.0.1,127.0.0.1",
-                Port = 15432,
+                Host = $"{environment.Host},{environment.Host}",
+                Port = environment.Port,
                 Pooling = true,
                 MaxPoolSize = 2,
                 LoadBalanceHosts = loadBalancing,
