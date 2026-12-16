@@ -114,7 +114,7 @@ script below builds once and runs the core, plugin, NodaTime and ADO.NET specifi
 
 | Trigger | What runs |
 | --- | --- |
-| Pull request to `master` | Restore, build, and the offline tests on both operating systems |
+| Pull request to `master` | Restore, build, and the offline tests on both operating systems; on Windows also pack, inspect and consume the seven packages from `eng/Verify-Packages.ps1` |
 | Push to `master` | The same, plus pack, inspect and consume the seven packages from `eng/Verify-Packages.ps1` |
 | Push a tag `v0.1.0` or `0.1.0` | The same, plus publish the packages to NuGet and create the GitHub release |
 

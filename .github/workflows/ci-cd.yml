@@ -2,7 +2,9 @@ name: CI/CD Pipeline
 
 # Same conventions as the sibling connectors:
 #   push master / pull request -> master : restore, build, offline tests
-#   push a version tag (v0.1.0 or 0.1.0)  : the above plus pack, verify and publish to NuGet
+#   pull request -> master               : the above plus pack, inspect and consume the seven packages
+#   push master                          : the above plus pack, inspect and consume the seven packages
+#   push a version tag (v0.1.0 or 0.1.0) : the above plus publish to NuGet and create the release
 # Other branches do not trigger anything.
 #
 # The version has a single source, <Version> in Directory.Build.props, and a tag is rejected
@@ -105,7 +107,10 @@ jobs:
 
   # Windows only: the verification builds a net48 consumer against the netstandard2.0 asset.
   packages:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')))
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
