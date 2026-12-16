@@ -1,8 +1,14 @@
-﻿<Project>
+<Project>
   <Import Project="../Directory.Build.props" />
 
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!--
+      Every packable product project ships five assets. Package validation compares the API surface
+      of compatible target frameworks while packing so a member cannot silently exist on one asset
+      and be missing from another. The internal source generator is not packable.
+    -->
+    <EnablePackageValidation Condition=" '$(MSBuildProjectName)' != 'OpenGaussConnector.SourceGenerators' ">true</EnablePackageValidation>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <!--
+    The netstandard assets carry the DbBatch/DbBatchCommand/DbBatchCommandCollection shims and the
+    RequiresPreviewFeaturesAttribute polyfill because those types do not exist in the netstandard BCL.
+    Modern assets use the framework types from System.Data.Common and System.Runtime.Versioning, so the
+    shim types legitimately do not exist in the net8.0+ assembly. See docs/opengauss-connector-design.md.
+  -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:System.Data.Common.DbBatch</Target>
+    <Left>lib/netstandard2.1/OpenGaussConnector.dll</Left>
+    <Right>lib/net8.0/OpenGaussConnector.dll</Right>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:System.Data.Common.DbBatchCommand</Target>
+    <Left>lib/netstandard2.1/OpenGaussConnector.dll</Left>
+    <Right>lib/net8.0/OpenGaussConnector.dll</Right>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:System.Data.Common.DbBatchCommandCollection</Target>
+    <Left>lib/netstandard2.1/OpenGaussConnector.dll</Left>
+    <Right>lib/net8.0/OpenGaussConnector.dll</Right>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:System.Runtime.Versioning.RequiresPreviewFeaturesAttribute</Target>
+    <Left>lib/netstandard2.1/OpenGaussConnector.dll</Left>
+    <Right>lib/net8.0/OpenGaussConnector.dll</Right>
+  </Suppression>
+  <!--
+    On netstandard DbException has no IsTransient member, so the property is a new virtual member.
+    On net5.0+ it overrides DbException.IsTransient. Both expose the same public get-only bool property.
+  -->
+  <Suppression>
+    <DiagnosticId>CP0012</DiagnosticId>
+    <Target>M:OpenGaussConnector.OpenGaussException.get_IsTransient</Target>
+    <Left>lib/netstandard2.1/OpenGaussConnector.dll</Left>
+    <Right>lib/net8.0/OpenGaussConnector.dll</Right>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0012</DiagnosticId>
+    <Target>P:OpenGaussConnector.OpenGaussException.IsTransient</Target>
+    <Left>lib/netstandard2.1/OpenGaussConnector.dll</Left>
+    <Right>lib/net8.0/OpenGaussConnector.dll</Right>
+  </Suppression>
+</Suppressions>
