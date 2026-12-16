@@ -12,6 +12,10 @@ Verifies the publishable surface of this repository:
    library prove the standard assets resolve, and net8.0/net9.0/net10.0 console apps build and run
    against all seven packages.
 
+When OPENGAUSS_TEST_DB is set, the consumer runs additionally open a live connection on each of
+the five assets and execute scalar queries (netstandard2.0 on .NET Framework 4.8, netstandard2.1
+loaded directly on net10.0, and net8.0/net9.0/net10.0 with the modern data source and DI path).
+
 Nothing is left in the repository; the consumers live in a temporary directory.
 
 .PARAMETER Configuration
@@ -252,6 +256,18 @@ OpenGaussConnection.GlobalTypeMapper
 using var tracerProvider = Sdk.CreateTracerProviderBuilder().AddOpenGauss().Build();
 if (tracerProvider is null)
     throw new Exception("OpenTelemetry plugin did not build a provider");
+
+var liveConnectionString = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_DB");
+if (!string.IsNullOrWhiteSpace(liveConnectionString))
+{
+    using var liveConnection = new OpenGaussConnection(liveConnectionString);
+    liveConnection.Open();
+    using var liveCommand = new OpenGaussCommand("SELECT 42", liveConnection);
+    var liveValue = liveCommand.ExecuteScalar();
+    if (Convert.ToInt32(liveValue) != 42)
+        throw new Exception("netstandard2.1 live query returned " + liveValue);
+    Console.WriteLine("netstandard2.1 live asset ok");
+}
 Console.WriteLine("netstandard2.1 asset ok");
 '@ | Set-Content (Join-Path $standard21Host 'Program.cs')
         & dotnet build (Join-Path $standard21Host 'run-netstandard21.csproj') -c $Configuration --nologo
@@ -370,6 +386,26 @@ foreach (var assembly in providerAssemblies)
         throw new Exception($"{name.Name} has version {name.Version}");
     if (!assembly.Location.StartsWith(AppContext.BaseDirectory, StringComparison.OrdinalIgnoreCase))
         throw new Exception($"{name.Name} was loaded from {assembly.Location}");
+}
+
+var liveConnectionString = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_DB");
+if (!string.IsNullOrWhiteSpace(liveConnectionString))
+{
+    using var liveDataSource = new OpenGaussDataSourceBuilder(liveConnectionString).Build();
+    await using var liveConnection = liveDataSource.CreateConnection();
+    await liveConnection.OpenAsync();
+    using var liveCommand = new OpenGaussCommand("SELECT 42", (OpenGaussConnection)liveConnection);
+    var liveValue = await liveCommand.ExecuteScalarAsync();
+    if (Convert.ToInt32(liveValue) != 42)
+        throw new Exception("live data source query returned " + liveValue);
+
+    using var liveProvider = new ServiceCollection().AddOpenGaussDataSource(liveConnectionString).BuildServiceProvider();
+    var liveDiDataSource = liveProvider.GetRequiredService<OpenGaussDataSource>();
+    await using var liveDiConnection = liveDiDataSource.CreateConnection();
+    await liveDiConnection.OpenAsync();
+    using var liveDiCommand = new OpenGaussCommand("SELECT current_database()", (OpenGaussConnection)liveDiConnection);
+    if (await liveDiCommand.ExecuteScalarAsync() is not string database || database.Length == 0)
+        throw new Exception("live DI query did not return a database name");
 }
 
 Console.WriteLine($"consumer ok ({targetFramework}): " + string.Join(", ",
@@ -532,6 +568,22 @@ namespace Net48Probe
 
             if (OpenGaussFactory.Instance == null)
                 throw new Exception("factory instance is null");
+
+            var liveConnectionString = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_DB");
+            if (!string.IsNullOrWhiteSpace(liveConnectionString))
+            {
+                using (var connection = new OpenGaussConnection(liveConnectionString))
+                {
+                    connection.Open();
+                    using (var command = new OpenGaussCommand("SELECT 42", connection))
+                    {
+                        var value = command.ExecuteScalar();
+                        if (Convert.ToInt32(value) != 42)
+                            throw new Exception("net48 live query returned " + value);
+                    }
+                }
+                Console.WriteLine("net48 live asset ok");
+            }
 
             Console.WriteLine("net48 consumer ok: " + builder.Database);
         }
