@@ -137,6 +137,14 @@ $expected = @(
     'src/OpenGaussConnector/PostgresDatabaseInfo.cs'
     # D19: logging providers can be installed after the driver has been used, which the DI bridge needs.
     'src/OpenGaussConnector/Logging/OpenGaussLogManager.cs'
+    # D20: OpenTelemetry spans omit sensitive command/exception details by default and honour options.
+    'src/OpenGaussConnector/OpenGaussActivitySource.cs'
+    'src/OpenGaussConnector/OpenGaussTracingOptions.cs'
+    'src/OpenGaussConnector.OpenTelemetry/TracerProviderBuilderExtensions.cs'
+    # D21: test helpers require an explicit OPENGAUSS_TEST_DB configuration instead of built-in hosts/credentials.
+    'tests/OpenGaussConnector.Benchmarks/BenchmarkEnvironment.cs'
+    'tests/OpenGaussConnector.Specification.Tests/OpenGaussDbFactoryFixture.cs'
+    'tests/OpenGaussConnector.Tests/TestBase.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

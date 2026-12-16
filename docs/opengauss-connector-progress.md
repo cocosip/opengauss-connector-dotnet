@@ -1,6 +1,6 @@
 # openGauss ADO.NET Driver Development Progress
 
-Updated 2026-11-24
+Updated 2026-12-16
 
 ## Current State
 
@@ -13,7 +13,12 @@ Updated 2026-11-24
 | Core source and source generators | Done (five targets compile) | The five assets of `OpenGaussConnector` build successfully, 0 warnings 0 errors; the connection string generator and 43 type handler partial classes generate normally. |
 | Core DataSource/Builder and DI package | Done (five targets compile) | `OpenGaussDataSource`/`OpenGaussDataSourceBuilder` provided per .NET 8/9/10 and holding an independent connection source; the DI package compiles for the five assets, 15 registration, lifetime and disposal tests pass. |
 | Five upstream extensions | Done (five targets compile) | Each of the five packages produces five assets, 0 warnings 0 errors; `tests/OpenGaussConnector.Extensions.Tests` 8 pass (plugin registration and OpenTelemetry subscription). The upstream plugins' missing object-level write members were added to `OpenGaussSimpleTypeHandler` following Npgsql semantics. |
-| Test project integration and offline tests | Done | Six test projects moved to `net10.0` + CPM and wired into the SLNX, all compile. `eng/Test-Offline.ps1` runs 227 cases that need no server with a fixed fixture whitelist; cases that need a server are driven by `OPENGAUSS_TEST_DB`. |
+| Test project integration and offline tests | Done | Six test projects moved to `net10.0` + CPM and wired into the SLNX, all compile. `eng/Test-Offline.ps1` runs 237 cases that need no server with a fixed fixture whitelist; cases that need a server are driven by `OPENGAUSS_TEST_DB`. |
+| Dependency audit floor | Fixed 2026-12-16 | `System.Text.Json` floor raised from `10.0.0` to `[10.0.16,)` after NuGet audit reported GHSA-jhxf-6qff-p2jg and GHSA-mr7c-36pq-2g89 as high severity (NU1903 failed restore under `TreatWarningsAsErrors`). Solution restore and full build now succeed with 0 warnings 0 errors. |
+| Test harness configuration | Done 2026-12-16 | Shared `tests/Shared/TestEnvironment.cs` resolves `OPENGAUSS_TEST_DB` with `NPGSQL_TEST_DB` as legacy fallback and throws a configuration error when both are missing. Hard-coded hosts/passwords were removed from core, specification and benchmark helpers; 3 offline tests cover precedence and the error. |
+| OpenTelemetry redaction | Done (offline) | `AddOpenGauss(options)` now applies `OpenGaussTracingOptions`; raw `db.statement`, `db.user`, `db.connection_string` and exception details are opt-in and omitted by default. The connection string tag is always password-free. 3 offline tests cover secure defaults, opt-in tags and exception details. Live command span verification remains in M2/M3. |
+| GIS plugin test enablement | Done (compile/discovery) | `TestGeoJSONTests` and `NetTopologySuiteTest` are now defined for `PluginTests`; the project discovers 78 cases including the GeoJSON and NetTopologySuite suites. Execution requires a live server with PostGIS and is part of M2/M3. |
+| Offline plugin mapping tests | Done 2026-12-16 | 4 offline tests verify the GeoJSON, NetTopologySuite, Json.NET and NodaTime resolver factories map their CLR types and data type names, including the geography-as-default switch for both GIS packages. |
 | Five assets and package consumption | Done | `dotnet pack` produces the seven packages and their symbol packages for `0.1.0`. `eng/Verify-Packages.ps1` inspects each one (five `lib/<TFM>/` assets with XML docs, license, icon, README, dependency ranges, symbol files), then restores, builds and runs throwaway consumers from the produced folder: `netstandard2.0` and `netstandard2.1` libraries resolve their own asset, `net8.0`/`net9.0`/`net10.0` console programs exercise the factory, connection string builder, data source, DI registrations, the four type-mapping plugins and the OpenTelemetry subscription, a `netstandard2.0` class library binds on a `net10.0` host, and a `net48` console program runs on the Standard asset. |
 | Server version identification | Done (offline) | `Server Version` connection string setting (`Auto` by default, or e.g. `6.0.6`); the openGauss product version is parsed from `SELECT version()`, `SHOW sql_compatibility` is probed only when the marker is present, and a contradicting configuration fails the physical connection. `OpenGaussConnection.OpenGaussVersion`/`LongServerVersion`/`CompatibilityMode` expose the result; 29 offline tests cover parsing, comparison and the connection string round trip. |
 | DI logging integration | Done (offline) | `AddOpenGaussLogging()` bridges the driver's logging abstraction to the container's `ILoggerFactory` (category, level, connection id); the bridge resolves categories lazily and stays silent after the factory is disposed. 8 offline tests. |
@@ -48,8 +53,36 @@ Each stage closes with "build → test → review → update this file → commi
 | E | `OpenGaussConnector.NetTopologySuite` | Done | Five assets 0 warnings 0 errors; `UseNetTopologySuite` registers `NetTopologySuiteTypeHandlerResolverFactory`; object-level write members added. |
 | F | `OpenGaussConnector.GeoJSON` | Done | Five assets 0 warnings 0 errors; `UseGeoJson` registers `GeoJSONTypeHandlerResolverFactory`; object-level write members added. Dependency range `GeoJSON.Net [1.4.1,2.0.0)`, raised from 1.2.19 to shed a vulnerable transitive dependency. |
 | G | `OpenGaussConnector.OpenTelemetry` | Done | Five assets 0 warnings 0 errors; `AddOpenGauss` subscribes to the `OpenGauss` source, and a capturing processor verifies that only that source's activities are collected. Dependency range `OpenTelemetry [1.20.1,2.0.0)`; 1.21.0 pulls `Microsoft.Extensions.*` 11.0.0, which this repository does not target. |
-| H | Upstream test project integration and offline test entry point | Done | Six test projects compile (`net10.0`, CPM, project reference fixes); new `eng/Test-Offline.ps1`: DI 23, extensions 8, upstream offline fixture 196, 227 total pass. The test connection string now uses `OPENGAUSS_TEST_DB`, with `NPGSQL_TEST_DB` kept as fallback. |
+| H | Upstream test project integration and offline test entry point | Done | Six test projects compile (`net10.0`, CPM, project reference fixes); `eng/Test-Offline.ps1`: DI 23, extensions 15, upstream offline fixture 199, 237 total pass. The test connection string now uses `OPENGAUSS_TEST_DB`, with `NPGSQL_TEST_DB` kept as fallback; a missing variable is an explicit configuration error. |
 | I | Packing, `eng/Verify-Packages.ps1` and independent consumption verification | Done | Seven `.nupkg` plus seven `.snupkg` at `0.1.0`, 0 warnings 0 errors. Each package inspected for five `lib/<TFM>/` assemblies and XML docs, license, icon, README, symbol files and dependency ranges; `netstandard2.0`/`netstandard2.1` consumers resolve their own asset, and `net8.0`/`net9.0`/`net10.0` programs load all seven assemblies at `0.1.0.0` from the application directory and exercise core, data source, DI, the four type-mapping plugins and tracing. Three packages gained a README, and every packaged dependency is now a NuGet range. The consumer set also measures a `netstandard2.0` class library on a `net10.0` host and a `net48` console program on the Standard asset. |
+
+### Continuation Verification Record (2026-12-16)
+
+| Check | Result |
+| --- | --- |
+| `dotnet restore OpenGaussConnector.slnx` | Succeeded after raising the `System.Text.Json` floor; exit 0. |
+| `dotnet build OpenGaussConnector.slnx -c Release --no-restore` | Succeeded, 0 warnings 0 errors across all target frameworks. |
+| `eng/Test-Offline.ps1 -Configuration Release` | Passed: DI 23, extensions 15, core offline 199; 237 total, 0 failed, 0 skipped. |
+| `dotnet test tests/OpenGaussConnector.PluginTests --list-tests` | 78 test cases discovered after enabling the two GIS compilation switches. |
+| `eng/Verify-Packages.ps1 -Configuration Release` | Passed: 7 packages, 5 assets each; throwaway consumers ran on netstandard2.0, netstandard2.1, net8.0, net9.0, net10.0 and net48 (via the Standard asset). |
+| `eng/Verify-UpstreamFidelity.ps1` | No unexpected differences after recording tracing and test-harness deviations D20–D21. |
+| Live-server suites | Still not run; see M2 and the requested inputs below. |
+
+## Requested Live-Server Environment for M2
+
+The offline baseline is complete; the next unblocked step is M2 against a real openGauss 6.0.6 LTS instance. The project owner can provide a dedicated test instance with:
+
+| Input | Needed for |
+| --- | --- |
+| Reachable host, port, database, user and password (or a connection string kept outside the repository) | Running the core, plugin, NodaTime and specification suites with `OPENGAUSS_TEST_DB` |
+| Server build number (`SELECT version()`) and distribution form | Recording the acceptance log per environment |
+| A test account allowed to create/drop test databases, users and objects (superuser preferred, or CREATEDB + CREATEROLE) | Upstream fixtures that create temporary databases, roles, publications and replication slots; record any skipped case if privileges are narrower |
+| Ability to create or provide databases in A, B and PG compatibility modes | Compatibility matrix coverage; other modes are recorded as unavailable if the instance cannot create them |
+| PostGIS extension available and installable (`CREATE EXTENSION postgis`), with its version | GeoJSON and NetTopologySuite live suites (78 plugin test cases are discovered; GIS execution still needs PostGIS) |
+| TLS server certificate/CA and configuration for Require, VerifyCA and VerifyFull cases | C05 acceptance; can be scheduled after the plaintext single-node pass |
+| Respectively an openGauss 7.0.0 LTS instance with the same access for M3 | Cross-version and upgrade regression after M2 |
+
+A disposable or dedicated test environment is preferred: the suites create and drop databases, tables, roles and replication objects, and may change session settings. Credentials should not be committed to the repository; they can be supplied locally through `OPENGAUSS_TEST_DB`.
 
 ### Order for live-server runs
 

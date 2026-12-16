@@ -22,9 +22,9 @@ driver category, level and connection id. The driver's logging entry point is pr
 provider covers the process and an application that assigns `OpenGaussLogManager.Provider` itself is never
 overridden.
 
-Every extension takes an optional `Action<IServiceProvider, OpenGaussDataSourceBuilder>` to adjust the
-data source before it is built. Registering the same service twice throws instead of silently replacing
-the earlier registration.
+`AddOpenGaussDataSource` and `AddKeyedOpenGaussDataSource` take an optional
+`Action<IServiceProvider, OpenGaussDataSourceBuilder>` to adjust the data source before it is built.
+Registering the same service twice throws instead of silently replacing the earlier registration.
 
 The container disposes the data source, which releases the pool. Connections created from a data source
 must be disposed by the caller, and their connection string cannot be changed.
