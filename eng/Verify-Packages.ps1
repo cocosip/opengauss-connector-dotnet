@@ -193,6 +193,58 @@ namespace Consume
             Write-Host "  ok: $tfm ($asset)"
         }
 
+        # The netstandard2.1 asset is neither the .NET Framework asset nor a modern asset. Load that exact
+        # DLL directly on the net10.0 host so its runtime behavior is exercised as well, and compare the
+        # copied file hash with the packaged asset to prove the modern asset was not substituted.
+        $standard21Host = Join-Path $work 'run-netstandard21'
+        New-Item -ItemType Directory -Force -Path $standard21Host | Out-Null
+        $ns21Dll = Join-Path $work 'OpenGaussConnector/lib/netstandard2.1/OpenGaussConnector.dll'
+        @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="OpenGaussConnector">
+      <HintPath>$ns21Dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
+"@ | Set-Content (Join-Path $standard21Host 'run-netstandard21.csproj')
+        @'
+using System;
+using System.Data;
+using OpenGaussConnector;
+
+var csb = new OpenGaussConnectionStringBuilder("Host=127.0.0.1;Port=5432;Database=probe;Username=u;Password=p");
+using var connection = new OpenGaussConnection(csb.ConnectionString);
+if (connection.State != ConnectionState.Closed)
+    throw new Exception("connection must be closed");
+if (connection.Database != "probe")
+    throw new Exception("database was " + connection.Database);
+if (OpenGaussFactory.Instance.GetType() != typeof(OpenGaussFactory))
+    throw new Exception("factory type mismatch");
+Console.WriteLine("netstandard2.1 asset ok");
+'@ | Set-Content (Join-Path $standard21Host 'Program.cs')
+        & dotnet build (Join-Path $standard21Host 'run-netstandard21.csproj') -c $Configuration --nologo
+        if ($LASTEXITCODE -ne 0) { Fail 'netstandard2.1 host: build failed' }
+        else {
+            & dotnet (Join-Path $standard21Host "bin/$Configuration/net10.0/run-netstandard21.dll")
+            if ($LASTEXITCODE -ne 0) { Fail 'netstandard2.1 host: run failed' }
+            else {
+                $copied = Join-Path $standard21Host "bin/$Configuration/net10.0/OpenGaussConnector.dll"
+                if (-not (Test-Path $copied) -or (Get-FileHash $copied).Hash -ne (Get-FileHash $ns21Dll).Hash) {
+                    Fail 'netstandard2.1 host: did not run the netstandard2.1 asset'
+                }
+                else {
+                    Write-Host '  ok: netstandard2.1 asset on a net10.0 host'
+                }
+            }
+        }
+
         foreach ($tfm in @('net8.0', 'net9.0', 'net10.0')) {
             $project = Join-Path $work "run-$tfm"
             New-Item -ItemType Directory -Force -Path $project | Out-Null
