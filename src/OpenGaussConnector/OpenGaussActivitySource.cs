@@ -10,6 +10,7 @@ namespace OpenGaussConnector
     static class OpenGaussActivitySource
     {
         static readonly ActivitySource Source;
+        static OpenGaussTracingOptions _options = new();
 
         static OpenGaussActivitySource()
         {
@@ -20,22 +21,34 @@ namespace OpenGaussConnector
 
         internal static bool IsEnabled => Source.HasListeners();
 
+        /// <summary>
+        /// Applies tracing options process-wide. The legacy provider exposes a single static activity source, so
+        /// the most recent call wins; the OpenTelemetry extension calls this from <c>AddOpenGauss</c>.
+        /// </summary>
+        internal static void Configure(OpenGaussTracingOptions options)
+            => _options = options ?? throw new ArgumentNullException(nameof(options));
+
         internal static Activity? CommandStart(PhysicalConnector connector, string sql)
+            => CommandStart(connector.Settings, connector.Id, connector.ConnectedEndPoint, sql);
+
+        internal static Activity? CommandStart(
+            OpenGaussConnectionStringBuilder settings, int connectorId, EndPoint? endPoint, string sql)
         {
-            var settings = connector.Settings;
             var activity = Source.StartActivity(settings.Database!, ActivityKind.Client);
             if (activity is not { IsAllDataRequested: true })
                 return activity;
 
             activity.SetTag("db.system", "postgresql");
-            activity.SetTag("db.connection_string", connector.UserFacingConnectionString);
-            activity.SetTag("db.user", settings.Username);
+            if (_options.IncludeConnectionDetails)
+            {
+                activity.SetTag("db.connection_string", settings.ToStringWithoutPassword());
+                activity.SetTag("db.user", settings.Username);
+            }
             activity.SetTag("db.name", settings.Database);
-            activity.SetTag("db.statement", sql);
-            activity.SetTag("db.connection_id", connector.Id);
+            if (_options.IncludeSqlStatement)
+                activity.SetTag("db.statement", sql);
+            activity.SetTag("db.connection_id", connectorId);
 
-            var endPoint = connector.ConnectedEndPoint;
-            Debug.Assert(endPoint is not null);
             switch (endPoint)
             {
             case IPEndPoint ipEndPoint:
@@ -49,6 +62,9 @@ namespace OpenGaussConnector
             case UnixDomainSocketEndPoint:
                 activity.SetTag("net.transport", "unix");
                 activity.SetTag("net.peer.name", settings.Host);
+                break;
+
+            case null:
                 break;
 
             default:
@@ -75,14 +91,18 @@ namespace OpenGaussConnector
             var tags = new ActivityTagsCollection
             {
                 { "exception.type", ex.GetType().FullName },
-                { "exception.message", ex.Message },
-                { "exception.stacktrace", ex.ToString() },
                 { "exception.escaped", escaped }
             };
+            if (_options.IncludeExceptionDetails)
+            {
+                tags.Add("exception.message", ex.Message);
+                tags.Add("exception.stacktrace", ex.ToString());
+            }
             var activityEvent = new ActivityEvent("exception", tags: tags);
             activity.AddEvent(activityEvent);
             activity.SetTag("otel.status_code", "ERROR");
-            activity.SetTag("otel.status_description", ex is PostgresException pgEx ? pgEx.SqlState : ex.Message);
+            if (_options.IncludeExceptionDetails)
+                activity.SetTag("otel.status_description", ex is PostgresException pgEx ? pgEx.SqlState : ex.Message);
             activity.Dispose();
         }
     }

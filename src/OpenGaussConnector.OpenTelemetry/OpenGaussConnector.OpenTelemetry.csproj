@@ -20,6 +20,15 @@
     <PackageReference Include="OpenTelemetry" />
   </ItemGroup>
 
+  <!--
+    This project is a friend assembly of the core and does not use the nullable/trimming attribute
+    polyfills. Compiling the shared polyfill would duplicate the core's friend-visible attribute types
+    on netstandard and fail with CS0436.
+  -->
+  <ItemGroup>
+    <Compile Remove="..\Shared\CodeAnalysis.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../OpenGaussConnector/OpenGaussConnector.csproj" />
   </ItemGroup>
