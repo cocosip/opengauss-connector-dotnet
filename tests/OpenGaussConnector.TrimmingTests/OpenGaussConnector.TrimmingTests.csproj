@@ -18,4 +18,8 @@
     <ProjectReference Include="../../src/OpenGaussConnector/OpenGaussConnector.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/TestEnvironment.cs" Link="TestEnvironment.cs" />
+  </ItemGroup>
+
 </Project>

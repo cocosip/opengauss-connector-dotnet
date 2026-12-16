@@ -8,7 +8,7 @@ ADO.NET specification tests) only run with OPENGAUSS_TEST_DB (or the legacy NPGS
 reachable instance. This script covers the rest, so a checkout can be verified without one:
 
 - Dependency injection registration, lifetime, disposal and logging (23 tests)
-- Extension registration, OpenTelemetry subscription/redaction and mapping tables (15 tests)
+- Extension registration, OpenTelemetry subscription/redaction and mapping tables (16 tests)
 - Upstream fixtures that are pure in-memory: connection string builder, buffers, SQL parser, name
   translator, pgpass files and entries, the server version probe and settings, and the test environment
   resolver (199 tests)

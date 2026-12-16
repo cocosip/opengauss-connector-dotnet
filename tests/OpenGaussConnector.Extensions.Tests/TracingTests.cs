@@ -102,6 +102,23 @@ namespace OpenGaussConnector.Extensions.Tests
             Assert.Contains("InvalidOperationException", (string?)exception.Tags.Single(t => t.Key == "exception.stacktrace").Value);
         }
 
+        [Fact]
+        public void A_new_default_provider_resets_previously_enabled_tracing_options()
+        {
+            using (CreateProvider(new CapturingProcessor(), o => o.IncludeSqlStatement = true)) {}
+
+            var processor = new CapturingProcessor();
+            using (CreateProvider(processor))
+            {
+                var activity = OpenGaussActivitySource.CommandStart(Settings, 7, EndPoint, Sql);
+                Assert.NotNull(activity);
+                OpenGaussActivitySource.CommandStop(activity!);
+            }
+
+            var span = Assert.Single(processor.Activities, a => a.DisplayName == "app");
+            Assert.Null(span.GetTagItem("db.statement"));
+        }
+
         static TracerProvider CreateProvider(CapturingProcessor processor, Action<OpenGaussTracingOptions>? configure = null)
             => Sdk.CreateTracerProviderBuilder()
                 .SetSampler(new AlwaysOnSampler())

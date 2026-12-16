@@ -1,8 +1,8 @@
 using System;
 using OpenGaussConnector;
+using OpenGaussConnector.Tests;
 
-var connectionString = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_DB")
-                       ?? "Server=localhost;Username=opengauss_tests;Password=opengauss_tests;Database=opengauss_tests;Timeout=0;Command Timeout=0";
+var connectionString = TestEnvironment.GetConnectionString();
 
 await using var conn = new OpenGaussConnection(connectionString);
 await conn.OpenAsync();
