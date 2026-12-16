@@ -13,7 +13,7 @@ reachable instance. This script covers the rest, so a checkout can be verified w
   translator, pgpass files and entries, the server version probe and settings, and the test environment
   resolver (199 tests)
 
-Each suite runs against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 714 test cases
+Each suite runs against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 717 test cases
 (69 + 48 + 597). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
 
 .PARAMETER Configuration

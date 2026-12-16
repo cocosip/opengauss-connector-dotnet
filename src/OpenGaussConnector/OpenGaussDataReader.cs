@@ -1062,6 +1062,10 @@ namespace OpenGaussConnector
                 _connection.Close();
             }
 
+#if NET8_0_OR_GREATER
+            Command?.DataSourceConnectionClosed();
+#endif
+
             if (ReaderClosed != null)
             {
                 ReaderClosed(this, EventArgs.Empty);

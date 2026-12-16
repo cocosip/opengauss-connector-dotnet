@@ -148,6 +148,7 @@ $expected = @(
     # D22: live openGauss 7.0.0 and ADO.NET specification fixes.
     'src/OpenGaussConnector/OpenGaussCommand.cs'
     'src/OpenGaussConnector/OpenGaussDataReader.cs'
+    'src/OpenGaussConnector/OpenGaussBatch.cs'
     'src/OpenGaussConnector/OpenGaussOperationInProgressException.cs'
     'src/OpenGaussConnector/TypeMapping/ConnectorTypeMapper.cs'
     'src/OpenGaussConnector/OpenGaussSchema.cs'

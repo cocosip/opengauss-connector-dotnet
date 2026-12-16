@@ -86,6 +86,15 @@ namespace OpenGaussConnector
             BatchCommands = new OpenGaussBatchCommandCollection(batchCommands);
         }
 
+#if NET8_0_OR_GREATER
+        internal OpenGaussBatch(OpenGaussDataSource dataSource)
+        {
+            var batchCommands = new List<OpenGaussBatchCommand>(5);
+            _command = new(batchCommands, dataSource);
+            BatchCommands = new OpenGaussBatchCommandCollection(batchCommands);
+        }
+#endif
+
         /// <inheritdoc />
         protected override DbBatchCommand CreateDbBatchCommand()
             => new OpenGaussBatchCommand();

@@ -97,22 +97,40 @@ namespace OpenGaussConnector.DependencyInjection.Tests
         }
 
         [Fact]
-        public void AddOpenGaussDataSource_rejects_commands_on_the_data_source_itself()
+        public void AddOpenGaussDataSource_creates_commands_and_batches()
         {
-            // A command needs a connection to borrow a physical connector from the pool; the data source
-            // refuses rather than handing out a command that can never execute.
             using var provider = Build(s => s.AddOpenGaussDataSource(ConnectionString));
             var dataSource = provider.GetRequiredService<OpenGaussDataSource>();
 
-            Assert.Throws<NotSupportedException>(() => dataSource.CreateCommand("SELECT 1"));
-            Assert.Throws<NotSupportedException>(() => dataSource.CreateBatch());
+            using var command = dataSource.CreateCommand("SELECT 1");
+            var openGaussCommand = Assert.IsType<OpenGaussCommand>(command);
+            Assert.Equal("SELECT 1", openGaussCommand.CommandText);
+            Assert.Null(openGaussCommand.Connection);
 
-            var connection = Assert.IsType<OpenGaussConnection>(dataSource.CreateConnection());
-            using (connection)
-            using (var command = new OpenGaussCommand("SELECT 1", connection))
-                Assert.Equal("SELECT 1", command.CommandText);
-            using (var batch = connection.CreateBatch())
-                Assert.IsType<OpenGaussBatch>(batch);
+            using var batch = dataSource.CreateBatch();
+            var openGaussBatch = Assert.IsType<OpenGaussBatch>(batch);
+            Assert.Empty(openGaussBatch.BatchCommands);
+            Assert.Null(openGaussBatch.Connection);
+
+            using var connection = Assert.IsType<OpenGaussConnection>(dataSource.CreateConnection());
+            using var connectionCommand = connection.CreateCommand();
+            Assert.Equal(string.Empty, connectionCommand.CommandText);
+            using var connectionBatch = connection.CreateBatch();
+            Assert.IsType<OpenGaussBatch>(connectionBatch);
+        }
+
+        [Fact]
+        public void AddOpenGaussDataSource_command_creation_fails_after_disposal()
+        {
+            var provider = Build(s => s.AddOpenGaussDataSource(ConnectionString));
+            var dataSource = provider.GetRequiredService<OpenGaussDataSource>();
+            using var command = dataSource.CreateCommand("SELECT 1");
+            using var batch = dataSource.CreateBatch();
+
+            provider.Dispose();
+
+            Assert.Throws<ObjectDisposedException>(() => dataSource.CreateCommand("SELECT 1"));
+            Assert.Throws<ObjectDisposedException>(() => dataSource.CreateBatch());
         }
 
         [Fact]

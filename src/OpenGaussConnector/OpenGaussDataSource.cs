@@ -40,6 +40,12 @@ namespace OpenGaussConnector
 
         OpenGaussConnection NewConnection() => new(Source, OriginalConnectionString, ConnectionString);
 
+        internal OpenGaussConnection CreateCommandConnection()
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return NewConnection();
+        }
+
         /// <inheritdoc />
         protected override DbConnection CreateDbConnection()
         {
@@ -79,20 +85,19 @@ namespace OpenGaussConnector
             }
         }
 
-        /// <summary>
-        /// Not supported: a command executes on a connection, and the ported command needs a connection to
-        /// obtain one from this data source's pool. Create a connection first.
-        /// </summary>
+        /// <inheritdoc />
         protected override DbCommand CreateDbCommand(string? cmdText)
-            => throw new NotSupportedException(
-                "Create a connection from this data source and use its CreateCommand; a data source cannot own a command.");
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return new OpenGaussCommand(this, cmdText);
+        }
 
-        /// <summary>
-        /// Not supported: see <see cref="CreateDbCommand"/>.
-        /// </summary>
+        /// <inheritdoc />
         protected override DbBatch CreateDbBatch()
-            => throw new NotSupportedException(
-                "Create a connection from this data source and use its CreateBatch; a data source cannot own a batch.");
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return new OpenGaussBatch(this);
+        }
 
         /// <inheritdoc />
         protected override void Dispose(bool disposing)

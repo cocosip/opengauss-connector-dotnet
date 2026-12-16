@@ -345,12 +345,14 @@ if (dataSourceConnection.ConnectionString.Contains("secret"))
 using (var command = new OpenGaussCommand("SELECT 1", dataSourceConnection))
     if (command.CommandText != "SELECT 1")
         throw new Exception("connection did not accept the command text");
-try
+using (var dataSourceCommand = dataSource.CreateCommand("SELECT 1"))
 {
-    dataSource.CreateCommand("SELECT 1");
-    throw new Exception("a data source must refuse to own a command");
+    if (dataSourceCommand is not OpenGaussCommand || dataSourceCommand.CommandText != "SELECT 1" || dataSourceCommand.Connection is not null)
+        throw new Exception("data source did not create a command with a managed connection");
 }
-catch (NotSupportedException) { }
+using (var dataSourceBatch = dataSource.CreateBatch())
+    if (dataSourceBatch is not OpenGaussBatch openGaussBatch || openGaussBatch.BatchCommands.Count != 0 || openGaussBatch.Connection is not null)
+        throw new Exception("data source did not create an empty batch with a managed connection");
 
 // Dependency injection
 using var provider = new ServiceCollection()
@@ -392,6 +394,9 @@ var liveConnectionString = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_DB
 if (!string.IsNullOrWhiteSpace(liveConnectionString))
 {
     using var liveDataSource = new OpenGaussDataSourceBuilder(liveConnectionString).Build();
+    using var liveDataSourceCommand = (OpenGaussCommand)liveDataSource.CreateCommand("SELECT 42");
+    if (Convert.ToInt32(await liveDataSourceCommand.ExecuteScalarAsync()) != 42)
+        throw new Exception("live data source command query failed");
     await using var liveConnection = liveDataSource.CreateConnection();
     await liveConnection.OpenAsync();
     using var liveCommand = new OpenGaussCommand("SELECT 42", (OpenGaussConnection)liveConnection);

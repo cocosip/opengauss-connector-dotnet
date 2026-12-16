@@ -35,6 +35,11 @@ namespace OpenGaussConnector
 
         readonly PhysicalConnector? _connector;
 
+#if NET8_0_OR_GREATER
+        OpenGaussDataSource? _dataSource;
+        bool _ownsConnection;
+#endif
+
         /// <summary>
         /// If this command is (explicitly) prepared, references the connector on which the preparation happened.
         /// Used to detect when the connector was changed (i.e. connection open/close), meaning that the command
@@ -136,6 +141,19 @@ namespace OpenGaussConnector
             CommandType = CommandType.Text;
         }
 
+#if NET8_0_OR_GREATER
+        internal OpenGaussCommand(OpenGaussDataSource dataSource, string? cmdText)
+        {
+            GC.SuppressFinalize(this);
+            InternalBatchCommands = new List<OpenGaussBatchCommand>(1);
+            _parameters = new OpenGaussParameterCollection();
+            _commandText = cmdText ?? string.Empty;
+            _dataSource = dataSource;
+            CommandType = CommandType.Text;
+        }
+
+#endif
+
         /// <summary>
         /// Used when this <see cref="OpenGaussCommand"/> instance is wrapped inside an <see cref="OpenGaussBatch"/>.
         /// </summary>
@@ -160,6 +178,12 @@ namespace OpenGaussConnector
         internal OpenGaussCommand(PhysicalConnector connector, List<OpenGaussBatchCommand> batchCommands)
             : this(batchCommands)
             => _connector = connector;
+
+#if NET8_0_OR_GREATER
+        internal OpenGaussCommand(List<OpenGaussBatchCommand> batchCommands, OpenGaussDataSource dataSource)
+            : this(batchCommands)
+            => _dataSource = dataSource;
+#endif
 
         internal static OpenGaussCommand CreateCachedCommand(OpenGaussConnection connection)
             => new(null, connection) { IsCached = true };
@@ -242,6 +266,17 @@ namespace OpenGaussConnector
                     throw new InvalidOperationException("An open data reader exists for this command.");
                 if (_connection == value)
                     return;
+
+#if NET8_0_OR_GREATER
+                if (_dataSource is not null)
+                {
+                    // Setting null keeps data source ownership; assigning a connection detaches the command.
+                    if (value is null)
+                        return;
+                    _dataSource = null;
+                    DataSourceConnectionClosed();
+                }
+#endif
 
                 _connection = value;
                 Transaction = null;
@@ -423,6 +458,10 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
 
         internal void DeriveParameters()
         {
+#if NET8_0_OR_GREATER
+            if (_dataSource is not null)
+                throw new NotSupportedException("DeriveParameters is not supported for commands created by a data source.");
+#endif
             var conn = CheckAndGetConnection();
             Debug.Assert(conn is not null);
 
@@ -620,6 +659,10 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
 
         Task Prepare(bool async, CancellationToken cancellationToken = default)
         {
+#if NET8_0_OR_GREATER
+            if (_dataSource is not null)
+                throw new NotSupportedException("Explicit preparation is not supported for commands created by a data source.");
+#endif
             var connection = CheckAndGetConnection();
             Debug.Assert(connection is not null);
             if (connection.Settings.Multiplexing)
@@ -1280,6 +1323,13 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
 
         internal async ValueTask<OpenGaussDataReader> ExecuteReader(CommandBehavior behavior, bool async, CancellationToken cancellationToken)
         {
+#if NET8_0_OR_GREATER
+            if (_dataSource is not null)
+            {
+                await EnsureDataSourceConnection(async, cancellationToken).ConfigureAwait(false);
+                behavior |= CommandBehavior.CloseConnection;
+            }
+#endif
             var conn = CheckAndGetConnection();
             _behavior = behavior;
 
@@ -1485,6 +1535,9 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                 {
                     Debug.Assert(_connector is null && conn is not null);
                     conn.Close();
+#if NET8_0_OR_GREATER
+                    DataSourceConnectionClosed();
+#endif
                 }
                     
                 throw;
@@ -1539,6 +1592,10 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
         /// </summary>
         protected override void Dispose(bool disposing)
         {
+#if NET8_0_OR_GREATER
+            if (State == CommandState.Idle)
+                DataSourceConnectionClosed();
+#endif
             Transaction = null;
 
             State = CommandState.Disposed;
@@ -1692,6 +1749,19 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
         /// <returns>A new OpenGaussCommand object.</returns>
         public OpenGaussCommand Clone()
         {
+#if NET8_0_OR_GREATER
+            if (_dataSource is not null)
+            {
+                var dataSourceClone = new OpenGaussCommand(_dataSource, CommandText)
+                {
+                    CommandTimeout = CommandTimeout, CommandType = CommandType, DesignTimeVisible = DesignTimeVisible,
+                    _allResultTypesAreUnknown = _allResultTypesAreUnknown, _unknownResultTypeList = _unknownResultTypeList,
+                    ObjectResultTypes = ObjectResultTypes
+                };
+                _parameters.CloneTo(dataSourceClone._parameters);
+                return dataSourceClone;
+            }
+#endif
             var clone = new OpenGaussCommand(CommandText, _connection, Transaction)
             {
                 CommandTimeout = CommandTimeout, CommandType = CommandType, DesignTimeVisible = DesignTimeVisible, _allResultTypesAreUnknown = _allResultTypesAreUnknown, _unknownResultTypeList = _unknownResultTypeList, ObjectResultTypes = ObjectResultTypes
@@ -1722,6 +1792,45 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                 throw new InvalidOperationException("Connection is not open");
             }
         }
+
+#if NET8_0_OR_GREATER
+        async ValueTask EnsureDataSourceConnection(bool async, CancellationToken cancellationToken)
+        {
+            if (State != CommandState.Idle)
+                throw new InvalidOperationException("An open data reader exists for this command.");
+            if (Transaction is not null)
+                throw new InvalidOperationException(
+                    "A command created by a data source cannot use a transaction. Create a connection and begin the transaction on it.");
+
+            DataSourceConnectionClosed();
+            var connection = _dataSource!.CreateCommandConnection();
+            try
+            {
+                if (async)
+                    await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+                else
+                    connection.Open();
+            }
+            catch
+            {
+                connection.Dispose();
+                throw;
+            }
+
+            _connection = connection;
+            _ownsConnection = true;
+        }
+
+        internal void DataSourceConnectionClosed()
+        {
+            if (!_ownsConnection || _connection is null)
+                return;
+            var connection = _connection;
+            _connection = null;
+            _ownsConnection = false;
+            connection.Dispose();
+        }
+#endif
 
         /// <summary>
         /// This event is unsupported by OpenGauss. Use <see cref="System.Data.Common.DbConnection.StateChange"/> instead.
