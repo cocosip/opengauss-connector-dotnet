@@ -151,6 +151,7 @@ $expected = @(
     'src/OpenGaussConnector/OpenGaussOperationInProgressException.cs'
     'src/OpenGaussConnector/TypeMapping/ConnectorTypeMapper.cs'
     'tests/OpenGaussConnector.Specification.Tests/OpenGaussDataReaderTests.cs'
+    'tests/OpenGaussConnector.Tests/ConnectionTests.cs'
     'tests/OpenGaussConnector.Tests/ExceptionTests.cs'
     'tests/OpenGaussConnector.Tests/MultipleHostsTests.cs'
     'tests/OpenGaussConnector.Tests/PoolTests.cs'

@@ -723,6 +723,80 @@ namespace OpenGaussConnector.Tests
                     : c.PostgreSqlVersion.ToString()));
         }
 
+        [Test]
+        public async Task OpenGaussVersion_auto_identifies_product_and_mode()
+        {
+            await using var conn = await OpenConnectionAsync();
+            Assert.That(conn.OpenGaussVersion, Is.Not.Null);
+            Assert.That(conn.LongServerVersion, Does.Contain("openGauss"));
+            Assert.That(conn.CompatibilityMode, Is.Not.Null.And.Not.Empty);
+            Assert.That(conn.CompatibilityMode, Is.EqualTo((string)(await conn.ExecuteScalarAsync("SHOW sql_compatibility"))!));
+        }
+
+        [Test]
+        public void ServerVersion_explicit_matching_version_connects()
+        {
+            using var probe = OpenConnection();
+            var product = probe.OpenGaussVersion;
+            if (product is null)
+                Assert.Ignore("Server did not identify an openGauss product version.");
+
+            var exact = new OpenGaussConnectionStringBuilder(ConnectionString)
+            {
+                ServerVersion = product.ToString(),
+                Pooling = false,
+                Multiplexing = false
+            };
+            using (var conn = new OpenGaussConnection(exact.ConnectionString))
+            {
+                conn.Open();
+                Assert.That(conn.OpenGaussVersion, Is.EqualTo(product));
+                Assert.That(conn.ExecuteScalar("SELECT 42"), Is.EqualTo(42));
+            }
+
+            var majorMinor = new Version(product.Major, product.Minor).ToString();
+            var wildcard = new OpenGaussConnectionStringBuilder(ConnectionString)
+            {
+                ServerVersion = majorMinor,
+                Pooling = false,
+                Multiplexing = false
+            };
+            using (var conn = new OpenGaussConnection(wildcard.ConnectionString))
+            {
+                conn.Open();
+                Assert.That(conn.OpenGaussVersion, Is.EqualTo(product));
+            }
+        }
+
+        [Test]
+        public void ServerVersion_conflicting_version_fails_even_with_cached_info()
+        {
+            using var probe = OpenConnection();
+            var product = probe.OpenGaussVersion;
+            if (product is null)
+                Assert.Ignore("Server did not identify an openGauss product version.");
+
+            var conflicting = product.Major == 6 && product.Minor == 0 && product.Build == 6
+                ? new Version(7, 0, 0)
+                : new Version(6, 0, 6);
+            var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
+            {
+                ServerVersion = conflicting.ToString(),
+                Pooling = false,
+                Multiplexing = false
+            };
+
+            using (var conn = new OpenGaussConnection(csb.ConnectionString))
+            {
+                var ex = Assert.Throws<OpenGaussException>(conn.Open)!;
+                Assert.That(ex.Message, Does.Contain(
+                    $"Server Version {conflicting} was configured, but the server reports openGauss {product}"));
+            }
+
+            using var after = OpenConnection();
+            Assert.That(after.OpenGaussVersion, Is.EqualTo(product));
+        }
+
         [TestCase("X13.0")]
         [TestCase("13.")]
         [TestCase("13.1.")]
