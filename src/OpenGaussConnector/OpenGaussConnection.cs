@@ -266,10 +266,7 @@ namespace OpenGaussConnector
             if (Settings.Multiplexing)
             {
                 if (Settings.Enlist && Transaction.Current != null)
-                {
-                    // TODO: Keep in mind that the TransactionScope can be disposed
-                    throw new NotImplementedException();
-                }
+                    return OpenAsync(async, cancellationToken);
 
                 // We're opening in multiplexing mode, without a transaction. We don't actually do anything.
                 _userFacingConnectionString = Pool.UserFacingConnectionString;
@@ -289,8 +286,6 @@ namespace OpenGaussConnector
 
             async Task OpenAsync(bool async, CancellationToken cancellationToken)
             {
-                Debug.Assert(!Settings.Multiplexing);
-
                 PhysicalConnector? connector = null;
                 try
                 {
@@ -730,9 +725,6 @@ namespace OpenGaussConnector
         /// </summary>
         public override void EnlistTransaction(Transaction? transaction)
         {
-            if (Settings.Multiplexing)
-                throw new NotSupportedException("Ambient transactions aren't yet implemented for multiplexing");
-
             if (EnlistedTransaction != null)
             {
                 if (EnlistedTransaction.Equals(transaction))
