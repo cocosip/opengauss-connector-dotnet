@@ -161,6 +161,10 @@ $expected = @(
     'tests/OpenGaussConnector.Tests/ReaderTests.cs'
     'tests/OpenGaussConnector.Tests/SecurityTests.cs'
     'tests/OpenGaussConnector.Tests/Types/ArrayTests.cs'
+    # D23: configurable CompatibilityMode and B-mode '?' placeholder routing.
+    'src/OpenGaussConnector/MultiplexingConnectorPool.cs'
+    'src/OpenGaussConnector/OpenGaussParameter.cs'
+    'src/OpenGaussConnector/SqlQueryParser.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

@@ -417,7 +417,13 @@ namespace OpenGaussConnector
         /// Creates a new instance of a <see cref="OpenGaussParameter"/> object.
         /// </summary>
         /// <returns>An <see cref="OpenGaussParameter"/> object.</returns>
-        public new OpenGaussParameter CreateParameter() => new();
+        public new OpenGaussParameter CreateParameter()
+        {
+            var parameter = new OpenGaussParameter();
+            if (_connection is { State: ConnectionState.Open } connection)
+                parameter.CompatibilityMode = connection.CompatibilityMode;
+            return parameter;
+        }
 
         /// <summary>
         /// DB parameter collection.
@@ -681,7 +687,7 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                         p.Bind(connector.TypeMapper);
                     }
 
-                    ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, batchCommand);
+                    ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, connector.CompatibilityMode, batchCommand);
 
                     needToPrepare = batchCommand.ExplicitPrepare(connector) || needToPrepare;
                 }
@@ -697,7 +703,7 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                     p.Bind(connector.TypeMapper);
                 }
 
-                ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, batchCommand: null);
+                ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, connector.CompatibilityMode, batchCommand: null);
 
                 foreach (var batchCommand in InternalBatchCommands)
                     needToPrepare = batchCommand.ExplicitPrepare(connector) || needToPrepare;
@@ -860,7 +866,8 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
 
         #region Query analysis
 
-        internal void ProcessRawQuery(SqlQueryParser? parser, bool standardConformingStrings, OpenGaussBatchCommand? batchCommand)
+        internal void ProcessRawQuery(SqlQueryParser? parser, bool standardConformingStrings,
+            OpenGaussCompatibilityMode? compatibilityMode, OpenGaussBatchCommand? batchCommand)
         {
             var (commandText, commandType, parameters) = batchCommand is null
                 ? (CommandText, CommandType, Parameters)
@@ -872,6 +879,33 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
             switch (commandType)
             {
             case CommandType.Text:
+                if (compatibilityMode == OpenGaussCompatibilityMode.B &&
+                    parameters.PlaceholderType != PlaceholderType.NoParameters &&
+                    SqlQueryParser.ContainsQuestionMarkPlaceholder(commandText, standardConformingStrings))
+                {
+                    // B mode uses '?' placeholders and reserves '@name' for server user variables. When '?' is
+                    // present, pass the SQL through unchanged and bind parameters in collection order; parameter
+                    // names are ignored. Statements without '?' keep the existing named-parameter rewriting.
+                    if (parameters.HasOutputParameters)
+                        throw new NotSupportedException(
+                            "Output parameters are not supported with text commands in B compatibility mode");
+
+                    if (batchCommand is null)
+                    {
+                        batchCommand = TruncateStatementsToOne();
+                        batchCommand.FinalCommandText = CommandText;
+                        batchCommand.PositionalParameters = Parameters.InternalList;
+                    }
+                    else
+                    {
+                        batchCommand.FinalCommandText = batchCommand.CommandText;
+                        batchCommand.PositionalParameters = batchCommand.Parameters.InternalList;
+                    }
+
+                    ValidateParameterCount(batchCommand);
+                    break;
+                }
+
                 switch (parameters.PlaceholderType)
                 {
                 case PlaceholderType.Positional:
@@ -1393,7 +1427,7 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                                     var batchCommand = InternalBatchCommands[i];
 
                                     batchCommand.Parameters.ValidateAndBind(connector.TypeMapper);
-                                    ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, batchCommand);
+                                    ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, connector.CompatibilityMode, batchCommand);
 
                                     if (connector.Settings.MaxAutoPrepare > 0 && batchCommand.TryAutoPrepare(connector))
                                         numPrepared++;
@@ -1402,7 +1436,7 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                             else
                             {
                                 Parameters.ValidateAndBind(connector.TypeMapper);
-                                ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, batchCommand: null);
+                                ProcessRawQuery(connector.SqlQueryParser, connector.UseConformingStrings, connector.CompatibilityMode, batchCommand: null);
 
                                 if (connector.Settings.MaxAutoPrepare > 0)
                                     for (var i = 0; i < InternalBatchCommands.Count; i++)
@@ -1488,13 +1522,13 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                         foreach (var batchCommand in InternalBatchCommands)
                         {
                             batchCommand.Parameters.ValidateAndBind(pool.MultiplexingTypeMapper!);
-                            ProcessRawQuery(null, standardConformingStrings: true, batchCommand);
+                            ProcessRawQuery(null, standardConformingStrings: true, pool.CompatibilityMode, batchCommand);
                         }
                     }
                     else
                     {
                         Parameters.ValidateAndBind(pool.MultiplexingTypeMapper!);
-                        ProcessRawQuery(null, standardConformingStrings: true, batchCommand: null);
+                        ProcessRawQuery(null, standardConformingStrings: true, pool.CompatibilityMode, batchCommand: null);
                     }
 
                     State = CommandState.InProgress;

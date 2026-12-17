@@ -44,6 +44,13 @@ namespace OpenGaussConnector
         /// </summary>
         public object? ConvertedValue { get; set; }
 
+        /// <summary>
+        /// The compatibility mode of the connection that created this parameter, captured by
+        /// <see cref="OpenGaussCommand.CreateParameter"/>. It is null when the parameter was constructed directly
+        /// or the connection was not open. Execution uses the current session's actual mode.
+        /// </summary>
+        public OpenGaussCompatibilityMode? CompatibilityMode { get; internal set; }
+
         internal OpenGaussLengthCache? LengthCache { get; set; }
 
         internal OpenGaussTypeHandler? Handler { get; set; }
@@ -577,6 +584,7 @@ namespace OpenGaussConnector
                 SourceVersion = SourceVersion,
                 _value = _value,
                 SourceColumnNullMapping = SourceColumnNullMapping,
+                CompatibilityMode = CompatibilityMode,
             };
 
         object ICloneable.Clone() => Clone();

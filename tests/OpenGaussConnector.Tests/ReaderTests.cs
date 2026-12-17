@@ -472,7 +472,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
                 dr.Read();
                 var values = new object[4];
                 Assert.That(dr.GetProviderSpecificValues(values), Is.EqualTo(3));
-                var expectedDate = conn.CompatibilityMode == "A"
+                var expectedDate = conn.CompatibilityMode == OpenGaussCompatibilityMode.A
                     ? (object)new OpenGaussDateTime(2014, 1, 1, 0, 0, 0)
                     : new OpenGaussDate(2014, 1, 1);
                 Assert.That(values, Is.EqualTo(new object?[] { "hello", 1, expectedDate, null }));

@@ -1115,15 +1115,16 @@ namespace OpenGaussConnector
             c => c.DatabaseInfo.LongServerVersion);
 
         /// <summary>
-        /// The database compatibility mode reported by <c>SHOW sql_compatibility</c>, or null when the server does
-        /// not support the parameter or the probe was refused.
+        /// The database compatibility mode used by this connection: the concrete mode reported by
+        /// <c>SHOW sql_compatibility</c>, an explicitly configured mode when the server mode could not be
+        /// identified, or null when the mode is unknown under <c>Auto</c>.
         /// <remarks>
         /// This can only be called when the connection is open.
         /// </remarks>
         /// </summary>
         [Browsable(false)]
-        public string? CompatibilityMode => CheckOpenAndRunInTemporaryScope(
-            c => c.DatabaseInfo.CompatibilityMode);
+        public OpenGaussCompatibilityMode? CompatibilityMode => CheckOpenAndRunInTemporaryScope(
+            c => c.CompatibilityMode);
 
         /// <summary>
         /// Process id of backend server.

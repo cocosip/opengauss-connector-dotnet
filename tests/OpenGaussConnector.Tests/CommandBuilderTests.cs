@@ -772,7 +772,7 @@ INSERT INTO {table} VALUES('key1', 'description', '2018-07-03', '2018-07-03 07:0
 
             Assert.That(daDataAdapter.UpdateCommand.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
             Assert.That(daDataAdapter.UpdateCommand.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
-            var dateDbType = conn.CompatibilityMode == "A" ? OpenGaussDbType.Timestamp : OpenGaussDbType.Date;
+            var dateDbType = conn.CompatibilityMode == OpenGaussCompatibilityMode.A ? OpenGaussDbType.Timestamp : OpenGaussDbType.Date;
             Assert.That(daDataAdapter.UpdateCommand.Parameters[2].OpenGaussDbType, Is.EqualTo(dateDbType));
             Assert.That(daDataAdapter.UpdateCommand.Parameters[3].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Timestamp));
             Assert.That(daDataAdapter.UpdateCommand.Parameters[4].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));

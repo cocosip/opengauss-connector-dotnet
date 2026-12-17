@@ -529,5 +529,143 @@ namespace OpenGaussConnector
 
         static bool IsParamNameChar(char ch)
             => char.IsLetterOrDigit(ch) || ch == '_' || ch == '.';  // why dot??
+
+        /// <summary>
+        /// Returns whether the SQL contains a '?' parameter placeholder outside string literals, quoted identifiers
+        /// and comments. B compatibility mode uses '?' placeholders and reserves '@name' for user variables.
+        /// </summary>
+        internal static bool ContainsQuestionMarkPlaceholder(string sql, bool standardConformingStrings)
+        {
+            var i = 0;
+            var end = sql.Length;
+            while (i < end)
+            {
+                var c = sql[i++];
+                switch (c)
+                {
+                case '\'':
+                    i = SkipSingleQuoted(sql, i, standardConformingStrings);
+                    break;
+                case '"':
+                    i = SkipDoubleQuoted(sql, i);
+                    break;
+                case '-':
+                    if (i < end && sql[i] == '-')
+                    {
+                        i += 2;
+                        while (i < end && sql[i] != '\n' && sql[i] != '\r')
+                            i++;
+                    }
+                    break;
+                case '/':
+                    if (i < end && sql[i] == '*')
+                    {
+                        i += 2;
+                        var depth = 1;
+                        while (i < end && depth > 0)
+                        {
+                            if (sql[i] == '/' && i + 1 < end && sql[i + 1] == '*')
+                            {
+                                depth++;
+                                i += 2;
+                            }
+                            else if (sql[i] == '*' && i + 1 < end && sql[i + 1] == '/')
+                            {
+                                depth--;
+                                i += 2;
+                            }
+                            else
+                                i++;
+                        }
+                    }
+                    break;
+                case '$':
+                    if (i < end && sql[i] == '$')
+                    {
+                        i++;
+                        var close = sql.IndexOf("$$", i, StringComparison.Ordinal);
+                        if (close < 0)
+                            return false;
+                        i = close + 2;
+                    }
+                    else if (i < end && IsIdentifierStart(sql[i]))
+                    {
+                        var tagStart = i - 1;
+                        var j = i;
+                        while (j < end && IsDollarTagIdentifier(sql[j]))
+                            j++;
+                        if (j < end && sql[j] == '$')
+                        {
+                            var tag = sql.Substring(tagStart, j - tagStart + 1);
+                            var close = sql.IndexOf(tag, j + 1, StringComparison.Ordinal);
+                            if (close < 0)
+                                return false;
+                            i = close + tag.Length;
+                        }
+                    }
+                    break;
+                case 'e':
+                case 'E':
+                    if (i < end && sql[i] == '\'' && (i < 2 || !IsIdentifier(sql[i - 2])))
+                    {
+                        i++;
+                        while (i < end)
+                        {
+                            if (sql[i] == '\\')
+                            {
+                                i += 2;
+                                continue;
+                            }
+                            if (sql[i++] == '\'')
+                            {
+                                if (i < end && sql[i] == '\'')
+                                {
+                                    i++;
+                                    continue;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                case '?':
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static int SkipSingleQuoted(string sql, int i, bool standardConformingStrings)
+        {
+            while (i < sql.Length)
+            {
+                var c = sql[i++];
+                if (c == '\'')
+                {
+                    if (i < sql.Length && sql[i] == '\'')
+                        i++;
+                    else
+                        break;
+                }
+                else if (c == '\\' && !standardConformingStrings)
+                    i++;
+            }
+            return i;
+        }
+
+        static int SkipDoubleQuoted(string sql, int i)
+        {
+            while (i < sql.Length)
+            {
+                if (sql[i++] == '"')
+                {
+                    if (i < sql.Length && sql[i] == '"')
+                        i++;
+                    else
+                        break;
+                }
+            }
+            return i;
+        }
     }
 }

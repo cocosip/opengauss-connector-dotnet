@@ -1396,6 +1396,28 @@ namespace OpenGaussConnector
         #region Properties - Compatibility
 
         /// <summary>
+        /// The openGauss database compatibility mode, or <c>Auto</c> (the default) to use the mode reported by the
+        /// server. An explicit <c>PG</c>, <c>A</c>, <c>B</c>, <c>C</c> or <c>D</c> value requires the server to
+        /// report that mode; a mismatch fails the physical connection.
+        /// </summary>
+        [Category("Compatibility")]
+        [Description("The openGauss database compatibility mode, or Auto to identify it from the server.")]
+        [DisplayName("CompatibilityMode")]
+        [DefaultValue(OpenGaussCompatibilityMode.Auto)]
+        [OpenGaussConnectionStringProperty]
+        public OpenGaussCompatibilityMode CompatibilityMode
+        {
+            get => _compatibilityMode;
+            set
+            {
+                _compatibilityMode = value;
+                // Omitted and explicit Auto are the same configuration and share one canonical pool identity.
+                SetValue(nameof(CompatibilityMode), value == OpenGaussCompatibilityMode.Auto ? null : value);
+            }
+        }
+        OpenGaussCompatibilityMode _compatibilityMode;
+
+        /// <summary>
         /// A compatibility mode for special PostgreSQL server types.
         /// </summary>
         [Category("Compatibility")]
@@ -1783,6 +1805,31 @@ namespace OpenGaussConnector
     #endregion
 
     #region Enums
+
+    /// <summary>
+    /// The openGauss database compatibility mode. <see cref="Auto"/> is a connection configuration option only;
+    /// an open connection reports the server's concrete mode.
+    /// </summary>
+    public enum OpenGaussCompatibilityMode
+    {
+        /// <summary>Automatically use the mode reported by the server (connection configuration default only).</summary>
+        Auto = 0,
+
+        /// <summary>PostgreSQL compatibility mode (the driver's full baseline).</summary>
+        PG = 1,
+
+        /// <summary>Oracle compatibility mode.</summary>
+        A = 2,
+
+        /// <summary>MySQL compatibility mode.</summary>
+        B = 3,
+
+        /// <summary>Teradata compatibility mode.</summary>
+        C = 4,
+
+        /// <summary>D compatibility mode.</summary>
+        D = 5,
+    }
 
     /// <summary>
     /// An option specified in the connection string that activates special compatibility features.

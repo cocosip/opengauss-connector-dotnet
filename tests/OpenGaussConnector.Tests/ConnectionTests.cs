@@ -729,8 +729,9 @@ namespace OpenGaussConnector.Tests
             await using var conn = await OpenConnectionAsync();
             Assert.That(conn.OpenGaussVersion, Is.Not.Null);
             Assert.That(conn.LongServerVersion, Does.Contain("openGauss"));
-            Assert.That(conn.CompatibilityMode, Is.Not.Null.And.Not.Empty);
-            Assert.That(conn.CompatibilityMode, Is.EqualTo((string)(await conn.ExecuteScalarAsync("SHOW sql_compatibility"))!));
+            Assert.That(conn.CompatibilityMode, Is.Not.Null);
+            var reported = (string)(await conn.ExecuteScalarAsync("SHOW sql_compatibility"))!;
+            Assert.That(conn.CompatibilityMode.ToString(), Is.EqualTo(reported));
         }
 
         [Test]
@@ -795,6 +796,65 @@ namespace OpenGaussConnector.Tests
 
             using var after = OpenConnection();
             Assert.That(after.OpenGaussVersion, Is.EqualTo(product));
+        }
+
+        [Test]
+        public void CompatibilityMode_explicit_match_connects_and_conflict_fails()
+        {
+            using var probe = OpenConnection();
+            var actual = probe.CompatibilityMode;
+            if (actual is null)
+                Assert.Ignore("Server did not identify its compatibility mode.");
+
+            var matching = new OpenGaussConnectionStringBuilder(ConnectionString)
+            {
+                CompatibilityMode = actual.Value,
+                Pooling = false,
+                Multiplexing = false
+            };
+            using (var conn = new OpenGaussConnection(matching.ConnectionString))
+            {
+                conn.Open();
+                Assert.That(conn.CompatibilityMode, Is.EqualTo(actual));
+                Assert.That(conn.ExecuteScalar("SELECT 42"), Is.EqualTo(42));
+            }
+
+            var conflicting = actual.Value == OpenGaussCompatibilityMode.A
+                ? OpenGaussCompatibilityMode.PG
+                : OpenGaussCompatibilityMode.A;
+            var mismatch = new OpenGaussConnectionStringBuilder(ConnectionString)
+            {
+                CompatibilityMode = conflicting,
+                Pooling = false,
+                Multiplexing = false
+            };
+            using (var conn = new OpenGaussConnection(mismatch.ConnectionString))
+            {
+                var ex = Assert.Throws<OpenGaussException>(conn.Open)!;
+                Assert.That(ex.Message, Does.Contain($"CompatibilityMode {conflicting} was configured"));
+                Assert.That(ex.Message, Does.Contain(actual.Value.ToString()));
+            }
+
+            using var after = OpenConnection();
+            Assert.That(after.CompatibilityMode, Is.EqualTo(actual));
+        }
+
+        [Test]
+        public async Task B_mode_question_mark_placeholders_use_parameter_order()
+        {
+            await using var conn = await OpenConnectionAsync();
+            if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
+                Assert.Ignore("Requires a B compatibility mode database.");
+
+            await using var cmd = new OpenGaussCommand("SELECT ? + ?", conn);
+            cmd.Parameters.AddWithValue("@second", 2);
+            cmd.Parameters.AddWithValue("@first", 40);
+            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(42));
+
+            // A B-mode statement without '?' keeps the existing named-parameter rewriting to $n.
+            await using var named = new OpenGaussCommand("SELECT @p", conn);
+            named.Parameters.AddWithValue("@p", 42);
+            Assert.That(await named.ExecuteScalarAsync(), Is.EqualTo(42));
         }
 
         [TestCase("X13.0")]

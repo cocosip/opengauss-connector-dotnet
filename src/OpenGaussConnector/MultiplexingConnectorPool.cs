@@ -35,6 +35,8 @@ namespace OpenGaussConnector
         /// </summary>
         internal ConnectorTypeMapper? MultiplexingTypeMapper { get; private set; }
 
+        internal OpenGaussCompatibilityMode? CompatibilityMode { get; private set; }
+
         /// <summary>
         /// When multiplexing is enabled, determines the maximum number of outgoing bytes to buffer before
         /// flushing to the network.
@@ -100,6 +102,7 @@ namespace OpenGaussConnector
                 // concurrently) but just in case.
                 MultiplexingTypeMapper = connector.TypeMapper;
                 await connector.LoadDatabaseInfo(false, timeout, async, cancellationToken);
+                CompatibilityMode = connector.CompatibilityMode;
 
                 // TODO: Think about cleanup for this, e.g. completing the channel at application shutdown and/or
                 // pool clearing

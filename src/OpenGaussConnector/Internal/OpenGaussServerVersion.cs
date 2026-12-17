@@ -123,6 +123,87 @@ namespace OpenGaussConnector.Internal
         }
 
         /// <summary>
+        /// Maps the value reported by <c>SHOW sql_compatibility</c> to the driver's mode enum. Returns false for an
+        /// unknown value, leaving the mode unidentified instead of guessing.
+        /// </summary>
+        internal static bool TryParseCompatibilityMode(string? value, out OpenGaussCompatibilityMode mode)
+        {
+            mode = default;
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            switch (value.Trim().ToUpperInvariant())
+            {
+            case "PG":
+                mode = OpenGaussCompatibilityMode.PG;
+                return true;
+            case "A":
+            case "ORA":
+                mode = OpenGaussCompatibilityMode.A;
+                return true;
+            case "B":
+                mode = OpenGaussCompatibilityMode.B;
+                return true;
+            case "C":
+                mode = OpenGaussCompatibilityMode.C;
+                return true;
+            case "D":
+                mode = OpenGaussCompatibilityMode.D;
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Resolves the compatibility mode used by one physical connection and validates an explicit setting against
+        /// the server-reported mode. A mismatch fails the connection; an unidentified server mode uses the explicit
+        /// setting as the assumption, while <c>Auto</c> leaves the baseline placeholder handling in place.
+        /// </summary>
+        internal static OpenGaussCompatibilityMode? ResolveCompatibilityMode(
+            OpenGaussConnectionStringBuilder settings, OpenGaussDatabaseInfo database, int connectorId)
+        {
+            var configured = settings.CompatibilityMode;
+            var reported = database.CompatibilityMode;
+
+            if (reported is not null)
+            {
+                if (TryParseCompatibilityMode(reported, out var actual))
+                {
+                    if (configured != OpenGaussCompatibilityMode.Auto && configured != actual)
+                    {
+                        throw new OpenGaussException(
+                            $"CompatibilityMode {configured} was configured, but the server reports {reported} " +
+                            $"(SHOW sql_compatibility). Remove the CompatibilityMode setting to detect the mode " +
+                            $"automatically, or set it to {actual}.");
+                    }
+
+                    Log.Trace($"Using compatibility mode {actual} reported by the server.", connectorId);
+                    return actual;
+                }
+
+                if (configured != OpenGaussCompatibilityMode.Auto)
+                {
+                    throw new OpenGaussException(
+                        $"CompatibilityMode {configured} was configured, but the server reports {reported} " +
+                        "(SHOW sql_compatibility), which the driver does not recognize.");
+                }
+
+                return null;
+            }
+
+            if (configured != OpenGaussCompatibilityMode.Auto)
+            {
+                Log.Trace(
+                    $"CompatibilityMode {configured} was configured; the server compatibility mode could not be " +
+                    "identified (SHOW sql_compatibility), using it as the assumption.", connectorId);
+                return configured;
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Reads the database compatibility mode the first time a database is described. It must run after the
         /// database info is bound to the connector's type mapper, because executing a command resolves handlers
         /// through it. Servers without the parameter, or connections without permission for it, stay unknown

@@ -41,7 +41,20 @@ await using var connection = await dataSource.OpenConnectionAsync();
 The driver identifies the openGauss product version from `SELECT version()` on each physical connection.
 Set `Server Version=6.0.6` (or another verified version) in the connection string to require a matching
 server; a contradicting server fails the physical connection instead of silently using another capability
-path. `OpenGaussConnection.OpenGaussVersion` and `CompatibilityMode` expose the identified values.
+path. `OpenGaussConnection.OpenGaussVersion` and `LongServerVersion` expose the identified values.
+
+## Compatibility mode
+
+`CompatibilityMode` selects the database compatibility mode handling and defaults to `Auto`, which uses the
+mode reported by `SHOW sql_compatibility`. Set `CompatibilityMode=PG`, `A`, `B`, `C` or `D` to require that
+mode; a mismatch fails the physical connection. `OpenGaussConnection.CompatibilityMode` reports the resolved
+`OpenGaussCompatibilityMode` (`PG`, `A`, `B`, `C` or `D`; null when the mode is unknown under `Auto`).
+
+In `B` (MySQL-compatible) mode, a text command containing `?` placeholders passes the SQL through unchanged
+and binds parameters in collection order; parameter names are ignored and `@name` is left untouched as a
+server user variable. A B-mode statement without `?` keeps named `@name`/`:name` rewriting to `$n`.
+In `PG`, `A`, `C` and `D` modes, named `@name`/`:name` placeholders are rewritten to `$n`, and positional
+`$n` placeholders keep working.
 
 ## Extension packages
 

@@ -10,11 +10,11 @@ reachable instance. This script covers the rest, so a checkout can be verified w
 - Dependency injection registration, lifetime, disposal and logging (23 tests)
 - Extension registration, OpenTelemetry subscription/redaction and mapping tables (16 tests)
 - Upstream fixtures that are pure in-memory: connection string builder, buffers, SQL parser, name
-  translator, pgpass files and entries, the server version probe and settings, and the test environment
-  resolver (199 tests)
+  translator, pgpass files and entries, the server version probe and settings, compatibility mode
+  configuration/placeholder handling, and the test environment resolver (247 tests)
 
-Each suite runs against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 717 test cases
-(69 + 48 + 597). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
+Each suite runs against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 861 test cases
+(72 + 48 + 741). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
 
 .PARAMETER Configuration
 Build configuration; Release by default.
@@ -40,6 +40,7 @@ $offlineFilter = @(
     'FullyQualifiedName~SnakeCaseNameTranslatorTests',
     'FullyQualifiedName~SqlQueryParserTests',
     'FullyQualifiedName~ServerVersionTests',
+    'FullyQualifiedName~CompatibilityModeTests',
     'FullyQualifiedName~TestEnvironmentTests'
 ) -join '|'
 

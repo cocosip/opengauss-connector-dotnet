@@ -110,6 +110,12 @@ namespace OpenGaussConnector.Internal
         /// </summary>
         public OpenGaussDatabaseInfo DatabaseInfo { get; internal set; } = default!;
 
+        /// <summary>
+        /// The concrete compatibility mode used by this physical connection, or null when the mode is unknown and
+        /// <c>Auto</c> left the baseline behavior in place.
+        /// </summary>
+        internal OpenGaussCompatibilityMode? CompatibilityMode { get; private set; }
+
         internal ConnectorTypeMapper TypeMapper { get; set; } = default!;
 
         /// <summary>
@@ -612,6 +618,7 @@ namespace OpenGaussConnector.Internal
             // between the Server Version setting and the server this connector actually reached.
             OpenGaussServerVersion.EnsureCompatible(Settings, database, Log, Id);
             await OpenGaussServerVersion.EnsureCompatibilityModeKnown(this, database, timeout, async);
+            CompatibilityMode = OpenGaussServerVersion.ResolveCompatibilityMode(Settings, database, Id);
         }
 
         internal async ValueTask<ClusterState> QueryClusterState(
