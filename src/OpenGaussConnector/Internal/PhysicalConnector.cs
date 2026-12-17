@@ -220,6 +220,7 @@ namespace OpenGaussConnector.Internal
         /// Only used when keepalive is enabled, otherwise null.
         /// </summary>
         SemaphoreSlim? _userLock;
+        bool _userLockTaken;
 
         /// <summary>
         /// A lock that's taken while a cancellation is being delivered; new queries are blocked until the
@@ -372,10 +373,6 @@ namespace OpenGaussConnector.Internal
                     new UnboundedChannelOptions { SingleReader = true });
                 CommandsInFlightReader = commandsInFlightChannel.Reader;
                 CommandsInFlightWriter = commandsInFlightChannel.Writer;
-
-                // TODO: Properly implement this
-                if (_isKeepAliveEnabled)
-                    throw new NotImplementedException("Keepalive not yet implemented for multiplexing");
             }
         }
 
@@ -2298,6 +2295,7 @@ namespace OpenGaussConnector.Internal
                         : new OpenGaussOperationInProgressException(currentCommand);
                 }
 
+                _userLockTaken = true;
                 try
                 {
                     // Disable keepalive, it will be restarted at the end of the user action
@@ -2309,6 +2307,7 @@ namespace OpenGaussConnector.Internal
                 }
                 catch
                 {
+                    _userLockTaken = false;
                     _userLock.Release();
                     throw;
                 }
@@ -2362,7 +2361,7 @@ namespace OpenGaussConnector.Internal
 
             _cancellationTokenRegistration.Dispose();
 
-            if (_isKeepAliveEnabled)
+            if (_isKeepAliveEnabled && _userLockTaken)
             {
                 lock (this)
                 {
@@ -2374,6 +2373,7 @@ namespace OpenGaussConnector.Internal
 
                     Log.Trace("End user action", Id);
                     _currentCommand = null;
+                    _userLockTaken = false;
                     _userLock!.Release();
                     State = ConnectorState.Ready;
                 }
@@ -2419,6 +2419,18 @@ namespace OpenGaussConnector.Internal
                 if (!IsReady)
                     return;
 
+                if (Settings.Multiplexing)
+                {
+                    // An unbound multiplexing connector can be claimed by the pool's write loop at any time.
+                    // Only send a keepalive while it has no commands in flight and no multiplexed writer, and
+                    // hold the connector monitor across the exchange so FlagAsNotWritableForMultiplexing cannot
+                    // race with the keepalive's direct write/read.
+                    if (CommandsInFlightCount != 0 || MultiplexAsyncWritingLock != 0)
+                        return;
+                    if (Connection == null)
+                        Interlocked.Exchange(ref MultiplexAsyncWritingLock, 1);
+                }
+
                 Log.Trace("Performing keepalive", Id);
                 AttemptPostgresCancellation = false;
                 var timeout = InternalCommandTimeout;
@@ -2443,6 +2455,8 @@ namespace OpenGaussConnector.Internal
             }
             finally
             {
+                if (Settings.Multiplexing && Connection == null)
+                    Interlocked.Exchange(ref MultiplexAsyncWritingLock, 0);
                 Monitor.Exit(this);
             }
         }

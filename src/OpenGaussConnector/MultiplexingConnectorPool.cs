@@ -228,7 +228,8 @@ namespace OpenGaussConnector
                 try
                 {
                     stats.Reset();
-                    connector.FlagAsNotWritableForMultiplexing();
+                    lock (connector)
+                        connector.FlagAsNotWritableForMultiplexing();
                     command.TraceCommandStart(connector);
 
                     // Read queued commands and write them to the connector's buffer, for as long as we're
