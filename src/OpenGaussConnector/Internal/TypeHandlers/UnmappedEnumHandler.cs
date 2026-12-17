@@ -29,6 +29,7 @@ namespace OpenGaussConnector.Internal.TypeHandlers
 
         #region Read
 
+        [UnconditionalSuppressMessage("Unmapped enums currently aren't trimming-safe.", "IL2087")]
         protected internal override async ValueTask<TAny> ReadCustom<TAny>(OpenGaussReadBuffer buf, int len, bool async, FieldDescription? fieldDescription = null)
         {
             var s = await base.Read(buf, len, async, fieldDescription);

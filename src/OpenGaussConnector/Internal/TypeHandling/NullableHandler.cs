@@ -63,6 +63,8 @@ namespace OpenGaussConnector.Internal.TypeHandling
                 ? handler.WriteWithLength(value.Value, buffer, lengthCache, parameter, async, cancellationToken)
                 : handler.WriteWithLength(DBNull.Value, buffer, lengthCache, parameter, async, cancellationToken);
 
+        [UnconditionalSuppressMessage("ILLink", "IL2060",
+            Justification = "Nullable handler delegates are created from the closed generic Nullable<T>; underlying value type handlers are preserved by the generic instantiation.")]
         internal static TDelegate CreateDelegate<TDelegate>(Type underlyingType, MethodInfo method)
             where TDelegate : Delegate
             => (TDelegate)method.MakeGenericMethod(underlyingType).CreateDelegate(typeof(TDelegate));

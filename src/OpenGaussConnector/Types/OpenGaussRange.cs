@@ -80,7 +80,16 @@ namespace OpenGaussConnector.Types
         /// <summary>
         /// The <see cref="TypeConverter"/> used by <see cref="Parse"/> to convert <see cref="string"/> bounds into <typeparamref name="T"/>.
         /// </summary>
-        static readonly TypeConverter BoundConverter = TypeDescriptor.GetConverter(typeof(T));
+        static readonly TypeConverter BoundConverter;
+
+        [UnconditionalSuppressMessage("ILLink", "IL2087",
+            Justification = "Range bound conversion uses TypeConverter for T; preserve T's converter when trimming custom range bound types.")]
+        [UnconditionalSuppressMessage("ILLink", "IL2026",
+            Justification = "Range bound conversion uses TypeDescriptor.GetConverter; preserve T's converter when trimming custom range bound types.")]
+        static OpenGaussRange()
+        {
+            BoundConverter = TypeDescriptor.GetConverter(typeof(T));
+        }
 
         /// <summary>
         /// True if <typeparamref name="T"/> implements <see cref="IEquatable{T}"/>; otherwise, false.

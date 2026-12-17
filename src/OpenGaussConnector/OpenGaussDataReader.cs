@@ -1919,6 +1919,8 @@ namespace OpenGaussConnector
         /// </summary>
         /// <param name="ordinal">The zero-based column ordinal.</param>
         /// <returns>The data type of the specified column.</returns>
+        [UnconditionalSuppressMessage("ILLink", "IL2093",
+            Justification = "Members are only dynamically accessed via GetFieldType by GetSchema; holding PublicFields and PublicProperties metadata on all mapped types is the wrong tradeoff.")]
         public override Type GetFieldType(int ordinal)
             => Command.ObjectResultTypes?[ordinal]
                ?? GetField(ordinal).FieldType;

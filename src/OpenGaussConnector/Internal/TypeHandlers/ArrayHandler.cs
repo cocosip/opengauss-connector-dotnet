@@ -223,6 +223,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers
             public static readonly Func<ArrayHandler, OpenGaussReadBuffer, bool, ValueTask<TArrayOrList>> ReadListFunc = default!;
             // ReSharper restore StaticMemberInGenericType
 
+            [UnconditionalSuppressMessage("ILLink", "IL2060",
+                Justification = "Array/list element types are closed generic arguments; the generic read methods are preserved by the generic handler instantiation.")]
             static ArrayTypeInfo()
             {
                 var type = typeof(TArrayOrList);

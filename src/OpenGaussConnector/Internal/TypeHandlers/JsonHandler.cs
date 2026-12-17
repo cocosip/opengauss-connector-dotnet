@@ -48,6 +48,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers
         }
 
         /// <inheritdoc />
+        [UnconditionalSuppressMessage("ILLink", "IL2026",
+            Justification = "Reflection-based System.Text.Json serialization is opt-in for arbitrary POCOs; use string, JsonDocument or a source-generated JsonSerializerContext when trimming.")]
         protected internal override int ValidateAndGetLengthCustom<TAny>([DisallowNull] TAny value, ref OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter)
         {
             if (typeof(TAny) == typeof(string)             ||
@@ -80,6 +82,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers
         }
 
         /// <inheritdoc />
+        [UnconditionalSuppressMessage("ILLink", "IL2026",
+            Justification = "Reflection-based System.Text.Json serialization is opt-in for arbitrary POCOs; use string, JsonDocument or a source-generated JsonSerializerContext when trimming.")]
         protected override async Task WriteWithLengthCustom<TAny>([DisallowNull] TAny value, OpenGaussWriteBuffer buf, OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter, bool async, CancellationToken cancellationToken = default)
         {
             var spaceRequired = _isJsonb ? 5 : 4;
@@ -172,6 +176,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers
         }
 
         /// <inheritdoc />
+        [UnconditionalSuppressMessage("ILLink", "IL2026",
+            Justification = "Reflection-based System.Text.Json deserialization is opt-in for arbitrary POCOs; use string, JsonDocument or a source-generated JsonSerializerContext when trimming.")]
         protected internal override async ValueTask<T> ReadCustom<T>(OpenGaussReadBuffer buf, int byteLen, bool async, FieldDescription? fieldDescription = null)
         {
             if (_isJsonb)

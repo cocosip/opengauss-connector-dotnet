@@ -1,10 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Publishing this project is the trimming probe, and it currently fails the trim analysis: the provider is
-    not trim-compatible yet. The error inventory and the reason are recorded in
-    docs/opengauss-connector-progress.md (B07). The project stays in the solution because it builds normally;
-    only `dotnet publish` with a runtime identifier reports the analysis.
+    Publishing this project with a runtime identifier is the trimming probe. It verifies trim analysis and a
+    live query using common types; see docs/opengauss-connector-progress.md (B07) for known reflection-heavy
+    trimming limitations.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

@@ -168,6 +168,13 @@ $expected = @(
     # D24: DataTypes restriction support and live metadata/DataAdapter test completion.
     'tests/OpenGaussConnector.Tests/DataAdapterTests.cs'
     'tests/OpenGaussConnector.Tests/SchemaTests.cs'
+    # D25: trimming analysis annotations/suppressions for publishable trimmed builds.
+    'src/OpenGaussConnector/Internal/TypeHandlers/ArrayHandler.cs'
+    'src/OpenGaussConnector/Internal/TypeHandlers/JsonHandler.cs'
+    'src/OpenGaussConnector/Internal/TypeHandlers/UnmappedEnumHandler.cs'
+    'src/OpenGaussConnector/Internal/TypeHandling/NullableHandler.cs'
+    'src/OpenGaussConnector/OpenGaussNestedDataReader.cs'
+    'src/OpenGaussConnector/Types/OpenGaussRange.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

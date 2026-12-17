@@ -8,6 +8,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Runtime.CompilerServices;
 
@@ -285,6 +286,8 @@ namespace OpenGaussConnector
         }
 
         /// <inheritdoc />
+        [UnconditionalSuppressMessage("ILLink", "IL2093",
+            Justification = "Members are only dynamically accessed via GetFieldType by GetSchema; holding PublicFields and PublicProperties metadata on all mapped types is the wrong tradeoff.")]
         public override Type GetFieldType(int ordinal)
         {
             var column = CheckRowAndColumn(ordinal);
