@@ -165,6 +165,9 @@ $expected = @(
     'src/OpenGaussConnector/MultiplexingConnectorPool.cs'
     'src/OpenGaussConnector/OpenGaussParameter.cs'
     'src/OpenGaussConnector/SqlQueryParser.cs'
+    # D24: DataTypes restriction support and live metadata/DataAdapter test completion.
+    'tests/OpenGaussConnector.Tests/DataAdapterTests.cs'
+    'tests/OpenGaussConnector.Tests/SchemaTests.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

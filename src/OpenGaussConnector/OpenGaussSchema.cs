@@ -28,7 +28,7 @@ namespace OpenGaussConnector
                 "METADATACOLLECTIONS"   => Task.FromResult(GetMetaDataCollections()),
                 "RESTRICTIONS"          => Task.FromResult(GetRestrictions()),
                 "DATASOURCEINFORMATION" => Task.FromResult(GetDataSourceInformation(conn)),
-                "DATATYPES"             => Task.FromResult(GetDataTypes(conn)),
+                "DATATYPES"             => Task.FromResult(GetDataTypes(conn, restrictions)),
                 "RESERVEDWORDS"         => Task.FromResult(GetReservedWords()),
                 // custom collections for opengauss
                 "DATABASES"             => GetDatabases(conn, restrictions, async, cancellationToken),
@@ -62,7 +62,7 @@ namespace OpenGaussConnector
             table.Rows.Add("MetaDataCollections", 0, 0);
             table.Rows.Add("DataSourceInformation", 0, 0);
             table.Rows.Add("Restrictions", 0, 0);
-            table.Rows.Add("DataTypes", 0, 0);  // TODO: Support type name restriction
+            table.Rows.Add("DataTypes", 1, 0);
             table.Rows.Add("Databases", 1, 1);
             table.Rows.Add("Tables", 4, 3);
             table.Rows.Add("Columns", 4, 4);
@@ -88,6 +88,7 @@ namespace OpenGaussConnector
             table.Columns.Add("RestrictionNumber", typeof(int));
 
             table.Rows.Add("Database", "Name", "Name", 1);
+            table.Rows.Add("DataTypes", "TypeName", "TypeName", 1);
             table.Rows.Add("Tables", "Catalog", "table_catalog", 1);
             table.Rows.Add("Tables", "Schema", "schema_catalog", 2);
             table.Rows.Add("Tables", "Table", "table_name", 3);
@@ -518,7 +519,7 @@ FROM pg_constraint c
 
         #region DataTypes
 
-        static DataTable GetDataTypes(OpenGaussConnection conn)
+        static DataTable GetDataTypes(OpenGaussConnection conn, string?[]? restrictions)
         {
             using var _ = conn.StartTemporaryBindingScope(out var connector);
 
@@ -550,8 +551,6 @@ FROM pg_constraint c
 
             // OpenGauss-specific
             table.Columns.Add("OID", typeof(uint));
-
-            // TODO: Support type name restriction
 
             foreach (var baseType in connector.DatabaseInfo.BaseTypes.Cast<PostgresType>()
                 .Concat(connector.DatabaseInfo.EnumTypes)
@@ -653,7 +652,53 @@ FROM pg_constraint c
                     row["ProviderDbType"] = (int)baseMapping.OpenGaussDbType.Value;
             }
 
+            var typeNameRestriction = restrictions is { Length: > 0 } ? restrictions[0] : null;
+            if (!string.IsNullOrEmpty(typeNameRestriction))
+            {
+                for (var i = table.Rows.Count - 1; i >= 0; i--)
+                {
+                    if (!MatchesTypeName((string)table.Rows[i]["TypeName"], typeNameRestriction!))
+                        table.Rows.RemoveAt(i);
+                }
+            }
+
             return table;
+        }
+
+        /// <summary>
+        /// Matches a DataTypes type name against the single TypeName restriction. Matching is case-insensitive and
+        /// supports the ADO.NET '%' (any sequence) and '_' (single character) wildcards.
+        /// </summary>
+        static bool MatchesTypeName(string value, string pattern)
+        {
+            int valueIndex = 0, patternIndex = 0, starIndex = -1, starValueIndex = 0;
+            while (valueIndex < value.Length)
+            {
+                if (patternIndex < pattern.Length &&
+                    (pattern[patternIndex] == '_' ||
+                     char.ToUpperInvariant(pattern[patternIndex]) == char.ToUpperInvariant(value[valueIndex])))
+                {
+                    valueIndex++;
+                    patternIndex++;
+                }
+                else if (patternIndex < pattern.Length && pattern[patternIndex] == '%')
+                {
+                    starIndex = patternIndex++;
+                    starValueIndex = valueIndex;
+                }
+                else if (starIndex >= 0)
+                {
+                    patternIndex = starIndex + 1;
+                    valueIndex = ++starValueIndex;
+                }
+                else
+                    return false;
+            }
+
+            while (patternIndex < pattern.Length && pattern[patternIndex] == '%')
+                patternIndex++;
+
+            return patternIndex == pattern.Length;
         }
 
         /// <summary>

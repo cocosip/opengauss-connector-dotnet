@@ -143,11 +143,11 @@ namespace OpenGaussConnector.Tests
         }
 
         [Test]
-        [Ignore("")]
         public async Task DataAdapter_update_return_value2()
         {
             using var conn = await OpenConnectionAsync();
-            await using var _ = await SetupTempTable(conn, out var table);
+            await using var _ = await CreateTempTable(conn,
+                "field_float4 REAL PRIMARY KEY, field_float8 REAL", out var table);
 
             var cmd = conn.CreateCommand();
             var da = new OpenGaussDataAdapter($"select * from {table}", conn);
@@ -166,9 +166,7 @@ namespace OpenGaussConnector.Tests
             //## change value to newvalue
             ds.Tables[0].Rows[0][1] = 0.7;
             //## update should fail, and make a DBConcurrencyException
-            var count = da.Update(ds);
-            //## count is 1, even if the isn't updated in the database
-            Assert.AreEqual(0, count);
+            Assert.Throws<DBConcurrencyException>(() => da.Update(ds));
         }
 
         [Test]
@@ -191,11 +189,14 @@ namespace OpenGaussConnector.Tests
         }
 
         [Test]
-        [Ignore("")]
         public async Task Fill_add_with_key()
         {
             using var conn = await OpenConnectionAsync();
-            await using var _ = await SetupTempTable(conn, out var table);
+            await using var _ = await CreateTempTable(conn, @"
+field_serial SERIAL UNIQUE,
+field_int2 SMALLINT,
+field_timestamp TIMESTAMP,
+field_numeric NUMERIC", out var table);
 
             var ds = new DataSet();
             var da = new OpenGaussDataAdapter($"select field_serial, field_int2, field_timestamp, field_numeric from {table}", conn);
@@ -332,7 +333,6 @@ namespace OpenGaussConnector.Tests
         }
 
         [Test]
-        [Ignore("")]
         public Task Update_with_DataSet() => DoUpdateWithDataSet();
 
         public async Task DoUpdateWithDataSet()
@@ -368,11 +368,11 @@ namespace OpenGaussConnector.Tests
         }
 
         [Test]
-        [Ignore("")]
         public async Task Insert_with_CommandBuilder_case_sensitive()
         {
             using var conn = await OpenConnectionAsync();
-            await using var _ = await SetupTempTable(conn, out var table);
+            await using var _ = await CreateTempTable(conn,
+                "field_pk SERIAL PRIMARY KEY, \"Field_Case_Sensitive\" INTEGER", out var table);
 
             var ds = new DataSet();
             var da = new OpenGaussDataAdapter($"select * from {table}", conn);
@@ -457,7 +457,6 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
 
         [Test, Description("Makes sure that the INSERT/UPDATE/DELETE commands are auto-populated on OpenGaussDataAdapter")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/179")]
-        [Ignore("Somehow related to us using a temporary table???")]
         public async Task Auto_populate_adapter_commands()
         {
             using var conn = await OpenConnectionAsync();
@@ -497,7 +496,6 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
 
         [Test, Description("Makes sure a correct SQL string is built with GetUpdateCommand(true) using correct parameter names and placeholders")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/397")]
-        [Ignore("Somehow related to us using a temporary table???")]
         public async Task Get_UpdateCommand()
         {
             using var conn = await OpenConnectionAsync();

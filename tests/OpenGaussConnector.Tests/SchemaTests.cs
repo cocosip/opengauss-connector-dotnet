@@ -128,18 +128,22 @@ namespace OpenGaussConnector.Tests
         public async Task DataTypes()
         {
             using var conn = OpenConnection();
-            conn.ExecuteNonQuery("CREATE TYPE pg_temp.test_enum AS ENUM ('a', 'b')");
-            conn.ExecuteNonQuery("CREATE TYPE pg_temp.test_composite AS (a INTEGER)");
-            conn.ExecuteNonQuery("CREATE DOMAIN pg_temp.us_postal_code AS TEXT");
+            var suffix = Guid.NewGuid().ToString("N");
+            var enumName = "test_enum_" + suffix;
+            var compositeName = "test_composite_" + suffix;
+            var domainName = "us_postal_code_" + suffix;
+            conn.ExecuteNonQuery($"CREATE TYPE pg_temp.{enumName} AS ENUM ('a', 'b')");
+            conn.ExecuteNonQuery($"CREATE TYPE pg_temp.{compositeName} AS (a INTEGER)");
+            conn.ExecuteNonQuery($"CREATE DOMAIN pg_temp.{domainName} AS TEXT");
             conn.ReloadTypes();
-            conn.TypeMapper.MapEnum<TestEnum>();
-            conn.TypeMapper.MapComposite<TestComposite>();
+            conn.TypeMapper.MapEnum<TestEnum>(enumName);
+            conn.TypeMapper.MapComposite<TestComposite>(compositeName);
 
             var dataTable = await GetSchema(conn, DbMetaDataCollectionNames.MetaDataCollections);
             var metadata = dataTable.Rows
                 .Cast<DataRow>()
                 .Single(r => r["CollectionName"].Equals("DataTypes"));
-            Assert.That(metadata["NumberOfRestrictions"], Is.Zero);
+            Assert.That(metadata["NumberOfRestrictions"], Is.EqualTo(1));
             Assert.That(metadata["NumberOfIdentifierParts"], Is.Zero);
 
             var dataTypes = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes);
@@ -179,18 +183,30 @@ namespace OpenGaussConnector.Tests
             Assert.That(intRangeRow["ProviderDbType"], Is.EqualTo((int)(OpenGaussDbType.Integer | OpenGaussDbType.Range)));
             Assert.That(intRangeRow["OID"], Is.EqualTo(3904));
 
-            var enumRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith(".test_enum"));
+            var enumRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith("." + enumName));
             Assert.That(enumRow["DataType"], Is.EqualTo("OpenGaussConnector.Tests.SchemaTests+TestEnum"));
             Assert.That(enumRow["ProviderDbType"], Is.SameAs(DBNull.Value));
 
-            var compositeRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith(".test_composite"));
+            var compositeRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith("." + compositeName));
             Assert.That(compositeRow["DataType"], Is.EqualTo("OpenGaussConnector.Tests.SchemaTests+TestComposite"));
             Assert.That(compositeRow["ProviderDbType"], Is.SameAs(DBNull.Value));
 
-            var domainRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith(".us_postal_code"));
+            var domainRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith("." + domainName));
             Assert.That(domainRow["DataType"], Is.EqualTo("System.String"));
             Assert.That(domainRow["ProviderDbType"], Is.EqualTo((int)OpenGaussDbType.Text));
             Assert.That(domainRow["IsBestMatch"], Is.False);
+
+            var restricted = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes, new[] { "INTEGER" });
+            Assert.That(restricted.Rows, Has.Count.EqualTo(1));
+            Assert.That(restricted.Rows[0]["TypeName"], Is.EqualTo("integer"));
+
+            var pattern = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes, new[] { "integer%" });
+            Assert.That(pattern.Rows.Cast<DataRow>().All(r => ((string)r["TypeName"]).StartsWith("integer")),
+                Is.True);
+            Assert.That(pattern.Rows.Cast<DataRow>().Any(r => ((string)r["TypeName"]).Contains("[]")), Is.True);
+
+            var noMatch = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes, new[] { "no_such_type" });
+            Assert.That(noMatch.Rows, Is.Empty);
         }
 
         enum TestEnum { A, B };
