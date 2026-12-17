@@ -57,6 +57,11 @@ namespace OpenGaussConnector.TypeMapping
             { "json",              new(OpenGaussDbType.Json,      "json") },
             { "jsonpath",          new(OpenGaussDbType.JsonPath,  "jsonpath") },
 
+            // Vector types (openGauss 7.0+)
+            { "vector",            new(OpenGaussDbType.Vector,       "vector",    typeof(float[])) },
+            { "halfvec",           new(OpenGaussDbType.HalfVector,   "halfvec",   typeof(float[])) },
+            { "sparsevec",         new(OpenGaussDbType.SparseVector, "sparsevec", typeof(OpenGaussSparseVector)) },
+
             // Date/time types
 #pragma warning disable 618 // OpenGaussDateTime is obsolete, remove in 7.0
             { "timestamp without time zone", new(OpenGaussDbType.Timestamp,   "timestamp without time zone", typeof(DateTime), typeof(OpenGaussDateTime)) },
@@ -184,6 +189,9 @@ namespace OpenGaussConnector.TypeMapping
         JsonHandler? _jsonbHandler; // Note that old version of PG (and Redshift) don't have jsonb
         JsonHandler? _jsonHandler;
         JsonPathHandler? _jsonPathHandler;
+        VectorHandler? _vectorHandler;
+        VectorHandler? _halfVectorHandler;
+        SparseVectorHandler? _sparseVectorHandler;
 
         // Date/time types
         readonly TimestampHandler _timestampHandler;
@@ -296,6 +304,9 @@ namespace OpenGaussConnector.TypeMapping
                 "jsonb"                          => JsonbHandler(),
                 "json"                           => JsonHandler(),
                 "jsonpath"                       => JsonPathHandler(),
+                "vector"                         => VectorHandler(),
+                "halfvec"                        => HalfVectorHandler(),
+                "sparsevec"                      => SparseVectorHandler(),
 
                 // Date/time types
                 "timestamp" or "timestamp without time zone" => _timestampHandler,
@@ -386,6 +397,7 @@ namespace OpenGaussConnector.TypeMapping
                 { typeof(char),               "text" },
                 { typeof(ArraySegment<char>), "text" },
                 { typeof(JsonDocument),       "jsonb" },
+                { typeof(OpenGaussSparseVector), "sparsevec" },
 
                 // Date/time types
                 // The DateTime entry is for LegacyTimestampBehavior mode only. In regular mode we resolve through
@@ -660,6 +672,9 @@ namespace OpenGaussConnector.TypeMapping
         OpenGaussTypeHandler JsonbHandler()     => _jsonbHandler ??= new JsonHandler(PgType("jsonb"), _connector.TextEncoding, isJsonb: true);
         OpenGaussTypeHandler JsonHandler()      => _jsonHandler ??= new JsonHandler(PgType("json"), _connector.TextEncoding, isJsonb: false);
         OpenGaussTypeHandler JsonPathHandler()  => _jsonPathHandler ??= new JsonPathHandler(PgType("jsonpath"), _connector.TextEncoding);
+        OpenGaussTypeHandler VectorHandler()    => _vectorHandler ??= new VectorHandler(PgType("vector"), _connector.TextEncoding);
+        OpenGaussTypeHandler HalfVectorHandler() => _halfVectorHandler ??= new VectorHandler(PgType("halfvec"), _connector.TextEncoding, isHalfVector: true);
+        OpenGaussTypeHandler SparseVectorHandler() => _sparseVectorHandler ??= new SparseVectorHandler(PgType("sparsevec"), _connector.TextEncoding);
 
         // Date/time types
         OpenGaussTypeHandler TimeHandler()     => _timeHandler ??= new TimeHandler(PgType("time without time zone"));

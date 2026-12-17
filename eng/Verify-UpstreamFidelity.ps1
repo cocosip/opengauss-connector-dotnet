@@ -175,6 +175,10 @@ $expected = @(
     'src/OpenGaussConnector/Internal/TypeHandling/NullableHandler.cs'
     'src/OpenGaussConnector/OpenGaussNestedDataReader.cs'
     'src/OpenGaussConnector/Types/OpenGaussRange.cs'
+    # D26: openGauss 7.0 vector type mappings and handlers.
+    'src/OpenGaussConnector/TypeMapping/BuiltInTypeHandlerResolver.cs'
+    'src/OpenGaussConnector/TypeMapping/GlobalTypeMapper.cs'
+    'src/OpenGaussConnector/Types/OpenGaussDbType.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

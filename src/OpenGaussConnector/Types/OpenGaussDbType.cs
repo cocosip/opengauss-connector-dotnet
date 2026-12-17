@@ -529,6 +529,25 @@ namespace OpenGaussConnector.Types
 
         #endregion
 
+        #region Vector types
+
+        /// <summary>
+        /// Corresponds to the openGauss "vector" type, an array of single-precision floating-point values.
+        /// </summary>
+        Vector = 65,
+
+        /// <summary>
+        /// Corresponds to the openGauss "halfvec" type, an array of half-precision floating-point values.
+        /// </summary>
+        HalfVector = 66,
+
+        /// <summary>
+        /// Corresponds to the openGauss "sparsevec" type, a sparse vector with a fixed number of dimensions.
+        /// </summary>
+        SparseVector = 67,
+
+        #endregion
+
         #region Range types
 
         /// <summary>

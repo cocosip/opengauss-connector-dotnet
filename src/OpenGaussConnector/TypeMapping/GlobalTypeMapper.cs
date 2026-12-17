@@ -371,6 +371,11 @@ namespace OpenGaussConnector.TypeMapping
                 OpenGaussDbType.LTree     => "ltree",
                 OpenGaussDbType.LTxtQuery => "ltxtquery",
 
+                // Vector types
+                OpenGaussDbType.Vector       => "vector",
+                OpenGaussDbType.HalfVector   => "halfvec",
+                OpenGaussDbType.SparseVector => "sparsevec",
+
                 // UInt types
                 OpenGaussDbType.Oid       => "oid",
                 OpenGaussDbType.Xid       => "xid",
