@@ -44,6 +44,7 @@ namespace OpenGaussConnector
                 "UNIQUEKEYS"            => GetConstraints(conn, restrictions, collectionName, async, cancellationToken),
                 "FOREIGNKEYS"           => GetConstraints(conn, restrictions, collectionName, async, cancellationToken),
                 "CONSTRAINTCOLUMNS"     => GetConstraintColumns(conn, restrictions, async, cancellationToken),
+                "EXTENSIONS"            => GetExtensions(conn, restrictions, async, cancellationToken),
                 _ => throw new ArgumentOutOfRangeException(nameof(collectionName), collectionName, "Invalid collection name.")
             };
         }
@@ -70,6 +71,7 @@ namespace OpenGaussConnector
             table.Rows.Add("Users", 1, 1);
             table.Rows.Add("Indexes", 4, 4);
             table.Rows.Add("IndexColumns", 5, 5);
+            table.Rows.Add("Extensions", 1, 1);
 
             return table;
         }
@@ -110,6 +112,7 @@ namespace OpenGaussConnector
             table.Rows.Add("IndexColumns", "Table", "table_name", 3);
             table.Rows.Add("IndexColumns", "Index", "index_name", 4);
             table.Rows.Add("IndexColumns", "Column", "column_name", 5);
+            table.Rows.Add("Extensions", "Extension", "extension_name", 1);
 
             return table;
         }
@@ -241,7 +244,13 @@ WHERE
                 new DataColumn("numeric_precision", typeof(int)), new DataColumn("numeric_precision_radix", typeof(int)),
                 new DataColumn("numeric_scale", typeof(int)), new DataColumn("datetime_precision", typeof(int)),
                 new DataColumn("character_set_catalog"), new DataColumn("character_set_schema"),
-                new DataColumn("character_set_name"), new DataColumn("collation_catalog")
+                new DataColumn("character_set_name"), new DataColumn("collation_catalog"),
+                new DataColumn("is_identity"), new DataColumn("identity_generation"),
+                new DataColumn("identity_start"), new DataColumn("identity_increment"),
+                new DataColumn("identity_maximum"), new DataColumn("identity_minimum"),
+                new DataColumn("identity_cycle"), new DataColumn("is_generated"),
+                new DataColumn("generation_expression"), new DataColumn("column_comment"),
+                new DataColumn("column_key"), new DataColumn("extra")
             });
 
             var getColumns = new StringBuilder(@"
@@ -249,7 +258,9 @@ SELECT
     table_catalog, table_schema, table_name, column_name, ordinal_position, column_default, is_nullable,
     udt_name::regtype::text AS data_type, character_maximum_length, character_octet_length, numeric_precision,
     numeric_precision_radix, numeric_scale, datetime_precision, character_set_catalog, character_set_schema,
-    character_set_name, collation_catalog
+    character_set_name, collation_catalog, is_identity, identity_generation, identity_start, identity_increment,
+    identity_maximum, identity_minimum, identity_cycle, is_generated, generation_expression, column_comment,
+    column_key, extra
 FROM information_schema.columns");
 
             using var command = BuildCommand(conn, getColumns, restrictions, "table_catalog", "table_schema", "table_name", "column_name");
@@ -278,6 +289,26 @@ WHERE table_schema NOT IN ('pg_catalog', 'information_schema')");
             await adapter.Fill(views, async, cancellationToken);
 
             return views;
+        }
+
+        static async Task<DataTable> GetExtensions(OpenGaussConnection conn, string?[]? restrictions, bool async, CancellationToken cancellationToken = default)
+        {
+            var extensions = new DataTable("Extensions") { Locale = CultureInfo.InvariantCulture };
+
+            extensions.Columns.AddRange(new[] {
+                new DataColumn("extension_name"), new DataColumn("extension_version"), new DataColumn("extension_schema")
+            });
+
+            var getExtensions = new StringBuilder(@"
+SELECT e.extname AS extension_name, e.extversion AS extension_version, n.nspname AS extension_schema
+FROM pg_catalog.pg_extension e
+LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace");
+
+            using var command = BuildCommand(conn, getExtensions, restrictions, "e.extname");
+            using var adapter = new OpenGaussDataAdapter(command);
+            await adapter.Fill(extensions, async, cancellationToken);
+
+            return extensions;
         }
 
         static async Task<DataTable> GetUsers(OpenGaussConnection conn, string?[]? restrictions, bool async, CancellationToken cancellationToken = default)

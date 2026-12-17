@@ -214,6 +214,57 @@ namespace OpenGaussConnector.Tests
         class TestComposite { public int A { get; set; } }
 
         [Test]
+        public async Task Columns_identity_generated_and_comment()
+        {
+            using var conn = OpenConnection();
+            var table = "columns_meta_" + Guid.NewGuid().ToString("N");
+            try
+            {
+                conn.ExecuteNonQuery($@"
+CREATE TABLE {table} (
+    id INT GENERATED ALWAYS AS IDENTITY,
+    a INT,
+    b INT GENERATED ALWAYS AS (a + 1) STORED
+)");
+                conn.ExecuteNonQuery($"COMMENT ON COLUMN {table}.a IS 'hello comment'");
+
+                var columns = await GetSchema(conn, "Columns",
+                    new[] { conn.Database, "public", table, null! });
+                var rows = columns.Rows.Cast<DataRow>().ToList();
+
+                var id = rows.Single(r => (string)r["column_name"] == "id");
+                Assert.That(id["is_identity"], Is.EqualTo("YES"));
+                Assert.That(id["identity_generation"], Is.EqualTo("ALWAYS"));
+
+                var a = rows.Single(r => (string)r["column_name"] == "a");
+                Assert.That(a["is_identity"], Is.EqualTo("NO"));
+                Assert.That(a["is_generated"], Is.EqualTo("NEVER"));
+                Assert.That(a["column_comment"], Is.EqualTo("hello comment"));
+
+                var b = rows.Single(r => (string)r["column_name"] == "b");
+                Assert.That(b["is_generated"], Is.EqualTo("ALWAYS"));
+                Assert.That((string)b["generation_expression"], Does.Contain("a"));
+            }
+            finally
+            {
+                conn.ExecuteNonQuery($"DROP TABLE IF EXISTS {table}");
+            }
+        }
+
+        [Test]
+        public async Task Extensions()
+        {
+            using var conn = OpenConnection();
+            var extensions = await GetSchema(conn, "Extensions");
+            Assert.That(extensions.Rows.Cast<DataRow>().Any(r => (string)r["extension_name"] == "plpgsql"), Is.True);
+
+            var restricted = await GetSchema(conn, "Extensions", new[] { "plpgsql" });
+            Assert.That(restricted.Rows, Has.Count.EqualTo(1));
+            Assert.That(restricted.Rows[0]["extension_version"], Is.Not.Null.And.Not.Empty);
+            Assert.That(restricted.Rows[0]["extension_schema"], Is.EqualTo("pg_catalog"));
+        }
+
+        [Test]
         public async Task Restrictions()
         {
             using var conn = OpenConnection();
