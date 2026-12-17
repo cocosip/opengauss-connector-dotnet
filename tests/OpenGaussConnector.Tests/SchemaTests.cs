@@ -265,6 +265,37 @@ CREATE TABLE {table} (
         }
 
         [Test]
+        public async Task Sequences()
+        {
+            using var conn = OpenConnection();
+            var name = "seq_meta_" + Guid.NewGuid().ToString("N");
+            try
+            {
+                conn.ExecuteNonQuery(
+                    $"CREATE SEQUENCE {name} START 5 INCREMENT 2 MINVALUE 1 MAXVALUE 100 CYCLE CACHE 3");
+
+                var sequences = await GetSchema(conn, "Sequences",
+                    new[] { conn.Database, "public", name });
+                Assert.That(sequences.Rows, Has.Count.EqualTo(1));
+                var row = sequences.Rows[0];
+                Assert.That(row["sequence_name"], Is.EqualTo(name));
+                Assert.That(row["sequence_schema"], Is.EqualTo("public"));
+                Assert.That(row["start_value"], Is.EqualTo(5L));
+                Assert.That(row["increment"], Is.EqualTo(2L));
+                Assert.That(row["minimum_value"], Is.EqualTo(1L));
+                Assert.That(row["maximum_value"], Is.EqualTo(100L));
+                Assert.That(row["cache_value"], Is.EqualTo(3L));
+                Assert.That(row["cycle_option"], Is.EqualTo("YES"));
+                Assert.That(row["last_value"], Is.EqualTo(5L));
+                Assert.That(row["is_called"], Is.False);
+            }
+            finally
+            {
+                conn.ExecuteNonQuery($"DROP SEQUENCE IF EXISTS {name}");
+            }
+        }
+
+        [Test]
         public async Task Restrictions()
         {
             using var conn = OpenConnection();

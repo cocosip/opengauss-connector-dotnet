@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
@@ -45,6 +46,7 @@ namespace OpenGaussConnector
                 "FOREIGNKEYS"           => GetConstraints(conn, restrictions, collectionName, async, cancellationToken),
                 "CONSTRAINTCOLUMNS"     => GetConstraintColumns(conn, restrictions, async, cancellationToken),
                 "EXTENSIONS"            => GetExtensions(conn, restrictions, async, cancellationToken),
+                "SEQUENCES"             => GetSequences(conn, restrictions, async, cancellationToken),
                 _ => throw new ArgumentOutOfRangeException(nameof(collectionName), collectionName, "Invalid collection name.")
             };
         }
@@ -72,6 +74,7 @@ namespace OpenGaussConnector
             table.Rows.Add("Indexes", 4, 4);
             table.Rows.Add("IndexColumns", 5, 5);
             table.Rows.Add("Extensions", 1, 1);
+            table.Rows.Add("Sequences", 3, 3);
 
             return table;
         }
@@ -113,6 +116,9 @@ namespace OpenGaussConnector
             table.Rows.Add("IndexColumns", "Index", "index_name", 4);
             table.Rows.Add("IndexColumns", "Column", "column_name", 5);
             table.Rows.Add("Extensions", "Extension", "extension_name", 1);
+            table.Rows.Add("Sequences", "Catalog", "sequence_catalog", 1);
+            table.Rows.Add("Sequences", "Schema", "sequence_schema", 2);
+            table.Rows.Add("Sequences", "Name", "sequence_name", 3);
 
             return table;
         }
@@ -309,6 +315,72 @@ LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace");
             await adapter.Fill(extensions, async, cancellationToken);
 
             return extensions;
+        }
+
+        static async Task<DataTable> GetSequences(OpenGaussConnection conn, string?[]? restrictions, bool async, CancellationToken cancellationToken = default)
+        {
+            var sequences = new DataTable("Sequences") { Locale = CultureInfo.InvariantCulture };
+
+            sequences.Columns.AddRange(new[] {
+                new DataColumn("sequence_catalog"), new DataColumn("sequence_schema"), new DataColumn("sequence_name"),
+                new DataColumn("start_value", typeof(long)), new DataColumn("minimum_value", typeof(long)),
+                new DataColumn("maximum_value", typeof(long)), new DataColumn("increment", typeof(long)),
+                new DataColumn("cycle_option"), new DataColumn("cache_value", typeof(long)),
+                new DataColumn("last_value", typeof(long)), new DataColumn("is_called", typeof(bool))
+            });
+
+            var getSequences = new StringBuilder(@"
+SELECT current_database() AS sequence_catalog, n.nspname AS sequence_schema, c.relname AS sequence_name
+FROM pg_catalog.pg_class c
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind = 'z' AND n.nspname NOT IN ('pg_catalog', 'pg_toast')");
+
+            var sequenceNames = new List<(string Schema, string Name)>();
+            using (var command = BuildCommand(conn, getSequences, restrictions, false, "current_database()", "n.nspname", "c.relname"))
+            using (var reader = async ? await command.ExecuteReaderAsync(cancellationToken) : command.ExecuteReader())
+            {
+                while (async ? await reader.ReadAsync(cancellationToken) : reader.Read())
+                    sequenceNames.Add((reader.GetString(1), reader.GetString(2)));
+            }
+
+            foreach (var (schema, name) in sequenceNames)
+            {
+                using var sequenceCommand = new OpenGaussCommand(
+                    $"SELECT start_value, increment_by, max_value, min_value, cache_value, is_cycled, last_value, is_called FROM {QuoteIdentifier(conn, schema)}.{QuoteIdentifier(conn, name)}",
+                    conn);
+                using var sequenceReader = async
+                    ? await sequenceCommand.ExecuteReaderAsync(cancellationToken)
+                    : sequenceCommand.ExecuteReader();
+                if (!(async ? await sequenceReader.ReadAsync(cancellationToken) : sequenceReader.Read()))
+                    continue;
+
+                var row = sequences.NewRow();
+                row["sequence_catalog"] = conn.Database;
+                row["sequence_schema"] = schema;
+                row["sequence_name"] = name;
+                row["start_value"] = Convert.ToInt64(sequenceReader["start_value"]);
+                row["minimum_value"] = Convert.ToInt64(sequenceReader["min_value"]);
+                row["maximum_value"] = Convert.ToInt64(sequenceReader["max_value"]);
+                row["increment"] = Convert.ToInt64(sequenceReader["increment_by"]);
+                row["cycle_option"] = Convert.ToBoolean(sequenceReader["is_cycled"]) ? "YES" : "NO";
+                row["cache_value"] = Convert.ToInt64(sequenceReader["cache_value"]);
+                row["last_value"] = Convert.ToInt64(sequenceReader["last_value"]);
+                row["is_called"] = Convert.ToBoolean(sequenceReader["is_called"]);
+                sequences.Rows.Add(row);
+            }
+
+            return sequences;
+        }
+
+        static string QuoteIdentifier(OpenGaussConnection conn, string identifier)
+        {
+            if (identifier.Length > 0 &&
+                (char.IsLetter(identifier[0]) || identifier[0] == '_') &&
+                identifier.All(c => char.IsLetterOrDigit(c) || c == '_' || c == '$'))
+                return identifier;
+
+            var quote = conn.CompatibilityMode == OpenGaussCompatibilityMode.B ? "`" : "\"";
+            return quote + identifier.Replace(quote, quote + quote) + quote;
         }
 
         static async Task<DataTable> GetUsers(OpenGaussConnection conn, string?[]? restrictions, bool async, CancellationToken cancellationToken = default)
