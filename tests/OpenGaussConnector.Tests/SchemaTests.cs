@@ -265,6 +265,23 @@ CREATE TABLE {table} (
         }
 
         [Test]
+        public async Task Users_and_Databases()
+        {
+            using var conn = OpenConnection();
+            var currentUser = (string)conn.ExecuteScalar("SELECT current_user")!;
+
+            var users = await GetSchema(conn, "Users");
+            Assert.That(users.Rows.Cast<DataRow>().Any(r => (string)r["user_name"] == currentUser), Is.True);
+
+            var databases = await GetSchema(conn, "Databases");
+            Assert.That(databases.Rows.Cast<DataRow>().Any(r => (string)r["database_name"] == conn.Database), Is.True);
+
+            var restricted = await GetSchema(conn, "Databases", new[] { conn.Database });
+            Assert.That(restricted.Rows, Has.Count.EqualTo(1));
+            Assert.That(restricted.Rows[0]["database_name"], Is.EqualTo(conn.Database));
+        }
+
+        [Test]
         public async Task Sequences()
         {
             using var conn = OpenConnection();

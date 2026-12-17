@@ -175,7 +175,7 @@ namespace OpenGaussConnector
 
             var getDatabases = new StringBuilder();
 
-            getDatabases.Append("SELECT d.datname AS database_name, u.usename AS owner, pg_catalog.pg_encoding_to_char(d.encoding) AS encoding FROM pg_catalog.pg_database d LEFT JOIN pg_catalog.pg_user u ON d.datdba = u.usesysid");
+            getDatabases.Append("SELECT d.datname AS database_name, r.rolname AS owner, pg_catalog.pg_encoding_to_char(d.encoding) AS encoding FROM pg_catalog.pg_database d LEFT JOIN pg_catalog.pg_roles r ON d.datdba = r.oid");
 
             using var command = BuildCommand(conn, getDatabases, restrictions, "datname");
             using var adapter = new OpenGaussDataAdapter(command);
@@ -391,9 +391,9 @@ WHERE c.relkind = 'z' AND n.nspname NOT IN ('pg_catalog', 'pg_toast')");
 
             var getUsers = new StringBuilder();
 
-            getUsers.Append("SELECT usename as user_name, usesysid as user_sysid FROM pg_catalog.pg_user");
+            getUsers.Append("SELECT rolname as user_name, oid as user_sysid FROM pg_catalog.pg_roles");
 
-            using var command = BuildCommand(conn, getUsers, restrictions, "usename");
+            using var command = BuildCommand(conn, getUsers, restrictions, "rolname");
             using var adapter = new OpenGaussDataAdapter(command);
             await adapter.Fill(users, async, cancellationToken);
 
@@ -419,7 +419,6 @@ FROM
     pg_catalog.pg_class i
     JOIN pg_catalog.pg_index ix ON ix.indexrelid = i.oid
     JOIN pg_catalog.pg_class t ON ix.indrelid = t.oid
-    LEFT JOIN pg_catalog.pg_user u ON u.usesysid = i.relowner
     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = i.relnamespace
 WHERE
     i.relkind = 'i' AND
