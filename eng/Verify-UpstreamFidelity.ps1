@@ -166,6 +166,8 @@ $expected = @(
     'tests/OpenGaussConnector.Tests/ReaderTests.cs'
     'tests/OpenGaussConnector.Tests/SecurityTests.cs'
     'tests/OpenGaussConnector.Tests/Types/ArrayTests.cs'
+    # T04: enable the Range TypeConverter tests that were unconditionally ignored upstream.
+    'tests/OpenGaussConnector.Tests/Types/RangeTests.cs'
     # D23: configurable CompatibilityMode and B-mode '?' placeholder routing.
     'src/OpenGaussConnector/MultiplexingConnectorPool.cs'
     'src/OpenGaussConnector/OpenGaussParameter.cs'
