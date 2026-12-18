@@ -57,8 +57,8 @@ Additional live checks on the same instance: trusted-root `VerifyCA`/`VerifyFull
 
 - openGauss 6.0.6 LTS: no instance available (confirmed 2026-12-16) — the M2 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) is unexecuted.
 - PostGIS: not installed on the 7.0.0 host — 54 GeoJSON/NetTopologySuite cases are skipped.
-- Not verified: client-certificate/mTLS, primary/standby, replication, catalog/upgrade.
-- Native AOT publish/runtime is untested; reflection-heavy trimming paths remain: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`.
+- Environment-blocked (confirmed 2026-12-18): C03 mixed authentication/SM3 — `password_encryption_type` can only be set by the initial user (42501 as ogadmin) and `omm` is local-socket only; C06 Unix domain socket — the client host is Windows; C09 primary/standby — one instance only; also client-certificate/mTLS, replication and catalog/upgrade.
+- Native AOT publish/runtime is untested: `-p:PublishAot=true` flows to the netstandard target projects and fails with NETSDK1207, so the probe needs a net10.0-only project setup first; reflection-heavy trimming paths remain: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`.
 - M4 is in progress: E05 Batch INSERT rewriting is done; P1 still open: mixed authentication, SM3, primary/standby, COPY, procedures. M5 is to be assessed (oGRAC, ATF, TLCP, fully encrypted, replication output plugin).
 - Known limitation: batch calls from a netstandard2.0-compiled library throw `TypeLoadException` on .NET 6+ — see the [M1 checklist](opengauss-connector-m1.md).
 
