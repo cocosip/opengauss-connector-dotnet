@@ -175,6 +175,11 @@ namespace OpenGaussConnector.Replication
         /// </summary>
         public string ServerVersion => _opengaussConnection.ServerVersion;
 
+        // Replication opens with NoTypeLoading, so ProductVersion may not be populated; openGauss reports
+        // PostgreSQL 9.2.4, which cannot run logical replication on real PostgreSQL.
+        internal bool IsOpenGauss => _opengaussConnection.OpenGaussVersion is not null
+            || _opengaussConnection.PostgreSqlVersion == new Version(9, 2, 4);
+
         internal PhysicalConnector Connector
             => _opengaussConnection.Connector ??
                throw new InvalidOperationException($"The {nameof(Connector)} property can only be used when there is an active connection");
@@ -555,6 +560,11 @@ namespace OpenGaussConnector.Replication
                         var replyRequested = buf.ReadByte() == 1;
                         if (unchecked((ulong)Interlocked.Read(ref _lastReceivedLsn)) < end)
                             Interlocked.Exchange(ref _lastReceivedLsn, unchecked((long)end));
+
+                        // openGauss pads/extends primary keepalive CopyData beyond the PostgreSQL 18-byte payload.
+                        // Consume any trailing bytes so the next backend message stays aligned.
+                        if (messageLength > 18)
+                            await buf.Skip(messageLength - 18, true);
 
                         if (replyRequested)
                         {

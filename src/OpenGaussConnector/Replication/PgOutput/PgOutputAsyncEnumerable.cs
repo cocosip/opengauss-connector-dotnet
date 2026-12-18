@@ -92,6 +92,18 @@ namespace OpenGaussConnector.Replication.PgOutput
                 {
                 case BackendReplicationMessageCode.Begin:
                 {
+                    if (_connection.IsOpenGauss)
+                    {
+                        // openGauss encodes the transaction xid as a 64-bit integer in Begin.
+                        await buf.EnsureAsync(24);
+                        yield return _beginMessage.Populate(xLogData.WalStart, xLogData.WalEnd, xLogData.ServerClock,
+                            transactionFinalLsn: new OpenGaussLogSequenceNumber(buf.ReadUInt64()),
+                            transactionCommitTimestamp: DateTimeUtils.DecodeTimestamp(buf.ReadInt64(), DateTimeKind.Unspecified),
+                            // ponytail: BeginMessage.TransactionXid is uint; high bits of openGauss 64-bit xid are truncated.
+                            transactionXid: unchecked((uint)buf.ReadUInt64()));
+                        continue;
+                    }
+
                     await buf.EnsureAsync(20);
                     yield return _beginMessage.Populate(xLogData.WalStart, xLogData.WalEnd, xLogData.ServerClock,
                         transactionFinalLsn: new OpenGaussLogSequenceNumber(buf.ReadUInt64()),

@@ -41,12 +41,17 @@
 
 验收：槽创建/读取/清理成功，复制记录到达目标；若只验证了配置，必须在文档中区分“配置就绪”和“复制 API 通过”。
 
-**状态（2026-12-18）**：部分完成，需区分：
+**状态（2026-12-18，已完成槽创建 + 流式 InsertMessage 验证）**：
 
-- 已通过：临时授予 `appuser` REPLICATION、`host replication` HBA、`max_wal_senders=50` 后，新增测试 `OpenGaussLogicalReplicationSmokeTests.PgOutput_slot_can_be_created` 用 `LogicalReplicationConnection.CreatePgOutputReplicationSlot` 创建 `pgoutput` 逻辑槽、查询 `pg_replication_slots` 校验并清理成功（net10）。
-- 未通过：`StartReplication` 流式读取。在 `enable_thread_pool=off`、5432 端口下，openGauss 已发送 `CopyBothResponse`（抓取原始包为 `W 00 00 00 07 00 00 00`），但随后驱动读到的后端消息码不是已知 BackendMessageCode（多次诊断观测到 7/165/142/36/76 等），报 `Unknown message code`；把 CopyData 强制走慢路径后仍在后续读取出错（76），把全部消息临时走慢路径的诊断未完成（槽位仍 active，未验证 InsertMessage），所以尚未定位到协议差异根因，不能声称流式复制可用。保持 `enable_thread_pool=on` 时服务端要求复制连接走 HA 端口（实测 5433），驱动连接该端口在认证阶段被关闭（`EndOfStreamException`）。因此不能把槽创建成功当作逻辑复制流式验证通过。
-- 前置差异：`enable_subscription=off` 时 openGauss 拒绝 `CREATE PUBLICATION`（`0A000 When enable_subscription is off, publication is disabled`）；测试期间临时设为 on，完成后恢复。
-- 恢复状态：HBA 从 `/tmp/pg_hba.conf.c11.bak` 恢复，`appuser` NOREPLICATION，`enable_subscription=off`、`max_wal_senders=4`、`enable_thread_pool=on`，实例已重启并核对。
+- 逻辑槽：临时授予 `appuser` REPLICATION、`host replication` HBA、`max_wal_senders=50` 后，`OpenGaussLogicalReplicationSmokeTests` 创建 `pgoutput` 逻辑槽、查询 `pg_replication_slots` 校验 plugin，并在 finally 中 drop 清理成功。
+- 流式读取：定位到两个 openGauss 协议差异并修复驱动：
+  1. openGauss primary keepalive CopyData 在 PostgreSQL 标准 18 字节之后还有 15 字节扩展（实测 `messageLength=33`）；`ReplicationConnection` 现在在读取标准字段后跳过 `messageLength - 18` 的尾部字节，避免下一后端消息错位。
+  2. openGauss Begin 消息的事务 xid 为 64 位（Begin payload 25 字节而不是 PostgreSQL 的 21 字节）；`PgOutputAsyncEnumerable` 对 openGauss 连接读取 24 字节 fixed body（cast 到现有 `uint TransactionXid`，高位截断已在代码注明）。
+  3. openGauss 检测：replication 连接以 `NoTypeLoading` 打开时 `OpenGaussVersion` 可能为空，因此 `ReplicationConnection.IsOpenGauss` 回退到服务器报告版本 9.2.4（标准 PostgreSQL 9.2.4 不支持逻辑复制）。
+- 实测（`enable_thread_pool=off`、5432 端口、`appuser`）：`PgOutput_slot_streams_insert` 通过——收到 `InsertMessage`，第一列 `id=1`，第二列 `name=e11`；测试后 slot/publication/table 全部清理。
+- 限制：`enable_thread_pool=on` 时 openGauss 要求复制连接走 HA 端口（5433）；驱动连接该端口在认证/协议阶段被服务端关闭（普通连接报 `the local listen ip and port is not for the gsql client`，驱动器复制连接报 `EndOfStreamException`）。因此当前流式验证要求临时 `enable_thread_pool=off`；HA 端口客户端兼容性尚未解决，生产默认 thread_pool=on 下暂不能声称可直接流式使用。
+- 其他前置差异：`enable_subscription=off` 时 openGauss 拒绝 `CREATE PUBLICATION`（`0A000 When enable_subscription is off, publication is disabled`）；测试期间临时设为 on，完成后恢复。
+- 恢复状态：HBA 从 `/tmp/pg_hba.conf.c11c.bak` 恢复，`appuser` NOREPLICATION，`enable_subscription=off`、`max_wal_senders=4`、`enable_thread_pool=on`，实例已重启并核对；临时槽/表/publication 已清理，诊断日志代码已回退。
 
 ### A4. CI 中运行 live 测试：已按用户决定移出范围
 
@@ -67,7 +72,7 @@
 - `appdb` net8/net9/net10 已跑完：net8/net10 全绿（3010 passed / 326 skipped）；net9 有 1 个 `CommandTests.Cancel_async_soft` 时序 flake，单独重跑通过（报告为 3009 passed / 326 skipped / 1 flake）。
 - `appdb_a` 初跑三个 TFM 均为 3006 passed / 326 skipped / 4 failed，全部是 `JsonPathTests` 的 A 方言 quoted-member `'$."varname"'` 被服务端以 22P02 拒绝。已改为仅 A 模式跳过该带引号成员用例，保留 `'$'` 用例并在 PG 模式继续执行全部 8 条；net10 A 全量复跑通过（3006 passed / 330 skipped / 0 failed），PG JsonPath 8/8 通过；net8/net9 A 尚未在修正后重跑（之前失败项与 net10 相同）。偏差记录 D33。
 - B 专项 net10 通过 12 passed / 3 skipped。
-- 当前仍待完成：E11 流式复制协议兼容性（槽创建已通过）；C04 cleartext 只能标为 openGauss HBA 不支持而非通过。CI live 测试已按用户决定移出范围。
+- 当前仍待完成：thread_pool=on 时逻辑复制 HA 端口 5433 的客户端兼容性（thread_pool=off + 5432 的槽和流式 InsertMessage 已通过）；C04 cleartext 只能标为 openGauss HBA 不支持而非通过。CI live 测试已按用户决定移出范围。
 
 ## 2. 需要新增/重做部署的环境
 

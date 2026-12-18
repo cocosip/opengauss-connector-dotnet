@@ -170,6 +170,9 @@ $expected = @(
     'tests/OpenGaussConnector.Tests/Types/RangeTests.cs'
     # A-mode dialect: skip PostgreSQL quoted-member jsonpath syntax rejected by openGauss A mode.
     'tests/OpenGaussConnector.Tests/Types/JsonPathTests.cs'
+    # D34: openGauss logical replication keepalive padding and 64-bit Begin xid.
+    'src/OpenGaussConnector/Replication/ReplicationConnection.cs'
+    'src/OpenGaussConnector/Replication/PgOutput/PgOutputAsyncEnumerable.cs'
     # D23: configurable CompatibilityMode and B-mode '?' placeholder routing.
     'src/OpenGaussConnector/MultiplexingConnectorPool.cs'
     'src/OpenGaussConnector/OpenGaussParameter.cs'
