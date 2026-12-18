@@ -48,16 +48,9 @@
 - 前置差异：`enable_subscription=off` 时 openGauss 拒绝 `CREATE PUBLICATION`（`0A000 When enable_subscription is off, publication is disabled`）；测试期间临时设为 on，完成后恢复。
 - 恢复状态：HBA 从 `/tmp/pg_hba.conf.c11.bak` 恢复，`appuser` NOREPLICATION，`enable_subscription=off`、`max_wal_senders=4`、`enable_thread_pool=on`，实例已重启并核对。
 
-### A4. CI 中运行 live 测试（改仓库工作流，不需要改当前数据库）
+### A4. CI 中运行 live 测试：已按用户决定移出范围
 
-现有 `.github/workflows/ci-cd.yml` 明确不包含需要服务的测试。增加独立 job，不污染普通 PR 的离线流水线：
-
-- **方案 A（推荐，先做）**：将当前实例接入一个专用 GitHub Actions self-hosted runner，只在 `workflow_dispatch` 和 nightly `schedule` 运行。把 `OPENGAUSS_TEST_DB`、CA 材料放进 GitHub secrets，不写进日志；job 运行 `./eng/Test-Live.ps1 -Configuration Release`，先跑 `appdb` net10，再逐步扩到 net8/net9 和 `appdb_a`。
-- **方案 B（隔离更好）**：workflow 启动专用 openGauss 7.0.0 容器/VM（不要与当前共享实例混用），等待端口 ready，初始化 `appdb`/`appdb_a`/`appdb_b`、测试角色/CA，再设置矩阵 DB/模式运行 live 测试；结束后销毁。容器镜像/启动命令需在目标 runner 上先验证。
-
-**状态（2026-12-18）**：已新增 `.github/workflows/live-tests.yml`，只在 `schedule`（每日 18:00 UTC）和 `workflow_dispatch` 运行；job 需要带 `openGauss` 标签的 self-hosted runner，使用 `OPENGAUSS_TEST_DB`（必需）、`OPENGAUSS_TEST_DB_A`（可选）和 `OPENGAUSS_TEST_CA`（可选）secrets，运行 `appdb`/`appdb_a` net10 核心 live 测试并上传 TRX。仓库尚未配置 runner/secrets，因此该 workflow 还未在 GitHub 上实际执行；YAML 语法已通过本地解析。
-
-验收：CI 失败时能保留 TRX；普通 PR 不因无可达数据库失败；nightly 产生 PG/A（及 B 专用集）结果并上传 artifact。**此项需要仓库 workflow 改动和 runner/secrets，不是数据库重部署。**
+用户明确说明 CI/CD 没有数据库测试环境，不做 live 测试接入。已删除新增的 `.github/workflows/live-tests.yml`；现有 `.github/workflows/ci-cd.yml` 继续只做离线构建/测试/打包。live SQL 测试继续在专用测试机上通过 `OPENGAUSS_TEST_DB` 手工运行并记录 TRX，不要求 GitHub runner/secrets。
 
 ### A5. 最终回归矩阵（现有三库）
 
@@ -74,7 +67,7 @@
 - `appdb` net8/net9/net10 已跑完：net8/net10 全绿（3010 passed / 326 skipped）；net9 有 1 个 `CommandTests.Cancel_async_soft` 时序 flake，单独重跑通过（报告为 3009 passed / 326 skipped / 1 flake）。
 - `appdb_a` 初跑三个 TFM 均为 3006 passed / 326 skipped / 4 failed，全部是 `JsonPathTests` 的 A 方言 quoted-member `'$."varname"'` 被服务端以 22P02 拒绝。已改为仅 A 模式跳过该带引号成员用例，保留 `'$'` 用例并在 PG 模式继续执行全部 8 条；net10 A 全量复跑通过（3006 passed / 330 skipped / 0 failed），PG JsonPath 8/8 通过；net8/net9 A 尚未在修正后重跑（之前失败项与 net10 相同）。偏差记录 D33。
 - B 专项 net10 通过 12 passed / 3 skipped。
-- 当前仍待完成：E11 流式复制协议兼容性（槽创建已通过）、GitHub runner/secrets 实际触发 workflow、C04 cleartext 只能标为 openGauss HBA 不支持而非通过。
+- 当前仍待完成：E11 流式复制协议兼容性（槽创建已通过）；C04 cleartext 只能标为 openGauss HBA 不支持而非通过。CI live 测试已按用户决定移出范围。
 
 ## 2. 需要新增/重做部署的环境
 
