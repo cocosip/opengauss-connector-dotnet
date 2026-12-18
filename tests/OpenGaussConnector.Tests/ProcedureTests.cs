@@ -121,5 +121,28 @@ namespace OpenGaussConnector.Tests
                 await conn.ExecuteNonQueryAsync($"DROP PROCEDURE IF EXISTS {procedure}");
             }
         }
+
+        [Test]
+        public async Task B_mode_single_query_procedure_with_OUT_uses_a_uservar()
+        {
+            await using var conn = await OpenConnectionAsync();
+            if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
+                Assert.Ignore("Requires a B-mode database in OPENGAUSS_TEST_DB");
+
+            var procedure = TestUtil.GetUniqueIdentifier("proc_e08_bout_");
+            try
+            {
+                await conn.ExecuteNonQueryAsync(
+                    $"CREATE OR REPLACE PROCEDURE {procedure}(IN a int, OUT b int) SELECT a + 1");
+                await using var cmd = new OpenGaussCommand($"CALL {procedure}(5, @b)", conn);
+                await using var reader = await cmd.ExecuteReaderAsync();
+                Assert.That(await reader.ReadAsync(), Is.True);
+                Assert.That(Convert.ToInt64(reader.GetValue(0)), Is.EqualTo(6L));
+            }
+            finally
+            {
+                await conn.ExecuteNonQueryAsync($"DROP PROCEDURE IF EXISTS {procedure}");
+            }
+        }
     }
 }
