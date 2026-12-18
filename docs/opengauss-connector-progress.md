@@ -37,7 +37,7 @@ Completed and verified: T05, E12, E04, E05, E06, E07 large-payload tests and Fet
 | 1 | E08 (P1) B-mode refcursor | B-mode procedure refcursor coverage is not implemented/verified. IN, OUT and INOUT pass; the earlier refcursor probe returned `cursor1` and then the instance stopped accepting connections, so it was not repeated. |
 | 2 | B07 (P2) Native AOT completeness | The probe publishes and runs on PG/A only after suppressing 25 ILC diagnostics; POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy and not AOT-safe. **Per the user's follow-up, Native AOT is not a driver requirement; B07 is no longer a target for this repository and is recorded here only as probe evidence.** |
 | 3 | C04, C10, C11, C12 (P2) | Evaluated 2026-12-18: C04 cleartext, GSS/SSPI and legacy PostgreSQL SCRAM code exists upstream but is not live-verified here (MD5/SHA256/SM3 are verified); C10 ATF/dynamic topology, C11 oGRAC and C12 fully-encrypted/TLCP have no implementation in this repository (searches for `enable_atf`, `oGRAC`/`ORStream`, `enable_full_encryption`, `ssl_gm`/`tlcp` found no source support). These three require separate design/implementation rather than a config toggle. |
-| 4 | T04 (P2) edge items | P1 common complex types pass on PG and A; the remaining domain/array/range skip cases and P2 item-by-item confirmation are not finished (multirange itself is unavailable on this server). |
+| 4 | T04 (P2) edge items | P1 common complex types pass on PG and A; remaining skips are not all environment-limited: 5 array, 2 domain and 2 range cases are skipped only in the multiplexing fixture (`Multiplexing, ReloadTypes`), 2 range `TypeConverter` tests have an upstream unconditional `Ignore`, and 6 multirange cases are skipped because this server has no multirange type. With `appuser`, non-multiplexing `Range_with_long_subtype` fails with `42501 permission denied for language internal`; with `ogadmin` the earlier aggregate was 256 pass / 17 skip. P2 item-by-item confirmation is still open. |
 
 ### Environment-blocked verification (paused, not worked on)
 
@@ -47,7 +47,7 @@ Completed and verified: T05, E12, E04, E05, E06, E07 large-payload tests and Fet
 | C09 primary/standby selection, load balancing, failover | Only one instance is available; no standby to validate the multi-host/pool code. |
 | C05 mTLS | Client-certificate environment is not configured; trusted-root VerifyCA/VerifyFull passed. |
 | E11 replication, catalog/upgrade | `max_wal_senders=4` and no dedicated replication/upgrade environment. |
-| T04 multirange | openGauss 7.0.0 server has no multirange type (`int4multirange` probe absent), so those cases cannot run. |
+| T04 multirange | openGauss 7.0.0 server has no multirange type (`int4multirange` probe absent), so those 6 cases cannot run. Other T04 skips are multiplexing `ReloadTypes` test exclusions or upstream `TypeConverter` ignores, not environment limits. |
 | openGauss 6.0.6 LTS, PostGIS | No 6.0.6 instance; PostGIS is not installed. |
 
 ## T05 compatibility-mode measurement (2026-12-18)
