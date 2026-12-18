@@ -55,6 +55,48 @@ namespace OpenGaussConnector.BackendMessages
         }
     }
 
+    class AuthenticationMD5SHA256Message : AuthenticationRequestMessage
+    {
+        internal override AuthenticationRequestType AuthRequestType => AuthenticationRequestType.AuthenticationMD5SHA256;
+
+        internal string Random64Code { get; }
+        internal byte[] MD5Salt { get; }
+
+        internal static AuthenticationMD5SHA256Message Load(OpenGaussReadBuffer buf)
+            => new(buf.ReadString(64), AuthenticationMD5PasswordMessage.Load(buf).Salt);
+
+        AuthenticationMD5SHA256Message(string random64Code, byte[] md5Salt)
+        {
+            Random64Code = random64Code;
+            MD5Salt = md5Salt;
+        }
+    }
+
+    class AuthenticationSM3PasswordMessage : AuthenticationRequestMessage
+    {
+        internal override AuthenticationRequestType AuthRequestType => AuthenticationRequestType.AuthenticationSM3;
+
+        internal string Salt { get; }
+        internal string Token { get; }
+        internal int Iteration { get; }
+
+        internal static AuthenticationSM3PasswordMessage Load(OpenGaussReadBuffer buf)
+        {
+            var storedMethod = (AuthenticationPasswordType)buf.ReadInt32();
+            if (storedMethod != AuthenticationPasswordType.SM3_PASSWORD)
+                throw new OpenGaussException("Received SM3 authentication request with an unsupported stored password method.");
+
+            return new AuthenticationSM3PasswordMessage(buf.ReadString(64), buf.ReadString(8), buf.ReadInt32());
+        }
+
+        AuthenticationSM3PasswordMessage(string salt, string token, int iteration)
+        {
+            Salt = salt;
+            Token = token;
+            Iteration = iteration;
+        }
+    }
+
     class AuthenticationSCMCredentialMessage : AuthenticationRequestMessage
     {
         internal override AuthenticationRequestType AuthRequestType => AuthenticationRequestType.AuthenticationSCMCredential;
@@ -137,7 +179,7 @@ namespace OpenGaussConnector.BackendMessages
             return pwdtype switch
             {
                 AuthenticationPasswordType.MD5_PASSWORD => AuthenticationMD5PasswordMessage.Load(buf),
-                AuthenticationPasswordType.SHA256_PASSWORD => new AuthenticationSASLMessage(buf),
+                AuthenticationPasswordType.PLAIN_PASSWORD or AuthenticationPasswordType.SHA256_PASSWORD => new AuthenticationSASLMessage(buf),
                 _ => throw new OpenGaussException("Received AuthenticationSASL message cannot recognize the password authentication type.")
             };
         }
@@ -256,8 +298,10 @@ namespace OpenGaussConnector.BackendMessages
         AuthenticationGSSContinue = 8,
         AuthenticationSSPI = 9,
         AuthenticationSASL = 10,
-        AuthenticationSASLContinue = 11,
-        AuthenticationSASLFinal = 12
+        AuthenticationSASLContinue = 11, // legacy PostgreSQL name; openGauss uses code 11 for MD5_SHA256
+        AuthenticationMD5SHA256 = 11,
+        AuthenticationSASLFinal = 12,
+        AuthenticationSM3 = 13
     }
 
     enum AuthenticationPasswordType
@@ -265,9 +309,10 @@ namespace OpenGaussConnector.BackendMessages
         PLAIN_PASSWORD = 0,
         MD5_PASSWORD = 1,
         SHA256_PASSWORD = 2,
-        ERROR_PASSWORD = 3,
-        BAD_MEM_ADDR = 4,
-        COMBINED_PASSWORD = 5,
-        SM3_PASSWORD = 6,
+        SM3_PASSWORD = 3,
+        ERROR_PASSWORD = 4,
+        BAD_MEM_ADDR = 5,
+        SHA256_PASSWORD_RFC = 6,
+        COMBINED_PASSWORD = 7,
     }
 }

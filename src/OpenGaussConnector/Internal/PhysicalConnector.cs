@@ -1471,11 +1471,12 @@ namespace OpenGaussConnector.Internal
                         AuthenticationRequestType.AuthenticationOk                => (AuthenticationRequestMessage)AuthenticationOkMessage.Instance,
                         AuthenticationRequestType.AuthenticationCleartextPassword => AuthenticationCleartextPasswordMessage.Instance,
                         AuthenticationRequestType.AuthenticationMD5Password       => AuthenticationMD5PasswordMessage.Load(buf),
+                        AuthenticationRequestType.AuthenticationMD5SHA256        => AuthenticationMD5SHA256Message.Load(buf),
+                        AuthenticationRequestType.AuthenticationSM3              => AuthenticationSM3PasswordMessage.Load(buf),
                         AuthenticationRequestType.AuthenticationGSS               => AuthenticationGSSMessage.Instance,
                         AuthenticationRequestType.AuthenticationSSPI              => AuthenticationSSPIMessage.Instance,
                         AuthenticationRequestType.AuthenticationGSSContinue       => AuthenticationGSSContinueMessage.Load(buf, len),
                         AuthenticationRequestType.AuthenticationSASL              => AuthenticationSASLMessage.Load(buf),
-                        AuthenticationRequestType.AuthenticationSASLContinue      => new AuthenticationSASLContinueMessage(buf, len - 4),
                         AuthenticationRequestType.AuthenticationSASLFinal         => new AuthenticationSASLFinalMessage(buf, len - 4),
                         _ => throw new NotSupportedException($"Authentication method not supported (Received: {authType})")
                     };

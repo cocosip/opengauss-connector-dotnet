@@ -36,6 +36,16 @@ namespace OpenGaussConnector.Internal
                 await AuthenticateMD5(username, ((AuthenticationMD5PasswordMessage)msg).Salt, async, cancellationToken);
                 return;
 
+            case AuthenticationRequestType.AuthenticationMD5SHA256:
+                var md5Sha256 = (AuthenticationMD5SHA256Message)msg;
+                await AuthenticateMD5SHA256(username, md5Sha256.Random64Code, md5Sha256.MD5Salt, async, cancellationToken);
+                return;
+
+            case AuthenticationRequestType.AuthenticationSM3:
+                var sm3 = (AuthenticationSM3PasswordMessage)msg;
+                await AuthenticateSM3(username, sm3.Salt, sm3.Token, sm3.Iteration, async, cancellationToken);
+                return;
+
             case AuthenticationRequestType.AuthenticationSASL:
                 var authmsg = (AuthenticationSASLMessage)msg;
                 await AuthenticateSha256(authmsg.Salt, authmsg.Token, authmsg.Iteration, username, async, cancellationToken);
@@ -396,6 +406,118 @@ namespace OpenGaussConnector.Internal
             await WritePassword(result, async, cancellationToken);
             await Flush(async, cancellationToken);
             Expect<AuthenticationRequestMessage>(await ReadMessage(async), this);
+        }
+
+        async Task AuthenticateMD5SHA256(string username, string random64Code, byte[] md5Salt, bool async, CancellationToken cancellationToken = default)
+        {
+            var passwd = GetPassword(username) ??
+                         throw new OpenGaussException("No password has been provided but the backend requires one (in MD5_SHA256)");
+#if NET
+            var saltBytes = Convert.FromHexString(random64Code);
+#else
+            var saltBytes = HexStringToBytes(random64Code);
+#endif
+            // openGauss 7.0 stores SHA256 passwords with the default 10000 PBKDF2 iterations.
+            // The MD5_SHA256 authentication request carries the salt but not the iteration count.
+            var passwordK = PBKDF2(passwd.Normalize(NormalizationForm.FormKC), saltBytes, 10000);
+            var serverKey = HMACSHA256(passwordK, Encoding.UTF8.GetBytes("Sever Key"));
+            var clientKey = HMACSHA256(passwordK, Encoding.UTF8.GetBytes("Client Key"));
+            byte[] storedKey;
+            using (var sha256 = SHA256.Create())
+                storedKey = sha256.ComputeHash(clientKey);
+            var encryptString = random64Code + LowerHex(serverKey) + LowerHex(storedKey)
+                                               + EncodeIteration(10000);
+            var encryptBytes = PGUtil.UTF8Encoding.GetBytes(encryptString);
+            var md5Input = new byte[encryptBytes.Length + md5Salt.Length];
+            Buffer.BlockCopy(encryptBytes, 0, md5Input, 0, encryptBytes.Length);
+            Buffer.BlockCopy(md5Salt, 0, md5Input, encryptBytes.Length, md5Salt.Length);
+
+            byte[] digest;
+            using (var md5 = MD5.Create())
+                digest = md5.ComputeHash(md5Input);
+            var result = new byte[36];
+            result[0] = (byte)'m';
+            result[1] = (byte)'d';
+            result[2] = (byte)'5';
+            BytesToHex(digest, result, 3, digest.Length);
+            result[35] = 0;
+            await WritePassword(result, async, cancellationToken);
+            await Flush(async, cancellationToken);
+            Expect<AuthenticationRequestMessage>(await ReadMessage(async), this);
+
+            static byte[] PBKDF2(string password, byte[] salt, int iterations)
+            {
+#if NET8_0_OR_GREATER
+                return Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA1, 32);
+#else
+                using var di = new Rfc2898DeriveBytes(password, salt, iterations);
+                return di.GetBytes(32);
+#endif
+            }
+
+            static byte[] HMACSHA256(byte[] key, byte[] data)
+            {
+                using var hmac = new HMACSHA256(key);
+                return hmac.ComputeHash(data);
+            }
+
+            static string LowerHex(byte[] data)
+                => BitConverter.ToString(data).Replace("-", "").ToLowerInvariant();
+
+            static string EncodeIteration(int iterations)
+            {
+                const string key = "ecdfdcefade";
+                var encoded = new char[key.Length];
+                for (var i = 0; i < encoded.Length; i++)
+                {
+                    encoded[i] = (char)(key[i] + iterations % 10);
+                    iterations /= 10;
+                }
+                return new string(encoded);
+            }
+        }
+
+        async Task AuthenticateSM3(string username, string salt, string token, int iteration, bool async, CancellationToken cancellationToken = default)
+        {
+            var passwd = GetPassword(username) ??
+                         throw new OpenGaussException("No password has been provided but the backend requires one (in SM3)");
+#if NET
+            var saltBytes = Convert.FromHexString(salt);
+            var tokenBytes = Convert.FromHexString(token);
+#else
+            var saltBytes = HexStringToBytes(salt);
+            var tokenBytes = HexStringToBytes(token);
+#endif
+            var passwordK = PBKDF2(passwd.Normalize(NormalizationForm.FormKC), saltBytes, iteration);
+            var clientKey = HMACSHA256(passwordK, Encoding.UTF8.GetBytes("Client Key"));
+            var storedKey = SM3Digest.Hash(clientKey);
+            var tokenKey = HMACSHA256(storedKey, tokenBytes);
+            var hmac = new byte[tokenKey.Length];
+            for (var i = 0; i < hmac.Length; i++)
+                hmac[i] = (byte)(tokenKey[i] ^ clientKey[i]);
+
+            var result = new byte[hmac.Length * 2 + 1];
+            BytesToHex(hmac, result, 0, hmac.Length);
+            result[result.Length - 1] = 0;
+            await WriteSha256Response(result, async, cancellationToken);
+            await Flush(async, cancellationToken);
+            Expect<AuthenticationRequestMessage>(await ReadMessage(async), this);
+
+            static byte[] PBKDF2(string password, byte[] salt, int iterations)
+            {
+#if NET8_0_OR_GREATER
+                return Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA1, 32);
+#else
+                using var di = new Rfc2898DeriveBytes(password, salt, iterations);
+                return di.GetBytes(32);
+#endif
+            }
+
+            static byte[] HMACSHA256(byte[] key, byte[] data)
+            {
+                using var hmac = new HMACSHA256(key);
+                return hmac.ComputeHash(data);
+            }
         }
 
         async Task AuthenticateGSS(bool async)

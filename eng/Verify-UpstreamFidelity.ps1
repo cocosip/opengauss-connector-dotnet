@@ -103,6 +103,8 @@ $expected = @(
     'src/OpenGaussConnector/PostgresException.cs'
     'src/OpenGaussConnector/Internal/PhysicalConnector.cs'
     'src/OpenGaussConnector/Internal/PhysicalConnector.Auth.cs'
+    # D31: openGauss MD5_SHA256 and SM3 authentication message payloads.
+    'src/OpenGaussConnector/BackendMessages/AuthenticationMessages.cs'
     'src/OpenGaussConnector.SourceGenerators/TypeHandlerSourceGenerator.cs'
     'src/OpenGaussConnector/Types/OpenGaussDbType.cs'
     'src/OpenGaussConnector/Types/OpenGaussInterval.cs'
