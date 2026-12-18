@@ -326,7 +326,7 @@ namespace OpenGaussConnector.Tests.Types
         public void Parse_malformed_range_throws(string input)
             => Assert.Throws<FormatException>(() => OpenGaussRange<int>.Parse(input));
 
-        [Test, Ignore("Fails only on build server, can't reproduce locally.")]
+        [Test]
         public void TypeConverter()
         {
             // Arrange
