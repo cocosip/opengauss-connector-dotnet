@@ -66,6 +66,16 @@ Measured on the supplied `appdb` (PG), `appdb_a` (A) and `appdb_b` (B), same 7.0
 
 Core `net10.0` run on `appdb` as `ogadmin` after the E08 and C03 additions (before the FetchSize change): 3002 passed, 327 skipped, 0 failed (3329 total). This includes the new large-payload, PG/A procedure and skipped-on-PG B-mode procedure tests (IN, OUT and INOUT uservar cases), the SM3 abc vector test, and the earlier batch returning and large-object cases. C03 was also verified live against the supplied 7.0.0 instance: a SHA256-stored temporary user with a user-specific `md5` HBA rule authenticated via auth code 11 (`MD5_SHA256`), and a temporary user stored with `password_encryption_type=3` and user-specific `sm3` HBA rule authenticated via auth code 13 (`SM3`). Both were removed, the HBA was restored from its backup, `password_encryption_type` was reset to 2 and the instance restarted. After FetchSize and Range TypeConverter changes, targeted `FetchSizeTests` passed 4/4 on `appdb` net10 (3/3 on net8/net9 before the fourth sequential test was added, and 3/3 on `appdb_b` net10), and `ReaderTests|BatchTests|ProcedureTests|ReaderLargePayloadTests|FetchSizeTests` passed 552 with 11 skipped on net10. After multi-command batch FetchSize support, `FetchSizeTests` passed 6/6 on net8/net9/net10 `appdb` and `BatchTests|FetchSizeTests` passed 74/74 on net10; the final full net10 rerun is 3010 passed, 325 skipped, 0 failed (3335 total). Earlier full runs had one timing flake (`PoolTests.ConnectionLifetime`) which passed on immediate rerun. C05 mTLS was verified live on 2026-12-18 with a temporary `CN=c05_mtls` client certificate and user-level `hostssl ... cert` HBA rule: VerifyFull + client certificate login succeeded as `c05_mtls`; omitting the certificate failed with `28000 connection requires a valid client certificate`; the temporary user/certificate/HBA were removed/restored. Standard TLS was already enabled and verified (TLSv1.3), so no server redeployment was done. `.github/workflows/live-tests.yml` was added for nightly/manual self-hosted live core tests; it is not yet executed in GitHub because the `openGauss` runner labels and repository secrets still need to be configured. E11 logical replication: `OpenGaussLogicalReplicationSmokeTests.PgOutput_slot_can_be_created` passed on `appdb` net10 (temporary REPLICATION role/HBA/max_wal_senders=50; pgoutput slot created, listed and dropped). Streaming `StartReplication` is not verified: with `enable_thread_pool=off` on 5432 openGauss produced a non-standard message (`Unknown message code: 7`), and with `enable_thread_pool=on` the server requires the HA port (5433) and closed the driver connection during authentication (`EndOfStreamException`). All temporary settings were restored (`enable_subscription=off`, `max_wal_senders=4`, `enable_thread_pool=on`, appuser NOREPLICATION, original HBA).
 
+Phase 1 final regression matrix (2026-12-18, `ogadmin`, core suite, offline test omitted new smoke by default and passes):
+
+| Target | net8.0 | net9.0 | net10.0 |
+| --- | --- | --- | --- |
+| `appdb` (PG) | 3010 passed / 326 skipped / 0 failed | 3009 passed / 326 skipped / 1 failed (`CommandTests.Cancel_async_soft` timing flake; immediate single/test rerun passed) | 3010 passed / 326 skipped / 0 failed |
+| `appdb_a` (A) | 3006 passed / 326 skipped / 4 failed | 3006 passed / 326 skipped / 4 failed | 3006 passed / 326 skipped / 4 failed |
+| `appdb_b` (B) focused | not run | not run | 12 passed / 3 skipped / 0 failed (`CompatibilityModeTypeTests`, `ProcedureTests`, `FetchSizeTests`) |
+
+The four A-mode failures on every target framework are the same pre-existing server-dialect cases: `JsonPathTests` quoted-member variable syntax (`'$."varname"'` -> SQLSTATE 22P02 invalid input syntax for type jsonpath), both Multiplexing and NonMultiplexing, Write and Read. They are not caused by the driver changes in this span; A mode's jsonpath parser rejects that PostgreSQL syntax. B-mode `refcursor` explicit test remains skipped per server limitation. Total per-run counts include the new env-gated E11 smoke test as skipped unless `OPENGAUSS_TEST_REPLICATION=1` and temporary replication settings are enabled.
+
 | Item | Evidence | Decision |
 | --- | --- | --- |
 | E04 Batch/generated keys | `BatchTests` 68 pass/0 skip/0 fail; new `Returning_generated_keys_are_exposed_per_command` passes in all 4 multiplexing/sequential fixtures. | Closed |
@@ -91,7 +101,7 @@ Environment (supplied 2026-12-18): one openGauss 7.0.0 LTS instance at 172.16.2.
 
 | Suite | net8.0 | net9.0 | net10.0 |
 | --- | --- | --- | --- |
-| Core (2026-12-18) | 2991 passed, 321 skipped, 0 failed | 2988 passed, 3 timeouts, 321 skipped; the 3 passed on rerun | 3010 passed, 325 skipped, 0 failed |
+| Core (2026-12-18) | 3010 passed, 326 skipped, 0 failed (`appdb`) | 3009 passed, 326 skipped, 1 timing flake; rerun passed (`appdb`) | 3010 passed, 326 skipped, 0 failed (`appdb`) |
 | Plugin (GeoJSON + NetTopologySuite + Json.NET) | 20 passed, 58 skipped, 0 failed | same | same |
 | NodaTime | 60 passed, 40 skipped, 0 failed | same | same |
 | ADO.NET specification | 200 passed, 0 skipped, 0 failed | same | same |
