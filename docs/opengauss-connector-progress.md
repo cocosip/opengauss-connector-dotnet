@@ -28,18 +28,17 @@ Build environment: no `global.json` — the installed .NET SDK 10.0.403 is used 
 
 ## Remaining work (reclassified 2026-12-18)
 
-Completed and verified: T05, E12, E04, E05, E06, the E07 large-payload tests, the E08 PG/A procedures and B-mode IN/OUT/INOUT procedures, and the B07 Native AOT probe. The items below are split by cause; **environment-blocked verification is paused**, while development gaps continue.
+Completed and verified: T05, E12, E04, E05, E06, the E07 large-payload tests, the E08 PG/A procedures and B-mode IN/OUT/INOUT procedures, C03 MD5_SHA256 + SM3 authentication, and the B07 Native AOT probe. The items below are split by cause; **environment-blocked verification is paused**, while development gaps continue.
 
 ### Development work still open (not environment-blocked)
 
 | # | Feature | What is missing |
 | --- | --- | --- |
-| 1 | C03 (P1) MD5, mixed authentication, SM3 | Driver has MD5 and SHA256 paths only; openGauss authentication payload types `COMBINED_PASSWORD` (5) and `SM3_PASSWORD` (6), plus the related authentication exchange, are not implemented. Environment restrictions do not remove this code gap. |
-| 2 | E07 (P1) Sequential reading, cursor batching, streaming parameters | `FetchSize` / server-side cursor batching is not implemented: there is no public `FetchSize`, the writer always executes with maxRows 0 and the reader has no `PortalSuspended` continuation. Large text/binary/row tests already pass on PG and A. |
-| 3 | E08 (P1) B-mode refcursor | B-mode procedure refcursor coverage is not implemented/verified. IN, OUT and INOUT pass; the earlier refcursor probe returned `cursor1` and then the instance stopped accepting connections, so it was not repeated. |
-| 4 | B07 (P2) Native AOT completeness | The probe publishes and runs on PG/A only after suppressing 25 ILC diagnostics; POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy and not AOT-safe. |
-| 5 | C04, C10, C11, C12 (P2) | Plaintext/GSS/SSPI/PostgreSQL SCRAM, dynamic topology/ATF, oGRAC, fully encrypted/TLCP remain unevaluated or unimplemented; not classified as environment-blocked. |
-| 6 | T04 (P2) edge items | P1 common complex types pass on PG and A; the remaining domain/array/range skip cases and P2 item-by-item confirmation are not finished (multirange itself is unavailable on this server). |
+| 1 | E07 (P1) Sequential reading, cursor batching, streaming parameters | `FetchSize` / server-side cursor batching is not implemented: there is no public `FetchSize`, the writer always executes with maxRows 0 and the reader has no `PortalSuspended` continuation. Large text/binary/row tests already pass on PG and A. |
+| 2 | E08 (P1) B-mode refcursor | B-mode procedure refcursor coverage is not implemented/verified. IN, OUT and INOUT pass; the earlier refcursor probe returned `cursor1` and then the instance stopped accepting connections, so it was not repeated. |
+| 3 | B07 (P2) Native AOT completeness | The probe publishes and runs on PG/A only after suppressing 25 ILC diagnostics; POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy and not AOT-safe. **Per the user's follow-up, Native AOT is not a driver requirement; B07 is no longer a target for this repository and is recorded here only as probe evidence.** |
+| 4 | C04, C10, C11, C12 (P2) | Plaintext/GSS/SSPI/PostgreSQL SCRAM, dynamic topology/ATF, oGRAC, fully encrypted/TLCP remain unevaluated or unimplemented; not classified as environment-blocked. |
+| 5 | T04 (P2) edge items | P1 common complex types pass on PG and A; the remaining domain/array/range skip cases and P2 item-by-item confirmation are not finished (multirange itself is unavailable on this server). |
 
 ### Environment-blocked verification (paused, not worked on)
 
@@ -50,7 +49,7 @@ Completed and verified: T05, E12, E04, E05, E06, the E07 large-payload tests, th
 | C05 mTLS | Client-certificate environment is not configured; trusted-root VerifyCA/VerifyFull passed. |
 | E11 replication, catalog/upgrade | `max_wal_senders=4` and no dedicated replication/upgrade environment. |
 | T04 multirange | openGauss 7.0.0 server has no multirange type (`int4multirange` probe absent), so those cases cannot run. |
-| openGauss 6.0.6 LTS, PostGIS, C03 test roles | No 6.0.6 instance, no PostGIS; `password_encryption_type` is initial-user-only and would require local `omm` setup, so C03 runtime verification also needs environment work after the code is implemented. |
+| openGauss 6.0.6 LTS, PostGIS | No 6.0.6 instance; PostGIS is not installed. |
 
 ## T05 compatibility-mode measurement (2026-12-18)
 
@@ -65,7 +64,7 @@ Measured on the supplied `appdb` (PG), `appdb_a` (A) and `appdb_b` (B), same 7.0
 
 ## P1 acceptance close-out (2026-12-18)
 
-Core `net10.0` run on `appdb` as `ogadmin` after the E07/E08 additions: 3001 passed, 327 skipped, 0 failed (3328 total). This includes the new large-payload, PG/A procedure and skipped-on-PG B-mode procedure tests (IN, OUT and INOUT uservar cases), plus the earlier batch returning and large-object cases.
+Core `net10.0` run on `appdb` as `ogadmin` after the E07/E08 and C03 additions: 3002 passed, 327 skipped, 0 failed (3329 total). This includes the new large-payload, PG/A procedure and skipped-on-PG B-mode procedure tests (IN, OUT and INOUT uservar cases), the SM3 abc vector test, and the earlier batch returning and large-object cases. C03 was also verified live against the supplied 7.0.0 instance: a SHA256-stored temporary user with a user-specific `md5` HBA rule authenticated via auth code 11 (`MD5_SHA256`), and a temporary user stored with `password_encryption_type=3` and user-specific `sm3` HBA rule authenticated via auth code 13 (`SM3`). Both were removed, the HBA was restored from its backup, `password_encryption_type` was reset to 2 and the instance restarted.
 
 | Item | Evidence | Decision |
 | --- | --- | --- |
@@ -92,7 +91,7 @@ Environment (supplied 2026-12-18): one openGauss 7.0.0 LTS instance at 172.16.2.
 
 | Suite | net8.0 | net9.0 | net10.0 |
 | --- | --- | --- | --- |
-| Core (2026-12-18) | 2991 passed, 321 skipped, 0 failed | 2988 passed, 3 timeout, 321 skipped; the 3 passed on rerun | 3001 passed, 327 skipped, 0 failed |
+| Core (2026-12-18) | 2991 passed, 321 skipped, 0 failed | 2988 passed, 3 timeouts, 321 skipped; the 3 passed on rerun | 3002 passed, 327 skipped, 0 failed |
 | Plugin (GeoJSON + NetTopologySuite + Json.NET) | 20 passed, 58 skipped, 0 failed | same | same |
 | NodaTime | 60 passed, 40 skipped, 0 failed | same | same |
 | ADO.NET specification | 200 passed, 0 skipped, 0 failed | same | same |
@@ -109,7 +108,7 @@ Additional live checks on the same instance: trusted-root `VerifyCA`/`VerifyFull
 
 - openGauss 6.0.6 LTS: no instance available (confirmed 2026-12-16) — the M2 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) is unexecuted.
 - PostGIS: not installed on the 7.0.0 host — 54 GeoJSON/NetTopologySuite cases are skipped.
-- Environment-blocked verification only (confirmed 2026-12-18): C06 Unix domain socket — the client host is Windows; C09 primary/standby — one instance only; client-certificate/mTLS; replication; catalog/upgrade. C03's driver gap (COMBINED_PASSWORD and SM3_PASSWORD handling) is a development gap, not an environment-blocked feature; its runtime test also needs initial-user configuration.
+- Environment-blocked verification only (confirmed 2026-12-18): C06 Unix domain socket — the client host is Windows; C09 primary/standby — one instance only; client-certificate/mTLS; replication; catalog/upgrade. C03 MD5_SHA256/SM3 authentication is implemented and was verified live with temporary users and user-specific HBA rules (see Live verification record); the temporary users and HBA/config changes were reverted.
 - Environment outage (observed 2026-12-18 after a B-mode `refcursor` probe, resolved 14:19): TCP `172.16.2.101:5432` still accepted, but connections to `appdb` and `appdb_b` failed during Authentication with `Exception while reading from stream` / `EndOfStreamException`. On the host `gs_ctl status` reported `no server running`; root ran `/opt/opengauss-start.sh`, and `appuser` then connected successfully to `appdb`, `appdb_a` and `appdb_b` (7.0.0 build `2397a86f`). No configuration file, data directory or account was changed for the restart; the temporary `e08_ref_b` procedure was dropped. Afterwards `ALTER SCHEMA gaussdb OWNER TO appuser` was applied through `ogadmin` to `appdb`, `appdb_a` and `appdb_b` (the schema was created under a test account), so `appuser` can create test objects; `ProcedureTests` as `appuser` now passes 3 and skips 3 on each of `appdb`, `appdb_a` and `appdb_b` (net10.0). The deployment manual at `D:\db-install\openGauss-172.16.2.101-部署与账号手册.md` was updated to v1.1 with both the restart and schema-ownership records.
 - Native AOT is partial: `dotnet publish tests/OpenGaussConnector.TrimmingTests -c Release -r win-x64 --self-contained true -p:EnableAotPublish=true` publishes and the native executable passes its live query on `appdb` (PG) and `appdb_a` (A). The probe sets `PublishAot` in the net10.0 project (a global `-p:PublishAot=true` still reaches netstandard targets and fails NETSDK1207) and suppresses 25 ILC diagnostics (IL3054 ×12, IL3050 ×8, IL2046 ×4, IL2093 ×1). Reflection-heavy paths remain unsafe: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`.
 - M4 is in progress: E04, E05, T05 and E12 are done; the ordered open list is in the Remaining work table above. M5 is to be assessed (oGRAC, ATF, TLCP, fully encrypted, replication output plugin).
