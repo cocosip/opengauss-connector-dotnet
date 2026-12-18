@@ -41,6 +41,13 @@
 
 验收：槽创建/读取/清理成功，复制记录到达目标；若只验证了配置，必须在文档中区分“配置就绪”和“复制 API 通过”。
 
+**状态（2026-12-18）**：部分完成，需区分：
+
+- 已通过：临时授予 `appuser` REPLICATION、`host replication` HBA、`max_wal_senders=50` 后，新增测试 `OpenGaussLogicalReplicationSmokeTests.PgOutput_slot_can_be_created` 用 `LogicalReplicationConnection.CreatePgOutputReplicationSlot` 创建 `pgoutput` 逻辑槽、查询 `pg_replication_slots` 校验并清理成功（net10）。
+- 未通过：`StartReplication` 流式读取。在 `enable_thread_pool=off`、5432 端口下，openGauss 返回非标准消息，驱动报 `Unknown message code: 7`；保持 `enable_thread_pool=on` 时服务端要求复制连接走 HA 端口（实测 5433），驱动连接该端口在认证阶段被关闭（`EndOfStreamException`）。因此不能把槽创建成功当作逻辑复制流式验证通过；需要单独排查 openGauss 复制协议兼容性（可能是 openGauss 7.0.0 的 pgoutput 消息格式差异）。
+- 前置差异：`enable_subscription=off` 时 openGauss 拒绝 `CREATE PUBLICATION`（`0A000 When enable_subscription is off, publication is disabled`）；测试期间临时设为 on，完成后恢复。
+- 恢复状态：HBA 从 `/tmp/pg_hba.conf.c11.bak` 恢复，`appuser` NOREPLICATION，`enable_subscription=off`、`max_wal_senders=4`、`enable_thread_pool=on`，实例已重启并核对。
+
 ### A4. CI 中运行 live 测试（改仓库工作流，不需要改当前数据库）
 
 现有 `.github/workflows/ci-cd.yml` 明确不包含需要服务的测试。增加独立 job，不污染普通 PR 的离线流水线：
