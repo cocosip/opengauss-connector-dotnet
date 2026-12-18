@@ -67,6 +67,27 @@ namespace OpenGaussConnector.Internal
             }
         }
 
+        internal Task WriteFlush(bool async, CancellationToken cancellationToken = default)
+        {
+            const int len = sizeof(byte) + sizeof(int);
+            if (WriteBuffer.WriteSpaceLeft < len)
+                return FlushAndWrite(async, cancellationToken);
+            Write();
+            return Task.CompletedTask;
+
+            async Task FlushAndWrite(bool async2, CancellationToken cancellationToken2)
+            {
+                await Flush(async2, cancellationToken2);
+                Write();
+            }
+
+            void Write()
+            {
+                WriteBuffer.WriteByte(FrontendMessageCode.Flush);
+                WriteBuffer.WriteInt32(len - 1);
+            }
+        }
+
         internal Task WriteExecute(int maxRows, bool async, CancellationToken cancellationToken = default)
         {
             // Note: non-empty portal currently not supported

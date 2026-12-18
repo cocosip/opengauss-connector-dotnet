@@ -41,6 +41,7 @@ namespace OpenGaussConnector
     {
         internal const byte Describe =  (byte)'D';
         internal const byte Sync =      (byte)'S';
+        internal const byte Flush =     (byte)'H';
         internal const byte Execute =   (byte)'E';
         internal const byte Parse =     (byte)'P';
         internal const byte Bind =      (byte)'B';

@@ -50,6 +50,7 @@ namespace OpenGaussConnector
         string _commandText;
         CommandBehavior _behavior;
         int? _timeout;
+        int _fetchSize;
         readonly OpenGaussParameterCollection _parameters;
 
         /// <summary>
@@ -229,6 +230,23 @@ namespace OpenGaussConnector
                 }
 
                 _timeout = value;
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the number of rows fetched per Execute when a single-statement command is read.
+        /// Zero fetches the complete result set in one Execute.
+        /// </summary>
+        [DefaultValue(0)]
+        [Category("Behavior")]
+        public int FetchSize
+        {
+            get => _fetchSize;
+            set
+            {
+                if (value < 0)
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "FetchSize can't be less than zero.");
+                _fetchSize = value;
             }
         }
 
@@ -1044,6 +1062,7 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
 
             async Task WriteExecute(PhysicalConnector connector, bool async, bool flush, CancellationToken cancellationToken)
             {
+                var maxRows = InternalBatchCommands.Count == 1 ? FetchSize : 0;
                 for (var i = 0; i < InternalBatchCommands.Count; i++)
                 {
                     // The following is only for deadlock avoidance when doing sync I/O (so never in multiplexing)
@@ -1081,13 +1100,18 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                             async, cancellationToken);
                     }
 
-                    await connector.WriteExecute(0, async, cancellationToken);
+                    await connector.WriteExecute(maxRows, async, cancellationToken);
 
                     if (pStatement != null)
                         pStatement.LastUsed = DateTime.UtcNow;
                 }
 
-                await connector.WriteSync(async, cancellationToken);
+                // With FetchSize the server sends no ReadyForQuery until we issue Sync after the final Execute.
+                // Sending Sync now would close the unnamed portal before it can be resumed.
+                if (maxRows == 0)
+                    await connector.WriteSync(async, cancellationToken);
+                else
+                    await connector.WriteFlush(async, cancellationToken);
 
                 if (flush)
                     await connector.Flush(async, cancellationToken);

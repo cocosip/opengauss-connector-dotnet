@@ -1497,7 +1497,7 @@ namespace OpenGaussConnector.Internal
                     return CopyDoneMessage.Instance;
 
                 case BackendMessageCode.PortalSuspended:
-                    throw new OpenGaussException("Unimplemented message: " + code);
+                    return PortalSuspendedMessage.Instance;
                 case BackendMessageCode.ErrorResponse:
                     return null;
 

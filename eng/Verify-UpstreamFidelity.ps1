@@ -105,6 +105,9 @@ $expected = @(
     'src/OpenGaussConnector/Internal/PhysicalConnector.Auth.cs'
     # D31: openGauss MD5_SHA256 and SM3 authentication message payloads.
     'src/OpenGaussConnector/BackendMessages/AuthenticationMessages.cs'
+    # D32: FetchSize adds the frontend Flush message code and writer.
+    'src/OpenGaussConnector/Common.cs'
+    'src/OpenGaussConnector/Internal/PhysicalConnector.FrontendMessages.cs'
     'src/OpenGaussConnector.SourceGenerators/TypeHandlerSourceGenerator.cs'
     'src/OpenGaussConnector/Types/OpenGaussDbType.cs'
     'src/OpenGaussConnector/Types/OpenGaussInterval.cs'

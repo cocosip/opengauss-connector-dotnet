@@ -142,6 +142,7 @@ namespace OpenGaussConnector
         internal OpenGaussNestedDataReader? CachedFreeNestedDataReader;
 
         static readonly OpenGaussLogger Log = OpenGaussLogManager.CreateLogger(nameof(OpenGaussDataReader));
+        bool _fetchSyncPending;
 
         internal OpenGaussDataReader(PhysicalConnector connector)
         {
@@ -161,6 +162,7 @@ namespace OpenGaussConnector
             _sendTask = sendTask;
             State = ReaderState.BetweenResults;
             _recordsAffected = null;
+            _fetchSyncPending = command.FetchSize > 0 && statements.Count == 1;
         }
 
         #region Read
@@ -280,6 +282,11 @@ namespace OpenGaussConnector
                 }
 
                 var msg2 = await ReadMessage(async);
+                if (msg2.Code == BackendMessageCode.PortalSuspended)
+                {
+                    await ResumePortal(async, cancellationToken);
+                    msg2 = await ReadMessage(async);
+                }
                 ProcessMessage(msg2);
                 return msg2.Code == BackendMessageCode.DataRow;
             }
@@ -294,9 +301,14 @@ namespace OpenGaussConnector
             }
         }
 
-        ValueTask<IBackendMessage> ReadMessage(bool async)
+        async ValueTask<IBackendMessage> ReadMessage(bool async)
         {
-            return _isSequential ? ReadMessageSequential(Connector, async) : Connector.ReadMessage(async);
+            var msg = _isSequential
+                ? await ReadMessageSequential(Connector, async)
+                : await Connector.ReadMessage(async);
+            if (_fetchSyncPending && msg.Code is BackendMessageCode.CommandComplete or BackendMessageCode.EmptyQueryResponse)
+                await SendDeferredSync(async, CancellationToken.None);
+            return msg;
 
             static async ValueTask<IBackendMessage> ReadMessageSequential(PhysicalConnector connector, bool async)
             {
@@ -363,8 +375,12 @@ namespace OpenGaussConnector
                         var completedMsg = await Connector.ReadMessage(async, DataRowLoadingMode.Skip);
                         switch (completedMsg.Code)
                         {
+                        case BackendMessageCode.PortalSuspended:
+                            await ResumePortal(async, cancellationToken);
+                            continue;
                         case BackendMessageCode.CommandComplete:
                         case BackendMessageCode.EmptyQueryResponse:
+                            await SendDeferredSync(async, cancellationToken);
                             ProcessMessage(completedMsg);
                             break;
                         default:
@@ -484,7 +500,7 @@ namespace OpenGaussConnector
                         // If output parameters are present and this is the first row of the first resultset,
                         // we must always read it in non-sequential mode because it will be traversed twice (once
                         // here for the parameters, then as a regular row).
-                        msg = await Connector.ReadMessage(async);
+                        msg = await ReadMessage(async);
                         ProcessMessage(msg);
                         if (msg.Code == BackendMessageCode.DataRow)
                             PopulateOutputParameters();
@@ -706,6 +722,28 @@ namespace OpenGaussConnector
         #endregion
 
         #region ProcessMessage
+
+        async Task ResumePortal(bool async, CancellationToken cancellationToken)
+        {
+            var fetchSize = Command.FetchSize;
+            if (fetchSize <= 0)
+                throw Connector.Break(new InvalidOperationException("Received PortalSuspended without a FetchSize."));
+
+            // Sync was intentionally deferred; the unnamed portal remains alive after PortalSuspended.
+            await Connector.WriteExecute(fetchSize, async, cancellationToken);
+            await Connector.WriteFlush(async, cancellationToken);
+            await Connector.Flush(async, cancellationToken);
+            Connector.State = ConnectorState.Fetching;
+        }
+
+        async ValueTask SendDeferredSync(bool async, CancellationToken cancellationToken)
+        {
+            if (!_fetchSyncPending)
+                return;
+            _fetchSyncPending = false;
+            await Connector.WriteSync(async, cancellationToken);
+            await Connector.Flush(async, cancellationToken);
+        }
 
         internal void ProcessMessage(IBackendMessage msg)
         {
