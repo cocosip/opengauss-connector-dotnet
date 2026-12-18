@@ -7,7 +7,7 @@ namespace OpenGaussConnector.Tests
 {
     public class LargeObjectTests : TestBase
     {
-        //[Test]
+        [Test]
         public void Test()
         {
             using var conn = OpenConnection();

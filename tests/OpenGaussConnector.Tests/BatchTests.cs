@@ -71,6 +71,39 @@ namespace OpenGaussConnector.Tests
         }
 
         [Test]
+        public async Task Returning_generated_keys_are_exposed_per_command()
+        {
+            await using var conn = await OpenConnectionAsync();
+            await using var _ = await CreateTempTable(conn, "id SERIAL PRIMARY KEY, name TEXT", out var table);
+            await using var batch = new OpenGaussBatch(conn)
+            {
+                BatchCommands =
+                {
+                    new($"INSERT INTO {table} (name) VALUES (@n) RETURNING id")
+                    {
+                        Parameters = { new("n", "a") }
+                    },
+                    new($"INSERT INTO {table} (name) VALUES (@n) RETURNING id, name")
+                    {
+                        Parameters = { new("n", "b") }
+                    }
+                }
+            };
+
+            await using var reader = await batch.ExecuteReaderAsync(Behavior);
+            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+            Assert.That(await reader.ReadAsync(), Is.False);
+
+            Assert.That(await reader.NextResultAsync(), Is.True);
+            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+            Assert.That(reader.GetString(1), Is.EqualTo("b"));
+            Assert.That(await reader.ReadAsync(), Is.False);
+            Assert.That(await reader.NextResultAsync(), Is.False);
+        }
+
+        [Test]
         public async Task Out_parameters_are_not_allowed()
         {
             await using var conn = await OpenConnectionAsync();
