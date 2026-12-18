@@ -179,6 +179,10 @@ $expected = @(
     'src/OpenGaussConnector/TypeMapping/BuiltInTypeHandlerResolver.cs'
     'src/OpenGaussConnector/TypeMapping/GlobalTypeMapper.cs'
     'src/OpenGaussConnector/Types/OpenGaussDbType.cs'
+    # D27: Batch INSERT rewriting plus capability-based JSONB/jsonpath test gates.
+    'tests/OpenGaussConnector.Tests/ConnectionStringBuilderTests.cs'
+    'tests/OpenGaussConnector.Tests/Types/JsonPathTests.cs'
+    'tests/OpenGaussConnector.Tests/Types/JsonTests.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

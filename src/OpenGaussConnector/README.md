@@ -56,6 +56,12 @@ server user variable. A B-mode statement without `?` keeps named `@name`/`:name`
 In `PG`, `A`, `C` and `D` modes, named `@name`/`:name` placeholders are rewritten to `$n`, and positional
 `$n` placeholders keep working.
 
+## Batch INSERT rewriting
+
+Set `ReWriteBatchedInserts=true` to collapse compatible single-row `INSERT ... VALUES (...)` commands in an
+`OpenGaussBatch` into one multi-row INSERT before it is sent. Parameter order and `RETURNING` are preserved;
+other statement shapes are left unchanged.
+
 ## Extension packages
 
 - `OpenGaussConnector.DependencyInjection` — `IServiceCollection` integration

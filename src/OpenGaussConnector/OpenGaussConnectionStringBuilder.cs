@@ -1250,6 +1250,26 @@ namespace OpenGaussConnector
         int _autoPrepareMinUsages;
 
         /// <summary>
+        /// When enabled, a batch of compatible single-row INSERT ... VALUES commands is collapsed into
+        /// one multi-row INSERT statement before it is sent to the server. Defaults to false.
+        /// </summary>
+        [Category("Advanced")]
+        [Description("Enable optimization to rewrite and collapse compatible INSERT statements that are batched.")]
+        [DisplayName("Rewrite Batched Inserts")]
+        [OpenGaussConnectionStringProperty]
+        [DefaultValue(false)]
+        public bool ReWriteBatchedInserts
+        {
+            get => _reWriteBatchedInserts;
+            set
+            {
+                _reWriteBatchedInserts = value;
+                SetValue(nameof(ReWriteBatchedInserts), value);
+            }
+        }
+        bool _reWriteBatchedInserts;
+
+        /// <summary>
         /// If set to true, a pool connection's state won't be reset when it is closed (improves performance).
         /// Do not specify this unless you know what you're doing.
         /// </summary>

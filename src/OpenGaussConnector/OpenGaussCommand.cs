@@ -1432,6 +1432,9 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                                     if (connector.Settings.MaxAutoPrepare > 0 && batchCommand.TryAutoPrepare(connector))
                                         numPrepared++;
                                 }
+
+                                if (numPrepared == 0 && connector.Settings.ReWriteBatchedInserts)
+                                    BatchInsertRewriter.Rewrite(InternalBatchCommands);
                             }
                             else
                             {
@@ -1524,6 +1527,9 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                             batchCommand.Parameters.ValidateAndBind(pool.MultiplexingTypeMapper!);
                             ProcessRawQuery(null, standardConformingStrings: true, pool.CompatibilityMode, batchCommand);
                         }
+
+                        if (conn.Settings.ReWriteBatchedInserts)
+                            BatchInsertRewriter.Rewrite(InternalBatchCommands);
                     }
                     else
                     {

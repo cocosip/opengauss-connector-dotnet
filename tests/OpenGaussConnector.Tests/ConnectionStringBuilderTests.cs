@@ -119,5 +119,15 @@ namespace OpenGaussConnector.Tests
             Assert.That(() => builder.ConnectionString = "Server=127.0.0.1;User Id=opengauss_tests;Pooling:false",
                 Throws.Exception.TypeOf<ArgumentException>());
         }
+
+        [Test]
+        public void Rewrite_batched_inserts_round_trips()
+        {
+            var builder = new OpenGaussConnectionStringBuilder();
+            Assert.That(builder.ReWriteBatchedInserts, Is.False);
+            builder.ReWriteBatchedInserts = true;
+            Assert.That(new OpenGaussConnectionStringBuilder(builder.ConnectionString).ReWriteBatchedInserts, Is.True);
+            Assert.That(new OpenGaussConnectionStringBuilder("ReWriteBatchedInserts=true").ReWriteBatchedInserts, Is.True);
+        }
     }
 }

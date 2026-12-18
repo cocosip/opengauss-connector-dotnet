@@ -216,9 +216,15 @@ namespace OpenGaussConnector.Tests.Types
         public JsonTests(MultiplexingMode multiplexingMode, OpenGaussDbType opengaussDbType)
             : base(multiplexingMode)
         {
-            using (var conn = OpenConnection())
-                TestUtil.MinimumPgVersion(conn, "9.4.0", "JSONB data type not yet introduced");
             OpenGaussDbType = opengaussDbType;
+            // openGauss reports PostgreSQL's compatibility server_version (9.2.4) although jsonb is available;
+            // check the actual type instead of gating on the PostgreSQL version number.
+            using (var conn = OpenConnection())
+            using (var cmd = new OpenGaussCommand("SELECT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'jsonb')", conn))
+            {
+                if (!(bool)cmd.ExecuteScalarAsync().GetAwaiter().GetResult()!)
+                    Assert.Ignore("JSONB data type not yet introduced");
+            }
         }
 
         bool IsJsonb => OpenGaussDbType == OpenGaussDbType.Jsonb;

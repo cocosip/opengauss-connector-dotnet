@@ -228,8 +228,10 @@ CREATE TABLE {table} (
 )");
                 conn.ExecuteNonQuery($"COMMENT ON COLUMN {table}.a IS 'hello comment'");
 
+                var schema = (string)conn.ExecuteScalar("SELECT current_schema()")!;
+
                 var columns = await GetSchema(conn, "Columns",
-                    new[] { conn.Database, "public", table, null! });
+                    new[] { conn.Database, schema, table, null! });
                 var rows = columns.Rows.Cast<DataRow>().ToList();
 
                 var id = rows.Single(r => (string)r["column_name"] == "id");
@@ -291,12 +293,13 @@ CREATE TABLE {table} (
                 conn.ExecuteNonQuery(
                     $"CREATE SEQUENCE {name} START 5 INCREMENT 2 MINVALUE 1 MAXVALUE 100 CYCLE CACHE 3");
 
+                var schema = (string)conn.ExecuteScalar("SELECT current_schema()")!;
                 var sequences = await GetSchema(conn, "Sequences",
-                    new[] { conn.Database, "public", name });
+                    new[] { conn.Database, schema, name });
                 Assert.That(sequences.Rows, Has.Count.EqualTo(1));
                 var row = sequences.Rows[0];
                 Assert.That(row["sequence_name"], Is.EqualTo(name));
-                Assert.That(row["sequence_schema"], Is.EqualTo("public"));
+                Assert.That(row["sequence_schema"], Is.EqualTo(schema));
                 Assert.That(row["start_value"], Is.EqualTo(5L));
                 Assert.That(row["increment"], Is.EqualTo(2L));
                 Assert.That(row["minimum_value"], Is.EqualTo(1L));

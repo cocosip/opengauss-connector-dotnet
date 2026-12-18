@@ -22,7 +22,8 @@ namespace OpenGaussConnector.Tests.Types
         public async Task Read(string query, string expected)
         {
             using var conn = await OpenConnectionAsync();
-            MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
+            if (conn.OpenGaussVersion is null)
+                MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
 
             using var cmd = new OpenGaussCommand($"SELECT {query}::jsonpath", conn);
             using var rdr = await cmd.ExecuteReaderAsync();
@@ -37,7 +38,8 @@ namespace OpenGaussConnector.Tests.Types
         public async Task Write(string query, string expected)
         {
             using var conn = await OpenConnectionAsync();
-            MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
+            if (conn.OpenGaussVersion is null)
+                MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
 
             using var cmd = new OpenGaussCommand($"SELECT 'Passed' WHERE @p::text = {query}::text", conn) { Parameters = { new OpenGaussParameter("p", OpenGaussDbType.JsonPath) { Value = expected } } };
             using var rdr = await cmd.ExecuteReaderAsync();
