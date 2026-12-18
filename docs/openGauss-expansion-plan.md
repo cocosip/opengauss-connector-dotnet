@@ -24,6 +24,8 @@
 
 标准 TLS 已验证（`ssl=on`、TLSv1.3、可信根 `VerifyCA/VerifyFull` 通过），这里只做需要客户端证书的 mTLS 认证，不需要重新部署或重做服务端 TLS。
 
+**状态（2026-12-18）**：已在现有实例 live 验证通过。临时生成 CN=`c05_mtls` 客户端证书/PKCS#12，添加 `hostssl appdb c05_mtls 172.16.0.0/16 cert`，以 `VerifyFull + RootCertificate + 客户端证书` 登录成功；不带证书报 `28000 connection requires a valid client certificate`。临时用户/证书/HBA 已全部清理并恢复，操作记录见部署手册 v1.1。
+
 1. 以 `omm` 复制现有 `ca.crt/ca.key`（保留原文件），生成客户端证书 `client.crt/client.key`，CN 设为临时测试角色名；按驱动支持的客户端证书格式生成 PKCS#12 供 .NET 使用。
 2. 备份 HBA，添加用户级 `cert` 规则（仅测试用户、仅测试库）；执行 reload/重启。
 3. 用带客户端证书的 OpenGaussConnection 做连接测试，同时验证不带证书时被拒绝。
@@ -45,6 +47,8 @@
 
 - **方案 A（推荐，先做）**：将当前实例接入一个专用 GitHub Actions self-hosted runner，只在 `workflow_dispatch` 和 nightly `schedule` 运行。把 `OPENGAUSS_TEST_DB`、CA 材料放进 GitHub secrets，不写进日志；job 运行 `./eng/Test-Live.ps1 -Configuration Release`，先跑 `appdb` net10，再逐步扩到 net8/net9 和 `appdb_a`。
 - **方案 B（隔离更好）**：workflow 启动专用 openGauss 7.0.0 容器/VM（不要与当前共享实例混用），等待端口 ready，初始化 `appdb`/`appdb_a`/`appdb_b`、测试角色/CA，再设置矩阵 DB/模式运行 live 测试；结束后销毁。容器镜像/启动命令需在目标 runner 上先验证。
+
+**状态（2026-12-18）**：已新增 `.github/workflows/live-tests.yml`，只在 `schedule`（每日 18:00 UTC）和 `workflow_dispatch` 运行；job 需要带 `openGauss` 标签的 self-hosted runner，使用 `OPENGAUSS_TEST_DB`（必需）、`OPENGAUSS_TEST_DB_A`（可选）和 `OPENGAUSS_TEST_CA`（可选）secrets，运行 `appdb`/`appdb_a` net10 核心 live 测试并上传 TRX。仓库尚未配置 runner/secrets，因此该 workflow 还未在 GitHub 上实际执行；YAML 语法已通过本地解析。
 
 验收：CI 失败时能保留 TRX；普通 PR 不因无可达数据库失败；nightly 产生 PG/A（及 B 专用集）结果并上传 artifact。**此项需要仓库 workflow 改动和 runner/secrets，不是数据库重部署。**
 
