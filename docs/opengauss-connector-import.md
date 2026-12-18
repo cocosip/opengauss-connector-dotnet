@@ -89,6 +89,8 @@ Besides renaming, the import stage made the following changes. Each item gives t
 | D28 | T05 B-mode type support: `BuiltInTypeHandlerResolver.cs` adds handlers for `uint1`/`uint2`/`uint4`/`uint8`, `year`, `varbinary`, `binary`, `tinyblob`/`mediumblob`/`longblob`; new `UInt8Handler.cs` and `UInt16Handler.cs`. E12 enables `LargeObjectTests.Test`; E04 adds the `Returning_generated_keys_are_exposed_per_command` case to `BatchTests.cs`. `OpenGaussConnector.TrimmingTests.csproj` adds the net10.0-local `EnableAotPublish` switch | Measured openGauss 7.0.0 B-mode `pg_catalog` has 20 types absent from PG/A; the `year` send format is 4 bytes despite `typlen=2`. The AOT switch avoids a global `PublishAot` reaching netstandard targets; the probe suppresses four ILC diagnostic categories |
 | D29 | `OpenGaussConnector.TrimmingTests.csproj` keeps `PublishAot` local behind `EnableAotPublish=true` and suppresses `IL2046`, `IL2093`, `IL3050`, `IL3054` only in that probe | A command-line `-p:PublishAot=true` reaches the netstandard-targeted projects and fails NETSDK1207. Native AOT publishes and runs on PG/A; the suppressed diagnostics record the remaining reflection/generic-recursion limits |
 
+| D30 | `OpenGaussDataReader.cs` accepts a B-mode `RowDescription` that arrives before `ParseComplete`, and at result end consumes the late `ParseComplete`/`BindComplete`/`CommandComplete` before `ReadyForQuery` (applying CommandComplete to the last statement) | openGauss 7.0.0 B mode answers a Dolphin single-query `CALL` with a simple-query-style sequence; `ProcedureTests.B_mode_single_query_procedure_returns_its_row` reproduces it. The existing prepared and PG/A paths are unchanged |
+
 ## Import Verification
 
 | Date | Check | Result |
