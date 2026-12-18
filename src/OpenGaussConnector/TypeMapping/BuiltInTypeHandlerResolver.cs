@@ -232,6 +232,16 @@ namespace OpenGaussConnector.TypeMapping
         UInt32Handler? _cidHandler;
         UInt32Handler? _regtypeHandler;
         UInt32Handler? _regconfigHandler;
+        UInt8Handler? _uint1Handler;
+        UInt16Handler? _uint2Handler;
+        UInt32Handler? _uint4Handler;
+        UInt64Handler? _uint8Handler;
+        UInt32Handler? _yearHandler;
+        ByteaHandler? _varbinaryHandler;
+        ByteaHandler? _binaryHandler;
+        ByteaHandler? _tinyblobHandler;
+        ByteaHandler? _mediumblobHandler;
+        ByteaHandler? _longblobHandler;
 
         // Misc types
         readonly BoolHandler _boolHandler;
@@ -347,6 +357,18 @@ namespace OpenGaussConnector.TypeMapping
                 "cid"       => CidHandler(),
                 "regtype"   => RegtypeHandler(),
                 "regconfig" => RegconfigHandler(),
+
+                // openGauss B-mode (MySQL compatibility) types
+                "uint1"      => Uint1Handler(),
+                "uint2"      => Uint2Handler(),
+                "uint4"      => Uint4Handler(),
+                "uint8"      => Uint8Handler(),
+                "year"       => YearHandler(),
+                "varbinary"  => VarbinaryHandler(),
+                "binary"     => BinaryHandler(),
+                "tinyblob"   => TinyblobHandler(),
+                "mediumblob" => MediumblobHandler(),
+                "longblob"   => LongblobHandler(),
 
                 // Misc types
                 "bool" or "boolean"       => _boolHandler,
@@ -718,6 +740,18 @@ namespace OpenGaussConnector.TypeMapping
         OpenGaussTypeHandler CidHandler()       => _cidHandler ??= new UInt32Handler(PgType("cid"));
         OpenGaussTypeHandler RegtypeHandler()   => _regtypeHandler ??= new UInt32Handler(PgType("regtype"));
         OpenGaussTypeHandler RegconfigHandler() => _regconfigHandler ??= new UInt32Handler(PgType("regconfig"));
+
+        // openGauss B-mode (MySQL compatibility) types
+        OpenGaussTypeHandler Uint1Handler()      => _uint1Handler ??= new UInt8Handler(PgType("uint1"));
+        OpenGaussTypeHandler Uint2Handler()      => _uint2Handler ??= new UInt16Handler(PgType("uint2"));
+        OpenGaussTypeHandler Uint4Handler()      => _uint4Handler ??= new UInt32Handler(PgType("uint4"));
+        OpenGaussTypeHandler Uint8Handler()      => _uint8Handler ??= new UInt64Handler(PgType("uint8"));
+        OpenGaussTypeHandler YearHandler()       => _yearHandler ??= new UInt32Handler(PgType("year"));
+        OpenGaussTypeHandler VarbinaryHandler()  => _varbinaryHandler ??= new ByteaHandler(PgType("varbinary"));
+        OpenGaussTypeHandler BinaryHandler()     => _binaryHandler ??= new ByteaHandler(PgType("binary"));
+        OpenGaussTypeHandler TinyblobHandler()   => _tinyblobHandler ??= new ByteaHandler(PgType("tinyblob"));
+        OpenGaussTypeHandler MediumblobHandler() => _mediumblobHandler ??= new ByteaHandler(PgType("mediumblob"));
+        OpenGaussTypeHandler LongblobHandler()   => _longblobHandler ??= new ByteaHandler(PgType("longblob"));
 
         // Misc types
         OpenGaussTypeHandler ByteaHandler()      => _byteaHandler ??= new ByteaHandler(PgType("bytea"));
