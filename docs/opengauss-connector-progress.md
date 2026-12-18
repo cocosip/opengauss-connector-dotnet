@@ -28,17 +28,16 @@ Build environment: no `global.json` — the installed .NET SDK 10.0.403 is used 
 
 ## Remaining work (reclassified 2026-12-18)
 
-Completed and verified: T05, E12, E04, E05, E06, the E07 large-payload tests, the E08 PG/A procedures and B-mode IN/OUT/INOUT procedures, C03 MD5_SHA256 + SM3 authentication, and the B07 Native AOT probe. The items below are split by cause; **environment-blocked verification is paused**, while development gaps continue.
+Completed and verified: T05, E12, E04, E05, E06, E07 large-payload tests and FetchSize portal batching, the E08 PG/A procedures and B-mode IN/OUT/INOUT procedures, C03 MD5_SHA256 + SM3 authentication, and the B07 Native AOT probe. The items below are split by cause; **environment-blocked verification is paused**, while development gaps continue.
 
 ### Development work still open (not environment-blocked)
 
 | # | Feature | What is missing |
 | --- | --- | --- |
-| 1 | E07 (P1) Sequential reading, cursor batching, streaming parameters | `FetchSize` / server-side cursor batching is not implemented: there is no public `FetchSize`, the writer always executes with maxRows 0 and the reader has no `PortalSuspended` continuation. Large text/binary/row tests already pass on PG and A. |
-| 2 | E08 (P1) B-mode refcursor | B-mode procedure refcursor coverage is not implemented/verified. IN, OUT and INOUT pass; the earlier refcursor probe returned `cursor1` and then the instance stopped accepting connections, so it was not repeated. |
-| 3 | B07 (P2) Native AOT completeness | The probe publishes and runs on PG/A only after suppressing 25 ILC diagnostics; POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy and not AOT-safe. **Per the user's follow-up, Native AOT is not a driver requirement; B07 is no longer a target for this repository and is recorded here only as probe evidence.** |
-| 4 | C04, C10, C11, C12 (P2) | Evaluated 2026-12-18: C04 cleartext, GSS/SSPI and legacy PostgreSQL SCRAM code exists upstream but is not live-verified here (MD5/SHA256/SM3 are verified); C10 ATF/dynamic topology, C11 oGRAC and C12 fully-encrypted/TLCP have no implementation in this repository (searches for `enable_atf`, `oGRAC`/`ORStream`, `enable_full_encryption`, `ssl_gm`/`tlcp` found no source support). These three require separate design/implementation rather than a config toggle. |
-| 5 | T04 (P2) edge items | P1 common complex types pass on PG and A; the remaining domain/array/range skip cases and P2 item-by-item confirmation are not finished (multirange itself is unavailable on this server). |
+| 1 | E08 (P1) B-mode refcursor | B-mode procedure refcursor coverage is not implemented/verified. IN, OUT and INOUT pass; the earlier refcursor probe returned `cursor1` and then the instance stopped accepting connections, so it was not repeated. |
+| 2 | B07 (P2) Native AOT completeness | The probe publishes and runs on PG/A only after suppressing 25 ILC diagnostics; POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy and not AOT-safe. **Per the user's follow-up, Native AOT is not a driver requirement; B07 is no longer a target for this repository and is recorded here only as probe evidence.** |
+| 3 | C04, C10, C11, C12 (P2) | Evaluated 2026-12-18: C04 cleartext, GSS/SSPI and legacy PostgreSQL SCRAM code exists upstream but is not live-verified here (MD5/SHA256/SM3 are verified); C10 ATF/dynamic topology, C11 oGRAC and C12 fully-encrypted/TLCP have no implementation in this repository (searches for `enable_atf`, `oGRAC`/`ORStream`, `enable_full_encryption`, `ssl_gm`/`tlcp` found no source support). These three require separate design/implementation rather than a config toggle. |
+| 4 | T04 (P2) edge items | P1 common complex types pass on PG and A; the remaining domain/array/range skip cases and P2 item-by-item confirmation are not finished (multirange itself is unavailable on this server). |
 
 ### Environment-blocked verification (paused, not worked on)
 
@@ -64,13 +63,13 @@ Measured on the supplied `appdb` (PG), `appdb_a` (A) and `appdb_b` (B), same 7.0
 
 ## P1 acceptance close-out (2026-12-18)
 
-Core `net10.0` run on `appdb` as `ogadmin` after the E07/E08 and C03 additions: 3002 passed, 327 skipped, 0 failed (3329 total). This includes the new large-payload, PG/A procedure and skipped-on-PG B-mode procedure tests (IN, OUT and INOUT uservar cases), the SM3 abc vector test, and the earlier batch returning and large-object cases. C03 was also verified live against the supplied 7.0.0 instance: a SHA256-stored temporary user with a user-specific `md5` HBA rule authenticated via auth code 11 (`MD5_SHA256`), and a temporary user stored with `password_encryption_type=3` and user-specific `sm3` HBA rule authenticated via auth code 13 (`SM3`). Both were removed, the HBA was restored from its backup, `password_encryption_type` was reset to 2 and the instance restarted.
+Core `net10.0` run on `appdb` as `ogadmin` after the E08 and C03 additions (before the FetchSize change): 3002 passed, 327 skipped, 0 failed (3329 total). This includes the new large-payload, PG/A procedure and skipped-on-PG B-mode procedure tests (IN, OUT and INOUT uservar cases), the SM3 abc vector test, and the earlier batch returning and large-object cases. C03 was also verified live against the supplied 7.0.0 instance: a SHA256-stored temporary user with a user-specific `md5` HBA rule authenticated via auth code 11 (`MD5_SHA256`), and a temporary user stored with `password_encryption_type=3` and user-specific `sm3` HBA rule authenticated via auth code 13 (`SM3`). Both were removed, the HBA was restored from its backup, `password_encryption_type` was reset to 2 and the instance restarted. After FetchSize was implemented, targeted `FetchSizeTests` passed 4/4 on `appdb` net10 (3/3 on net8/net9 before the fourth sequential test was added, and 3/3 on `appdb_b` net10), and `ReaderTests|BatchTests|ProcedureTests|ReaderLargePayloadTests|FetchSizeTests` passed 552 with 11 skipped on net10. The full net10 suite was not rerun after the FetchSize change.
 
 | Item | Evidence | Decision |
 | --- | --- | --- |
 | E04 Batch/generated keys | `BatchTests` 68 pass/0 skip/0 fail; new `Returning_generated_keys_are_exposed_per_command` passes in all 4 multiplexing/sequential fixtures. | Closed |
 | E06 COPY | `CopyTests` 81 pass/11 skip/0 fail; names cover text, binary and raw-binary import/export, cancellation, termination, commit/rollback and errors. Skips: 7 upstream multiplexing failures, 2 unreliable, 2 no message. | Closed |
-| E07 Sequential/cursor | `ReaderTests` 468 pass/8 skip/0 fail (cancellation and sequential access); `ReaderLargePayloadTests` 2 pass/0 skip on PG and A all three TFMs (large text/binary and 5,000 rows). No `FetchSize`/cursor batching implementation exists. | Partially closed; cursor batching remains |
+| E07 Sequential/cursor | `ReaderTests` 468 pass/8 skip/0 fail (cancellation and sequential access); `ReaderLargePayloadTests` 2 pass/0 skip on PG and A all three TFMs (large text/binary and 5,000 rows). `OpenGaussCommand.FetchSize` now sends `Execute(maxRows)`, uses protocol `Flush` without `Sync` between batches, handles `PortalSuspended` by re-executing the unnamed portal, and sends deferred `Sync` on completion; `FetchSizeTests` cover completion, early-dispose draining, sequential access and validation. Single-statement commands opt in; multi-command batches keep full fetch. | Closed for single-statement commands; multi-command/batch cursor batching not enabled |
 | E08 Functions/procedures | `FunctionTests` 6 pass/1 skip/0 fail (OUT, INOUT, result set, void). `ProcedureTests` 3 pass on PG and A all three TFMs (CALL OUT/INOUT/refcursor) and 3 pass on B all three TFMs (single-query IN, OUT via uservar, INOUT via uservar). B refcursor remains. | Mostly closed; B refcursor remains |
 | T04 Complex types | PG and A both net10 256 pass / 17 skip: arrays 59, enums 17, composites 56, ranges 120 pass; domain 4 pass/2 skip; arrays 5 skip; ranges 4 skip; multirange 0 pass/6 skip. | P1 closed on PG and A; multirange/edge skips environment-limited |
 
@@ -82,7 +81,7 @@ Core `net10.0` run on `appdb` as `ogadmin` after the E07/E08 and C03 additions: 
 | M1 · Core, DI and five upstream extension ports | Done | Seven packages × five assets built, packed and consumed; offline tests pass. |
 | M2 · 6.0.6 LTS core live runs | Environment unavailable (confirmed 2026-12-16) | The 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) is unexecuted: no 6.0.6 LTS instance can be provided. |
 | M3 · 7.0.0 LTS and cross-version regression | In progress (environment gaps recorded) | The 7.0.0 baseline passed — see the live verification record below. Missing: PostGIS-dependent GeoJSON/NetTopologySuite cases, catalog/upgrade scenarios and cross-version regression. |
-| M4 · Priority features and pre-release | In progress (E04, E05, T05, E12 done) | See the ordered Remaining work table above for E07/E08/T04 and the environment-blocked P1 items. |
+| M4 · Priority features and pre-release | In progress (E04, E05, E07 FetchSize, T05, E12 done) | See the ordered Remaining work table above for E08/T04 and the environment-blocked P1 items. |
 | M5 · Specialized enhancements | To assess | oGRAC, ATF, TLCP, fully encrypted and replication output plugin — separate evaluation. |
 
 ## Live verification record
