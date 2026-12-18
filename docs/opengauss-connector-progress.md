@@ -2,6 +2,8 @@
 
 Updated 2026-12-18 · package version `0.1.0`
 
+Execution plan for remaining deployment/verification work: [openGauss-expansion-plan.md](openGauss-expansion-plan.md).
+
 ## Current state
 
 | Area | Status | Evidence or pending |
