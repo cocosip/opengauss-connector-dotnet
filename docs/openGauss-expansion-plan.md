@@ -4,6 +4,8 @@
 
 本方案把缺口分为三类：**现有实例上可完成的验证/配置调整**、**需要新增独立部署的验证环境**、**需要新协议或原生 TLS 代码的独立开发项目**。当前 7.0.0 单机实例保持为 PG/A/B 主验证环境，不把集群/升级/TLCP 等重配置叠加到它上面。
 
+**执行范围更新（用户 2026-12-18 决定）**：当前只执行第一阶段；6.0.6 暂不部署，ATF/oGRAC/TLCP 暂不做。标准 TLS 已经是现有实例的能力（`ssl=on`、TLSv1.3，手册已记录），第一阶段不重复部署或开发 TLS；C05 只补验证客户端证书的 mTLS（`cert` HBA），与已有服务端 TLS 区分。
+
 ## 0. 发布门槛
 
 - `0.1.0` 预览版门槛：build 无警告错误；离线测试通过；7 个包及其消费测试通过；PG `appdb` net10 全量 live 通过；新增能力在支持矩阵范围内有 live 测试；已知限制写入 release notes。
@@ -11,17 +13,16 @@
 
 ## 1. 现有 7.0.0 实例上就能做：不需要重新部署
 
-### A1. C04 cleartext 认证（配置级，临时开关）
+### A1. C04 cleartext 认证（当前 openGauss 7.0.0 无法按 HBA 验收）
 
-1. 备份 `pg_hba.conf`。
-2. 添加只针对测试库/测试用户的规则，例如 `host appdb c04_clear 172.16.0.0/16 password`，放在通用 sha256 规则之前。
-3. 由本地 `omm` 创建临时用户 `c04_clear`，执行 `gs_ctl reload`。
-4. 用 `OPENGAUSS_TEST_DB=...Username=c04_clear...` 运行连接/查询探针，验证成功后再测错误口令。
-5. 删除临时用户、从备份恢复 HBA 并 reload/重启确认，把操作记入部署手册和进度文档。
+已核对 openGauss 7.0.0 的 `auth.cpp` HBA 方法：支持 `md5/sha256/sm3/trust/cert/gss/sspi/pam/ldap/ident/peer/krb5/IAM/reject`，**没有 `password`/cleartext 方法**。因此不能像 PostgreSQL 那样通过临时 HBA 规则验证驱动 `AuthenticationCleartextPassword` 路径；只能：
 
-验收：正确口令登录成功、错误口令收到认证失败，恢复后 `appuser` 和 `ogadmin` 照常连接。**不需要改驱动代码**。
+1. 把该路径标记为“驱动有上游代码、openGauss 7.0.0 服务端不提供此 HBA 方法，无法在现有实例 live 验收”；
+2. 如需真正验收，另起标准 PostgreSQL 实例（不是 openGauss 6.0.6）；这不在第一阶段范围内。
 
 ### A2. C05 mTLS（配置级，复用现有 CA）
+
+标准 TLS 已验证（`ssl=on`、TLSv1.3、可信根 `VerifyCA/VerifyFull` 通过），这里只做需要客户端证书的 mTLS 认证，不需要重新部署或重做服务端 TLS。
 
 1. 以 `omm` 复制现有 `ca.crt/ca.key`（保留原文件），生成客户端证书 `client.crt/client.key`，CN 设为临时测试角色名；按驱动支持的客户端证书格式生成 PKCS#12 供 .NET 使用。
 2. 备份 HBA，添加用户级 `cert` 规则（仅测试用户、仅测试库）；执行 reload/重启。
