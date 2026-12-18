@@ -1062,7 +1062,15 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
 
             async Task WriteExecute(PhysicalConnector connector, bool async, bool flush, CancellationToken cancellationToken)
             {
-                var maxRows = InternalBatchCommands.Count == 1 ? FetchSize : 0;
+                if (FetchSize > 0)
+                {
+                    await WriteFetchStatement(connector, 0, async, cancellationToken);
+                    await connector.WriteFlush(async, cancellationToken);
+                    if (flush)
+                        await connector.Flush(async, cancellationToken);
+                    return;
+                }
+
                 for (var i = 0; i < InternalBatchCommands.Count; i++)
                 {
                     // The following is only for deadlock avoidance when doing sync I/O (so never in multiplexing)
@@ -1100,18 +1108,13 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                             async, cancellationToken);
                     }
 
-                    await connector.WriteExecute(maxRows, async, cancellationToken);
+                    await connector.WriteExecute(0, async, cancellationToken);
 
                     if (pStatement != null)
                         pStatement.LastUsed = DateTime.UtcNow;
                 }
 
-                // With FetchSize the server sends no ReadyForQuery until we issue Sync after the final Execute.
-                // Sending Sync now would close the unnamed portal before it can be resumed.
-                if (maxRows == 0)
-                    await connector.WriteSync(async, cancellationToken);
-                else
-                    await connector.WriteFlush(async, cancellationToken);
+                await connector.WriteSync(async, cancellationToken);
 
                 if (flush)
                     await connector.Flush(async, cancellationToken);
@@ -1142,6 +1145,38 @@ GROUP BY pg_proc.proargnames, pg_proc.proargtypes, pg_proc.proallargtypes, pg_pr
                         await connector.Flush(async, cancellationToken);
                 }
             }
+        }
+
+        internal async Task WriteFetchStatement(PhysicalConnector connector, int index, bool async, CancellationToken cancellationToken = default)
+        {
+            ForceAsyncIfNecessary(ref async, index);
+            var batchCommand = InternalBatchCommands[index];
+            var pStatement = batchCommand.PreparedStatement;
+            Debug.Assert(batchCommand.FinalCommandText is not null);
+
+            if (pStatement == null || batchCommand.IsPreparing)
+            {
+                if (pStatement?.StatementBeingReplaced != null)
+                    await connector.WriteClose(StatementOrPortal.Statement, pStatement.StatementBeingReplaced.Name!, async, cancellationToken);
+
+                await connector.WriteParse(batchCommand.FinalCommandText, batchCommand.StatementName, batchCommand.PositionalParameters, async, cancellationToken);
+                await connector.WriteBind(
+                    batchCommand.PositionalParameters, string.Empty, batchCommand.StatementName, AllResultTypesAreUnknown,
+                    index == 0 ? UnknownResultTypeList : null,
+                    async, cancellationToken);
+                await connector.WriteDescribe(StatementOrPortal.Portal, string.Empty, async, cancellationToken);
+            }
+            else
+            {
+                await connector.WriteBind(
+                    batchCommand.PositionalParameters, string.Empty, batchCommand.StatementName, AllResultTypesAreUnknown,
+                    index == 0 ? UnknownResultTypeList : null,
+                    async, cancellationToken);
+            }
+
+            await connector.WriteExecute(FetchSize, async, cancellationToken);
+            if (pStatement != null)
+                pStatement.LastUsed = DateTime.UtcNow;
         }
 
         async Task SendDeriveParameters(PhysicalConnector connector, bool async, CancellationToken cancellationToken = default)

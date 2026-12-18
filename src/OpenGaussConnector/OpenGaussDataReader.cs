@@ -162,7 +162,7 @@ namespace OpenGaussConnector
             _sendTask = sendTask;
             State = ReaderState.BetweenResults;
             _recordsAffected = null;
-            _fetchSyncPending = command.FetchSize > 0 && statements.Count == 1;
+            _fetchSyncPending = command.FetchSize > 0;
         }
 
         #region Read
@@ -418,6 +418,15 @@ namespace OpenGaussConnector
                 for (StatementIndex++; StatementIndex < _statements.Count; StatementIndex++)
                 {
                     var statement = _statements[StatementIndex];
+
+                    if (Command.FetchSize > 0 && StatementIndex > 0)
+                    {
+                        Expect<ReadyForQueryMessage>(await Connector.ReadMessage(async), Connector);
+                        _fetchSyncPending = true;
+                        await Command.WriteFetchStatement(Connector, StatementIndex, async, cancellationToken);
+                        await Connector.WriteFlush(async, cancellationToken);
+                        await Connector.Flush(async, cancellationToken);
+                    }
 
                     if (statement.TryGetPrepared(out var preparedStatement))
                     {

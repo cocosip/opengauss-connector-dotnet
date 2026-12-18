@@ -25,6 +25,15 @@ namespace OpenGaussConnector
             set => _command.CommandTimeout = value;
         }
 
+        /// <summary>
+        /// Gets or sets the number of rows fetched per Execute for each batch command.
+        /// </summary>
+        public int FetchSize
+        {
+            get => _command.FetchSize;
+            set => _command.FetchSize = value;
+        }
+
         /// <inheritdoc cref="DbBatch.Connection"/>
         public new OpenGaussConnection? Connection
         {

@@ -62,6 +62,32 @@ namespace OpenGaussConnector.Tests
             Assert.That(values, Is.EqualTo(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Batch_FetchSize_streams_each_result_set(bool multiplexing)
+        {
+            var csb = new OpenGaussConnectionStringBuilder(ConnectionString) { Multiplexing = multiplexing };
+            await using var conn = await OpenConnectionAsync(csb);
+            await using var batch = new OpenGaussBatch(conn) { FetchSize = 3 };
+            batch.BatchCommands.Add(new OpenGaussBatchCommand(
+                "SELECT g FROM generate_series(1, 9) AS g ORDER BY g"));
+            batch.BatchCommands.Add(new OpenGaussBatchCommand(
+                "SELECT g FROM generate_series(10, 18) AS g ORDER BY g"));
+
+            await using var reader = await batch.ExecuteReaderAsync();
+            var first = new List<int>();
+            while (await reader.ReadAsync())
+                first.Add(reader.GetInt32(0));
+            Assert.That(first, Is.EqualTo(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));
+
+            Assert.That(await reader.NextResultAsync(), Is.True);
+            var second = new List<int>();
+            while (await reader.ReadAsync())
+                second.Add(reader.GetInt32(0));
+            Assert.That(second, Is.EqualTo(new[] { 10, 11, 12, 13, 14, 15, 16, 17, 18 }));
+            Assert.That(await reader.NextResultAsync(), Is.False);
+        }
+
         [Test]
         public void FetchSize_rejects_negative_values()
         {
