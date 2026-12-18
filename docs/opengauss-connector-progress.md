@@ -23,6 +23,20 @@ Updated 2026-12-18 · package version `0.1.0`
 
 Build environment: no `global.json` — the installed .NET SDK 10.0.403 is used (CI installs 8.0.x, 9.0.x, 10.0.x). Package versions come from central package management; the `System.Text.Json` floor is `[10.0.16,)` after NuGet audit flagged lower versions. Test connection strings come from `OPENGAUSS_TEST_DB` with `NPGSQL_TEST_DB` as legacy fallback (a missing value is a configuration error); `OPENGAUSS_TEST_CA` enables the trusted-root TLS cases.
 
+## Remaining work (ordered, 2026-12-18)
+
+| # | Feature | What remains | Environment |
+| --- | --- | --- | --- |
+| 1 | T05 (P1) Compatibility-mode type semantics | Measure type names, OIDs, precision, parameter inference and fallback in the supplied `appdb_a` (A) and `appdb_b` (B); no acceptance record yet. | Can start now |
+| 2 | B07 (P2) Native AOT | Trimmed publish is verified; `-p:PublishAot=true` fails NETSDK1207 because the property reaches netstandard targets — make the probe net10.0-only and run it. | Can start now |
+| 3 | E12 (P2) Large objects and LOB streaming | `LargeObjectTests.Test` is commented out (`//[Test]`); enable and run it. | Can start now |
+| 4 | E04 (P1) Batch execution and generated keys | BatchTests pass 64 cases; there is no RETURNING/generated-key test yet. Add that coverage. | Can start now |
+| 5 | E06, E07, E08, T04 (P1) COPY; sequential/cursor/streaming; functions/procedures; complex types | Core suites already pass most cases (CopyTests 81 pass/11 skip, ReaderTests 468 pass/8 skip, FunctionTests 6 pass/1 skip, complex-type tests pass except unsupported multirange); no per-item acceptance line exists yet. Re-check and close, or list the exact failed cases. | Can start now |
+| 6 | C03 (P1) MD5, mixed authentication, SM3 | Only MD5 and SHA256 paths exist; auth request codes 11 (MD5_SHA256) and 13 (SM3) are not handled. `password_encryption_type` is initial-user-only (42501 as ogadmin) and `omm` is local-socket only. | Environment-blocked |
+| 7 | C06, C09 (P1) Unix domain socket; primary/standby selection and failover | Needs a Linux client host; needs a standby instance (only one instance is supplied). | Environment-blocked |
+| 8 | C05 mTLS, E11 replication, catalog/upgrade | Needs client-certificate configuration; `max_wal_senders=4`; no upgrade environment. | Environment-blocked |
+| 9 | C04, C10, C11, C12 (P2) | Auth variants; dynamic topology/ATF; oGRAC; fully encrypted/TLCP — dedicated evaluation, no evidence in this round. | Evaluation |
+
 ## Milestones
 
 | Stage | Status | Work and exit criteria |
@@ -31,7 +45,7 @@ Build environment: no `global.json` — the installed .NET SDK 10.0.403 is used 
 | M1 · Core, DI and five upstream extension ports | Done | Seven packages × five assets built, packed and consumed; offline tests pass. |
 | M2 · 6.0.6 LTS core live runs | Environment unavailable (confirmed 2026-12-16) | The 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) is unexecuted: no 6.0.6 LTS instance can be provided. |
 | M3 · 7.0.0 LTS and cross-version regression | In progress (environment gaps recorded) | The 7.0.0 baseline passed — see the live verification record below. Missing: PostGIS-dependent GeoJSON/NetTopologySuite cases, catalog/upgrade scenarios and cross-version regression. |
-| M4 · Priority features and pre-release | In progress (E05 done) | E05 Batch INSERT rewriting implemented. Remaining P1 items such as mixed authentication, SM3, primary/standby, COPY and procedures; record known limitations and skip reasons. |
+| M4 · Priority features and pre-release | In progress (E05 done) | See the ordered Remaining work table above. |
 | M5 · Specialized enhancements | To assess | oGRAC, ATF, TLCP, fully encrypted and replication output plugin — separate evaluation. |
 
 ## Live verification record
@@ -59,7 +73,7 @@ Additional live checks on the same instance: trusted-root `VerifyCA`/`VerifyFull
 - PostGIS: not installed on the 7.0.0 host — 54 GeoJSON/NetTopologySuite cases are skipped.
 - Environment-blocked (confirmed 2026-12-18): C03 mixed authentication/SM3 — `password_encryption_type` can only be set by the initial user (42501 as ogadmin) and `omm` is local-socket only; C06 Unix domain socket — the client host is Windows; C09 primary/standby — one instance only; also client-certificate/mTLS, replication and catalog/upgrade.
 - Native AOT publish/runtime is untested: `-p:PublishAot=true` flows to the netstandard target projects and fails with NETSDK1207, so the probe needs a net10.0-only project setup first; reflection-heavy trimming paths remain: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`.
-- M4 is in progress: E05 Batch INSERT rewriting is done; P1 still open: mixed authentication, SM3, primary/standby, COPY, procedures. M5 is to be assessed (oGRAC, ATF, TLCP, fully encrypted, replication output plugin).
+- M4 is in progress: E05 Batch INSERT rewriting is done; the ordered open list is in the Remaining work table above. M5 is to be assessed (oGRAC, ATF, TLCP, fully encrypted, replication output plugin).
 - Known limitation: batch calls from a netstandard2.0-compiled library throw `TypeLoadException` on .NET 6+ — see the [M1 checklist](opengauss-connector-m1.md).
 
 If an environment becomes available: use a disposable instance because the suites create and drop databases, roles and replication objects; set `OPENGAUSS_TEST_DB` (and optionally `OPENGAUSS_TEST_CA` for the trusted-root TLS cases); run `./eng/Test-Live.ps1 -Configuration Release`. Setting `OPENGAUSS_TEST_DB` while running `./eng/Verify-Packages.ps1 -Configuration Release` also runs the five-asset live smoke. The suites expect a `gaussdb` schema with `search_path` `gaussdb, public`.
