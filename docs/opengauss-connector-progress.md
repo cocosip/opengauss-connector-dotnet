@@ -28,14 +28,15 @@ Build environment: no `global.json` — the installed .NET SDK 10.0.403 is used 
 
 ## Remaining work (reclassified 2026-12-18)
 
-Completed and verified: T05, T04 P1/common types and P2 boundary triage, E12, E04, E05, E06, E07 large-payload tests and FetchSize portal batching, the E08 PG/A procedures and B-mode IN/OUT/INOUT procedures, C03 MD5_SHA256 + SM3 authentication, and the B07 Native AOT probe. The items below are split by cause; **environment-blocked verification is paused**, while development gaps continue.
+Completed and verified: T05, T04 P1/common types and P2 boundary triage, E12, E04, E05, E06, E07 large-payload tests and single-statement FetchSize portal batching, the E08 PG/A procedures and B-mode IN/OUT/INOUT procedures, C03 MD5_SHA256 + SM3 authentication, and the B07 Native AOT probe. The items below are split by cause; **environment-blocked verification is paused**, while development gaps continue.
 
 ### Development work still open (not environment-blocked)
 
 | # | Feature | What is missing |
 | --- | --- | --- |
-| 1 | B07 (P2) Native AOT completeness | The probe publishes and runs on PG/A only after suppressing 25 ILC diagnostics; POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy and not AOT-safe. **Per the user's follow-up, Native AOT is not a driver requirement; B07 is no longer a target for this repository and is recorded here only as probe evidence.** |
-| 2 | C04, C10, C11, C12 (P2) | Evaluated 2026-12-18: C04 cleartext, GSS/SSPI and legacy PostgreSQL SCRAM code exists upstream but is not live-verified here (MD5/SHA256/SM3 are verified); C10 ATF/dynamic topology, C11 oGRAC and C12 fully-encrypted/TLCP have no implementation in this repository (searches for `enable_atf`, `oGRAC`/`ORStream`, `enable_full_encryption`, `ssl_gm`/`tlcp` found no source support). The requested evaluation is complete; implementing these requires separate product design rather than a config toggle. |
+| 1 | E07 (P1) multi-command batch FetchSize | Single-statement FetchSize is implemented and tested; `OpenGaussCommand.WriteExecute` still uses `maxRows=0` whenever `InternalBatchCommands.Count > 1`. Per-statement server cursors would need named portals or a sequential send/read design and are **not implemented**. This is a development gap, not environment-blocked. |
+| 2 | B07 (P2) Native AOT completeness | The probe publishes and runs on PG/A only after suppressing 25 ILC diagnostics; POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy and not AOT-safe. **Per the user's follow-up, Native AOT is not a driver requirement; B07 is no longer a target for this repository and is recorded here only as probe evidence.** |
+| 3 | C04, C10, C11, C12 (P2) | Evaluated 2026-12-18: C04 cleartext, GSS/SSPI and legacy PostgreSQL SCRAM code exists upstream but is not live-verified here (MD5/SHA256/SM3 are verified); C10 ATF/dynamic topology, C11 oGRAC and C12 fully-encrypted/TLCP have **no implementation** in this repository (searches for `enable_atf`, `oGRAC`/`ORStream`, `enable_full_encryption`, `ssl_gm`/`tlcp` found no source support). These remain unimplemented development items requiring separate product design, not a config toggle. |
 
 ### Environment-blocked verification (paused, not worked on)
 
@@ -62,7 +63,7 @@ Measured on the supplied `appdb` (PG), `appdb_a` (A) and `appdb_b` (B), same 7.0
 
 ## P1 acceptance close-out (2026-12-18)
 
-Core `net10.0` run on `appdb` as `ogadmin` after the E08 and C03 additions (before the FetchSize change): 3002 passed, 327 skipped, 0 failed (3329 total). This includes the new large-payload, PG/A procedure and skipped-on-PG B-mode procedure tests (IN, OUT and INOUT uservar cases), the SM3 abc vector test, and the earlier batch returning and large-object cases. C03 was also verified live against the supplied 7.0.0 instance: a SHA256-stored temporary user with a user-specific `md5` HBA rule authenticated via auth code 11 (`MD5_SHA256`), and a temporary user stored with `password_encryption_type=3` and user-specific `sm3` HBA rule authenticated via auth code 13 (`SM3`). Both were removed, the HBA was restored from its backup, `password_encryption_type` was reset to 2 and the instance restarted. After FetchSize was implemented, targeted `FetchSizeTests` passed 4/4 on `appdb` net10 (3/3 on net8/net9 before the fourth sequential test was added, and 3/3 on `appdb_b` net10), and `ReaderTests|BatchTests|ProcedureTests|ReaderLargePayloadTests|FetchSizeTests` passed 552 with 11 skipped on net10. The full net10 suite was not rerun after the FetchSize change.
+Core `net10.0` run on `appdb` as `ogadmin` after the E08 and C03 additions (before the FetchSize change): 3002 passed, 327 skipped, 0 failed (3329 total). This includes the new large-payload, PG/A procedure and skipped-on-PG B-mode procedure tests (IN, OUT and INOUT uservar cases), the SM3 abc vector test, and the earlier batch returning and large-object cases. C03 was also verified live against the supplied 7.0.0 instance: a SHA256-stored temporary user with a user-specific `md5` HBA rule authenticated via auth code 11 (`MD5_SHA256`), and a temporary user stored with `password_encryption_type=3` and user-specific `sm3` HBA rule authenticated via auth code 13 (`SM3`). Both were removed, the HBA was restored from its backup, `password_encryption_type` was reset to 2 and the instance restarted. After FetchSize and Range TypeConverter changes, targeted `FetchSizeTests` passed 4/4 on `appdb` net10 (3/3 on net8/net9 before the fourth sequential test was added, and 3/3 on `appdb_b` net10), and `ReaderTests|BatchTests|ProcedureTests|ReaderLargePayloadTests|FetchSizeTests` passed 552 with 11 skipped on net10. Full net10 rerun after FetchSize: 3007 passed, 325 skipped, 1 failed (3333 total); the sole failure was `PoolTests.ConnectionLifetime` (connection identity assertion, timing-sensitive) and it passed on immediate single-test rerun; earlier full runs also had timing flakes rerun green.
 
 | Item | Evidence | Decision |
 | --- | --- | --- |
@@ -89,7 +90,7 @@ Environment (supplied 2026-12-18): one openGauss 7.0.0 LTS instance at 172.16.2.
 
 | Suite | net8.0 | net9.0 | net10.0 |
 | --- | --- | --- | --- |
-| Core (2026-12-18) | 2991 passed, 321 skipped, 0 failed | 2988 passed, 3 timeouts, 321 skipped; the 3 passed on rerun | 3002 passed, 327 skipped, 0 failed |
+| Core (2026-12-18) | 2991 passed, 321 skipped, 0 failed | 2988 passed, 3 timeouts, 321 skipped; the 3 passed on rerun | 3007 passed, 325 skipped, 1 timing flake (`PoolTests.ConnectionLifetime`, passed on rerun) |
 | Plugin (GeoJSON + NetTopologySuite + Json.NET) | 20 passed, 58 skipped, 0 failed | same | same |
 | NodaTime | 60 passed, 40 skipped, 0 failed | same | same |
 | ADO.NET specification | 200 passed, 0 skipped, 0 failed | same | same |
