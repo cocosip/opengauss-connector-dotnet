@@ -183,6 +183,9 @@ $expected = @(
     'tests/OpenGaussConnector.Tests/ConnectionStringBuilderTests.cs'
     'tests/OpenGaussConnector.Tests/Types/JsonPathTests.cs'
     'tests/OpenGaussConnector.Tests/Types/JsonTests.cs'
+    # D28: T05 B-mode types, E12 large-object test, E04 generated-key test.
+    'tests/OpenGaussConnector.Tests/BatchTests.cs'
+    'tests/OpenGaussConnector.Tests/LargeObjectTests.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

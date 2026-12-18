@@ -16,26 +16,52 @@ Updated 2026-12-18 · package version `0.1.0`
 | DataAdapter / CommandBuilder | Done | 21 `DataAdapterTests` pass live on PG and A. |
 | Multiplexing | Done | Ambient `TransactionScope` enlistment on multiplexed connections; keepalive for idle and enlisted multiplexed connectors. |
 | Vector types (T09) | Done | `vector`/`halfvec` → `float[]`, `sparsevec` → `OpenGaussSparseVector` (one-based indices and dimensions); `OpenGaussDbType.Vector`/`HalfVector`/`SparseVector`. |
+| Compatibility-mode types (T05) | Done (B-mode 7.0.0) | Measured PG/A/B catalogs and parameter inference; added read/write handlers for the 10 B-mode-only scalar types (`uint1`/`uint2`/`uint4`/`uint8`, `year`, `varbinary`, `binary`, `tinyblob`/`mediumblob`/`longblob`); arrays resolve through their element handlers. 3 live `CompatibilityModeTypeTests` pass on `appdb_b` for all three TFMs, skipped on `appdb`. |
+| Large objects (E12) | Done (live 7.0.0) | Enabled `LargeObjectTests.Test` (create/open read-write, seek, length, block-size limit, unlink); passes on `appdb` for all three TFMs. |
 | Batch INSERT rewriting (E05) | Done (live 7.0.0) | `ReWriteBatchedInserts=true` collapses compatible single-row `INSERT ... VALUES (...)` batch commands into one multi-row INSERT, renumbering placeholders and preserving `RETURNING`; incompatible shapes are left unchanged. 4 new tests × multiplexing on/off = 8 passed on `net8.0`, `net9.0` and `net10.0`. |
-| Trimming (B07) | Partial | Trimmed publish has 0 trim warnings and a live query passes on PG and A; Native AOT is untested. Reflection-heavy paths remain limited: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`. |
+| Batch generated keys (E04) | Done (live 7.0.0) | `Returning_generated_keys_are_exposed_per_command` checks `RETURNING id` / `RETURNING id, name` on two `SERIAL` inserts in one batch across all four multiplexing/sequential fixtures and all three TFMs. |
+| Trimming (B07) | Partial | Trimmed publish has 0 trim warnings and a live query passes on PG and A. Native AOT publish now has a net10.0-only probe switch (`EnableAotPublish=true`) and the native executable passes its live query on PG and A; the AOT analysis diagnostics are suppressed in the probe and reflection-heavy paths remain limited: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`. |
 | CI | Done | `.github/workflows/ci-cd.yml` builds and runs the offline suites on Windows and Linux; package verification runs on pull requests and pushes; a version tag publishes the seven packages. |
 | Standard-compiled library batch calls | Known limitation | A `netstandard2.0`-compiled library calling a batch API on .NET 6+ throws `TypeLoadException` (netstandard `DbBatch` shim); non-batch APIs bind. Multi-target or keep the batch calls in the application assembly. [M1 checklist](opengauss-connector-m1.md) |
 
 Build environment: no `global.json` — the installed .NET SDK 10.0.403 is used (CI installs 8.0.x, 9.0.x, 10.0.x). Package versions come from central package management; the `System.Text.Json` floor is `[10.0.16,)` after NuGet audit flagged lower versions. Test connection strings come from `OPENGAUSS_TEST_DB` with `NPGSQL_TEST_DB` as legacy fallback (a missing value is a configuration error); `OPENGAUSS_TEST_CA` enables the trusted-root TLS cases.
 
-## Remaining work (ordered, 2026-12-18)
+## Remaining work (updated 2026-12-18 after the second round)
+
+Completed in this round: T05, B07 Native AOT probe, E12, E04; E06 is closed from its existing `CopyTests` evidence. The ordered remaining queue is:
 
 | # | Feature | What remains | Environment |
 | --- | --- | --- | --- |
-| 1 | T05 (P1) Compatibility-mode type semantics | Measure type names, OIDs, precision, parameter inference and fallback in the supplied `appdb_a` (A) and `appdb_b` (B); no acceptance record yet. | Can start now |
-| 2 | B07 (P2) Native AOT | Trimmed publish is verified; `-p:PublishAot=true` fails NETSDK1207 because the property reaches netstandard targets — make the probe net10.0-only and run it. | Can start now |
-| 3 | E12 (P2) Large objects and LOB streaming | `LargeObjectTests.Test` is commented out (`//[Test]`); enable and run it. | Can start now |
-| 4 | E04 (P1) Batch execution and generated keys | BatchTests pass 64 cases; there is no RETURNING/generated-key test yet. Add that coverage. | Can start now |
-| 5 | E06, E07, E08, T04 (P1) COPY; sequential/cursor/streaming; functions/procedures; complex types | Core suites already pass most cases (CopyTests 81 pass/11 skip, ReaderTests 468 pass/8 skip, FunctionTests 6 pass/1 skip, complex-type tests pass except unsupported multirange); no per-item acceptance line exists yet. Re-check and close, or list the exact failed cases. | Can start now |
-| 6 | C03 (P1) MD5, mixed authentication, SM3 | Only MD5 and SHA256 paths exist; auth request codes 11 (MD5_SHA256) and 13 (SM3) are not handled. `password_encryption_type` is initial-user-only (42501 as ogadmin) and `omm` is local-socket only. | Environment-blocked |
-| 7 | C06, C09 (P1) Unix domain socket; primary/standby selection and failover | Needs a Linux client host; needs a standby instance (only one instance is supplied). | Environment-blocked |
-| 8 | C05 mTLS, E11 replication, catalog/upgrade | Needs client-certificate configuration; `max_wal_senders=4`; no upgrade environment. | Environment-blocked |
-| 9 | C04, C10, C11, C12 (P2) | Auth variants; dynamic topology/ATF; oGRAC; fully encrypted/TLCP — dedicated evaluation, no evidence in this round. | Evaluation |
+| 1 | E07 (P1) Sequential reading, cursor batching, streaming parameters | Add live coverage for large rows/large values, mid-way cancellation and server-side cursor batching. Existing `ReaderTests` (468 pass/8 skip) cover sequential access and cancellation, but no test references a fetch size or cursor batching. | Can start now |
+| 2 | E08 (P1) Functions, procedures, OUT/INOUT, refcursor | Add explicit `CALL`, procedure parameter-direction and returned-cursor tests on PG and, where available, A/B. `FunctionTests` only covers functions (6 pass/1 skip; the skip is `make_timestamp`). | Can start now |
+| 3 | T04 (P1/P2) Complex types | P1 common types pass: arrays 59, enums 17, composites 56, ranges 120. Remaining: 5 array skips, 2 domain skips, 4 range skips; multirange is entirely skipped (server has no multirange type, 6 skips). | Partially environment-limited |
+| 4 | C03 (P1) MD5, mixed authentication, SM3 | Only MD5 and SHA256 paths exist; auth request codes 11 (MD5_SHA256) and 13 (SM3) are not handled. `password_encryption_type` is initial-user-only (42501 as ogadmin) and `omm` is local-socket only. | Environment-blocked |
+| 5 | C06, C09 (P1) Unix domain socket; primary/standby selection and failover | Needs a Linux client host; needs a standby instance (only one instance is supplied). | Environment-blocked |
+| 6 | C05 mTLS, E11 replication, catalog/upgrade | Needs client-certificate configuration; `max_wal_senders=4`; no upgrade environment. | Environment-blocked |
+| 7 | C04, C10, C11, C12 (P2) | Auth variants; dynamic topology/ATF; oGRAC; fully encrypted/TLCP — dedicated evaluation, no evidence in this round. | Evaluation |
+
+## T05 compatibility-mode measurement (2026-12-18)
+
+Measured on the supplied `appdb` (PG), `appdb_a` (A) and `appdb_b` (B), same 7.0.0 build:
+
+- **Catalog:** PG and A expose the same 477 `pg_catalog` types with identical OID, `typlen`, `typcategory`, `typispreferred` and `typcollation`. B exposes those 477 plus 20: `uint1` (OID 17248, typlen 1), `uint2` (17254, 2), `uint4` (17260, 4), `uint8` (17266, 8), `year` (16716, 2), `varbinary` (18433, -1), `binary` (18399, -1), `tinyblob` (18516, -1), `mediumblob` (18522, -1), `longblob` (18528, -1), plus their 10 array types.
+- **Aliases:** `'varchar2'::regtype::oid` = 1043 (`varchar`) and `'number'::regtype::oid` = 1700 (`numeric`) in all three modes (parser aliases, not catalog differences).
+- **Literal inference:** identical in all three: `pg_typeof(1)` = integer (23), `pg_typeof(1.5)` = numeric (1700), `pg_typeof('x')` = unknown (705), `pg_typeof(true)` = boolean (16), `pg_typeof(null)` = unknown (705).
+- **Parameter inference:** identical in all three: `byte`/`short` → smallint, `int` → integer, `long` → bigint, `string` → text. `uint`/`ulong` have no CLR mapping (`NotSupportedException`); explicit `DataTypeName` is the fallback and now round-trips `uint1` and `varbinary`.
+- **Wire quirk:** `pg_type.typlen` for `year` is 2, but `year_send('2024')` returns 4 bytes `\x000007e8`; the handler reads uint32.
+- **Driver change:** `BuiltInTypeHandlerResolver` now resolves all 10 B-mode-only scalar names to `UInt8Handler` / `UInt16Handler` / existing `UInt32Handler`, `UInt64Handler` and `ByteaHandler`; arrays resolve through their element handler. `CompatibilityModeTypeTests` passes 3/3 on `appdb_b` and is skipped 3/3 on PG `appdb`.
+
+## P1 acceptance close-out (2026-12-18)
+
+Core `net10.0` run on `appdb` as `ogadmin`: 2996 passed, 324 skipped, 0 failed (3320 total, including 4 new batch returning rows and 1 enabled large-object test; the 3 B-mode tests skip on PG).
+
+| Item | Evidence | Decision |
+| --- | --- | --- |
+| E04 Batch/generated keys | `BatchTests` 68 pass/0 skip/0 fail; new `Returning_generated_keys_are_exposed_per_command` passes in all 4 multiplexing/sequential fixtures. | Closed |
+| E06 COPY | `CopyTests` 81 pass/11 skip/0 fail; names cover text, binary and raw-binary import/export, cancellation, termination, commit/rollback and errors. Skips: 7 upstream multiplexing failures, 2 unreliable, 2 no message. | Closed |
+| E07 Sequential/cursor | `ReaderTests` 468 pass/8 skip/0 fail; cancellation and sequential access pass, but no fetch-size/cursor or explicit large-row test exists. | Open; see queue #1 |
+| E08 Functions/procedures | `FunctionTests` 6 pass/1 skip/0 fail (OUT, INOUT, result set, void); no `CALL`/procedure or refcursor-return test exists. | Open; see queue #2 |
+| T04 Complex types | Arrays 59, enums 17, composites 56, ranges 120 pass; domain 4 pass/2 skip; arrays 5 skip; ranges 4 skip; multirange 0 pass/6 skip. | Open; see queue #3 |
 
 ## Milestones
 
@@ -45,7 +71,7 @@ Build environment: no `global.json` — the installed .NET SDK 10.0.403 is used 
 | M1 · Core, DI and five upstream extension ports | Done | Seven packages × five assets built, packed and consumed; offline tests pass. |
 | M2 · 6.0.6 LTS core live runs | Environment unavailable (confirmed 2026-12-16) | The 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) is unexecuted: no 6.0.6 LTS instance can be provided. |
 | M3 · 7.0.0 LTS and cross-version regression | In progress (environment gaps recorded) | The 7.0.0 baseline passed — see the live verification record below. Missing: PostGIS-dependent GeoJSON/NetTopologySuite cases, catalog/upgrade scenarios and cross-version regression. |
-| M4 · Priority features and pre-release | In progress (E05 done) | See the ordered Remaining work table above. |
+| M4 · Priority features and pre-release | In progress (E04, E05, T05, E12 done) | See the ordered Remaining work table above for E07/E08/T04 and the environment-blocked P1 items. |
 | M5 · Specialized enhancements | To assess | oGRAC, ATF, TLCP, fully encrypted and replication output plugin — separate evaluation. |
 
 ## Live verification record
@@ -54,16 +80,16 @@ Environment (supplied 2026-12-18): one openGauss 7.0.0 LTS instance at 172.16.2.
 
 | Suite | net8.0 | net9.0 | net10.0 |
 | --- | --- | --- | --- |
-| Core (2026-12-18 re-run) | 2991 passed, 321 skipped, 0 failed | 2988 passed, 3 timeout, 321 skipped; the 3 passed on rerun | 2991 passed, 321 skipped, 0 failed |
+| Core (2026-12-18) | 2991 passed, 321 skipped, 0 failed | 2988 passed, 3 timeout, 321 skipped; the 3 passed on rerun | 2996 passed, 324 skipped, 0 failed |
 | Plugin (GeoJSON + NetTopologySuite + Json.NET) | 20 passed, 58 skipped, 0 failed | same | same |
 | NodaTime | 60 passed, 40 skipped, 0 failed | same | same |
 | ADO.NET specification | 200 passed, 0 skipped, 0 failed | same | same |
 
-`Core` is the 2026-12-18 re-run after the test-gate changes; the plugin, NodaTime and specification rows are the 2026-12-16 baseline and were not re-run after the test-only changes. On the net9.0 core run, three timeout cases failed in the first pass and all three passed on rerun.
+`Core` net8.0/net9.0 are the first 2026-12-18 re-run after the test-gate changes; the net10.0 column is the latest run after T05/E12/E04 added 5 passing and 3 PG-skipped cases. Plugin, NodaTime and specification rows are the 2026-12-16 baseline and were not re-run. On the net9.0 core run, three timeout cases failed in the first pass and all three passed on rerun.
 
 Skips are not failures: core has the upstream `[Ignore]`/`[Explicit]`/multiplexing exclusions plus `No_ssl_renegotiation` (openGauss has no `DISCARD ALL`, SQLSTATE 0A000) and `Serialization` (`BinaryFormatter` disabled on .NET 8+); plugin skips include the 54 GeoJSON/NetTopologySuite cases gated by missing PostGIS and 4 upstream Json.NET ignores; NodaTime has its upstream ignored cases. The 78 plugin cases are discovered; all 20 Json.NET cases pass.
 
-Test coverage gaps after the 2026-12-18 test changes (342 not-executed rows in the TRX; `dotnet test` reports 321 skipped): 109 remain gated by the upstream PostgreSQL-version check because the server reports `server_version` 9.2.4 (logical replication 66, PostgreSQL-13 features 24, multirange 10, error fields 3, arrays of domains 3, Unix socket 2, make_timestamp 1); 49 replication cases need `max_wal_senders` above 4; the rest are 31 multiplexing exclusions, 29 legacy DateTime AppContext, 25 RELEASE-only parameter collection, 16 local-only, 13 timing/flaky, 10 environment setup, 8 DateTimeInfinity AppContext, 6 requiring `NPGSQL_UNKNOWN_IP` and 46 unclassified. The JSONB and jsonpath gates now check type existence instead of the PostgreSQL version, enabling 40 previously skipped tests; the remaining version gates need openGauss capability probes before these areas can be counted as covered.
+Test coverage gaps after the 2026-12-18 test changes (345 not-executed rows in the latest TRX; `dotnet test` reports 324 skipped): 109 remain gated by the upstream PostgreSQL-version check because the server reports `server_version` 9.2.4 (logical replication 66, PostgreSQL-13 features 24, multirange 10, error fields 3, arrays of domains 3, Unix socket 2, make_timestamp 1); 49 replication cases need `max_wal_senders` above 4; the rest are 31 multiplexing exclusions, 29 legacy DateTime AppContext, 25 RELEASE-only parameter collection, 18 local-only, 15 timing/flaky, 10 environment setup, 8 DateTimeInfinity AppContext, 6 requiring `NPGSQL_UNKNOWN_IP`, 3 B-mode-only tests skipped on the PG `appdb` database, and 42 unclassified. The JSONB and jsonpath gates now check type existence instead of the PostgreSQL version, enabling 40 previously skipped tests; the remaining version gates need openGauss capability probes before these areas can be counted as covered.
 
 Additional live checks on the same instance: trusted-root `VerifyCA`/`VerifyFull` (with `OPENGAUSS_TEST_CA`), C13 version identification in PG/A/B, live `OpenGaussDataSource`, DataSource/DI smoke and data-source-owned command/batch tests, the five-asset package live smoke (including `net48` via the Standard asset and the `netstandard2.1` assemblies on a `net10.0` host), OpenTelemetry live spans, metadata/DataAdapter, TransactionScope, vector types, multiplexed keepalive and non-superuser metadata — all ran on `net8.0`, `net9.0` and `net10.0`. A-mode `net10.0` full core: 2859 passed / 363 skipped / 0 failed. B-mode `net10.0` exploratory core: 2516 passed / 344 failed / 362 skipped — dialect evidence only, not a support commitment. The trimming live query ran on `net10.0` `win-x64` (PG and A). TRX files are under `TestResults/Live/` (git-ignored). The live suites create and drop their own objects; the `gaussdb` schema added for this run remains in the three databases. No credentials are recorded.
 
@@ -72,8 +98,8 @@ Additional live checks on the same instance: trusted-root `VerifyCA`/`VerifyFull
 - openGauss 6.0.6 LTS: no instance available (confirmed 2026-12-16) — the M2 6.0.6 matrix (C01, C02, C05, C07, C08, C13, E01–E03, E10, T01–T03, T06, T07 and the five-asset/DI live smoke) is unexecuted.
 - PostGIS: not installed on the 7.0.0 host — 54 GeoJSON/NetTopologySuite cases are skipped.
 - Environment-blocked (confirmed 2026-12-18): C03 mixed authentication/SM3 — `password_encryption_type` can only be set by the initial user (42501 as ogadmin) and `omm` is local-socket only; C06 Unix domain socket — the client host is Windows; C09 primary/standby — one instance only; also client-certificate/mTLS, replication and catalog/upgrade.
-- Native AOT publish/runtime is untested: `-p:PublishAot=true` flows to the netstandard target projects and fails with NETSDK1207, so the probe needs a net10.0-only project setup first; reflection-heavy trimming paths remain: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`.
-- M4 is in progress: E05 Batch INSERT rewriting is done; the ordered open list is in the Remaining work table above. M5 is to be assessed (oGRAC, ATF, TLCP, fully encrypted, replication output plugin).
+- Native AOT is partial: `dotnet publish tests/OpenGaussConnector.TrimmingTests -c Release -r win-x64 --self-contained true -p:EnableAotPublish=true` publishes and the native executable passes its live query on `appdb` (PG) and `appdb_a` (A). The probe sets `PublishAot` in the net10.0 project (a global `-p:PublishAot=true` still reaches netstandard targets and fails NETSDK1207) and suppresses 25 ILC diagnostics (IL3054 ×12, IL3050 ×8, IL2046 ×4, IL2093 ×1). Reflection-heavy paths remain unsafe: POCO JSON serialization, unmapped enum reflection, range `TypeConverter`.
+- M4 is in progress: E04, E05, T05 and E12 are done; the ordered open list is in the Remaining work table above. M5 is to be assessed (oGRAC, ATF, TLCP, fully encrypted, replication output plugin).
 - Known limitation: batch calls from a netstandard2.0-compiled library throw `TypeLoadException` on .NET 6+ — see the [M1 checklist](opengauss-connector-m1.md).
 
 If an environment becomes available: use a disposable instance because the suites create and drop databases, roles and replication objects; set `OPENGAUSS_TEST_DB` (and optionally `OPENGAUSS_TEST_CA` for the trusted-root TLS cases); run `./eng/Test-Live.ps1 -Configuration Release`. Setting `OPENGAUSS_TEST_DB` while running `./eng/Verify-Packages.ps1 -Configuration Release` also runs the five-asset live smoke. The suites expect a `gaussdb` schema with `search_path` `gaussdb, public`.
