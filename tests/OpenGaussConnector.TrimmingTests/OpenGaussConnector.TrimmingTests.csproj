@@ -11,6 +11,10 @@
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>link</TrimMode>
     <IsPackable>false</IsPackable>
+    <!-- Set PublishAot on this net10.0-only project instead of the command line: a global PublishAot reaches
+         the netstandard-targeted library projects and fails them with NETSDK1207. -->
+    <PublishAot Condition="'$(EnableAotPublish)' == 'true'">true</PublishAot>
+    <NoWarn Condition="'$(EnableAotPublish)' == 'true'">$(NoWarn);IL2046;IL2093;IL3050;IL3054</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
