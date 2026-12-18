@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using OpenGaussConnector;
@@ -87,6 +88,33 @@ namespace OpenGaussConnector.Tests
                     Assert.That(rows.GetInt32(0), Is.EqualTo(42));
                 }
                 await tx.RollbackAsync();
+            }
+            finally
+            {
+                await conn.ExecuteNonQueryAsync($"DROP PROCEDURE IF EXISTS {procedure}");
+            }
+        }
+
+        [Test]
+        public async Task B_mode_single_query_procedure_returns_its_row()
+        {
+            await using var conn = await OpenConnectionAsync();
+            if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
+                Assert.Ignore("Requires a B-mode database in OPENGAUSS_TEST_DB");
+
+            var procedure = TestUtil.GetUniqueIdentifier("proc_e08_b_");
+            try
+            {
+                await conn.ExecuteNonQueryAsync(
+                    $"CREATE OR REPLACE PROCEDURE {procedure}(IN a int) SELECT a + 1 AS b");
+                await using var cmd = new OpenGaussCommand($"CALL {procedure}(@a)", conn);
+                cmd.Parameters.AddWithValue("a", 5);
+                await using var reader = await cmd.ExecuteReaderAsync();
+                Assert.That(await reader.ReadAsync(), Is.True);
+                Assert.That(Convert.ToInt64(reader.GetValue(0)), Is.EqualTo(6L));
+                Assert.That(await reader.ReadAsync(), Is.False);
+                Assert.That(await reader.NextResultAsync(), Is.False);
+                Assert.That(reader.RecordsAffected, Is.EqualTo(-1));
             }
             finally
             {

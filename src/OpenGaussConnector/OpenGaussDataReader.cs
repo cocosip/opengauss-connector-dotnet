@@ -422,30 +422,38 @@ namespace OpenGaussConnector
                             }
                         }
 
-                        Expect<ParseCompleteMessage>(await Connector.ReadMessage(async), Connector);
-
-                        if (statement.IsPreparing)
+                        var firstMessage = await Connector.ReadMessage(async);
+                        if (firstMessage is RowDescriptionMessage earlyRowDescription && Connector.CompatibilityMode == OpenGaussCompatibilityMode.B)
                         {
-                            pStatement!.State = PreparedState.Prepared;
-                            Connector.PreparedStatementManager.NumPrepared++;
-                            statement.IsPreparing = false;
+                            RowDescription = statement.Description = earlyRowDescription;
                         }
-
-                        Expect<BindCompleteMessage>(await Connector.ReadMessage(async), Connector);
-                        msg = await Connector.ReadMessage(async);
-
-                        RowDescription = statement.Description = msg.Code switch
+                        else
                         {
-                            BackendMessageCode.NoData => null,
+                            Expect<ParseCompleteMessage>(firstMessage, Connector);
 
-                            // RowDescription messages are cached on the connector, but if we're auto-preparing, we need to
-                            // clone our own copy which will last beyond the lifetime of this invocation.
-                            BackendMessageCode.RowDescription => pStatement == null
-                                ? (RowDescriptionMessage)msg
-                                : ((RowDescriptionMessage)msg).Clone(),
+                            if (statement.IsPreparing)
+                            {
+                                pStatement!.State = PreparedState.Prepared;
+                                Connector.PreparedStatementManager.NumPrepared++;
+                                statement.IsPreparing = false;
+                            }
 
-                            _ => throw Connector.UnexpectedMessageReceived(msg.Code)
-                        };
+                            Expect<BindCompleteMessage>(await Connector.ReadMessage(async), Connector);
+                            msg = await Connector.ReadMessage(async);
+
+                            RowDescription = statement.Description = msg.Code switch
+                            {
+                                BackendMessageCode.NoData => null,
+
+                                // RowDescription messages are cached on the connector, but if we're auto-preparing, we need to
+                                // clone our own copy which will last beyond the lifetime of this invocation.
+                                BackendMessageCode.RowDescription => pStatement == null
+                                    ? (RowDescriptionMessage)msg
+                                    : ((RowDescriptionMessage)msg).Clone(),
+
+                                _ => throw Connector.UnexpectedMessageReceived(msg.Code)
+                            };
+                        }
                     }
 
                     if (RowDescription == null)
@@ -500,7 +508,31 @@ namespace OpenGaussConnector
                 }
 
                 // There are no more queries, we're done. Read the RFQ.
-                ProcessMessage(Expect<ReadyForQueryMessage>(await Connector.ReadMessage(async), Connector));
+                if (Connector.CompatibilityMode == OpenGaussCompatibilityMode.B)
+                {
+                    while (true)
+                    {
+                        var pending = await Connector.ReadMessage(async);
+                        if (pending is ReadyForQueryMessage readyForQuery)
+                        {
+                            ProcessMessage(readyForQuery);
+                            break;
+                        }
+
+                        if (pending is CommandCompleteMessage commandComplete)
+                        {
+                            var lastStatementIndex = StatementIndex;
+                            if (StatementIndex >= _statements.Count)
+                                StatementIndex = _statements.Count - 1;
+                            ProcessMessage(commandComplete);
+                            StatementIndex = lastStatementIndex;
+                        }
+                        else if (pending is not ParseCompleteMessage && pending is not BindCompleteMessage)
+                            throw Connector.UnexpectedMessageReceived(pending.Code);
+                    }
+                }
+                else
+                    ProcessMessage(Expect<ReadyForQueryMessage>(await Connector.ReadMessage(async), Connector));
                 RowDescription = null;
                 return false;
             }
