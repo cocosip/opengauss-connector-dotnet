@@ -4,7 +4,8 @@
 | --- | --- |
 | [Driver design](opengauss-connector-design.md) | Porting strategy, packages and frameworks, protocol, data types, acceptance and release |
 | [Feature matrix](opengauss-connector-feature-matrix.md) | Item-by-item comparison of the old ADO.NET driver, JDBC and server evidence, with priority and verification conditions |
-| [Development progress](opengauss-connector-progress.md) | Current state, remaining work, milestones, live verification record, gaps and the acceptance log format |
+| [Development progress](opengauss-connector-progress.md) | Current release readiness, supported features, live verification matrix, known limitations and verification commands |
+| [Remaining scope and release notes](openGauss-expansion-plan.md) | Remaining evaluation/deferred items, HA-port limitation and release checklist |
 | [M1 starter checklist](opengauss-connector-m1.md) | Upstream import order, build entry points, test environment and acceptance of the seven packages |
 | [Import record](opengauss-connector-import.md) | Pinned upstream commit, path mapping, mechanical renames and recorded deviations from upstream |
 | [References](references.md) | Source snapshots, relative paths and versioned official material |
