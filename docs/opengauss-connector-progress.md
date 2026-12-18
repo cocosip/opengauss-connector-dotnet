@@ -71,10 +71,10 @@ Phase 1 final regression matrix (2026-12-18, `ogadmin`, core suite, offline test
 | Target | net8.0 | net9.0 | net10.0 |
 | --- | --- | --- | --- |
 | `appdb` (PG) | 3010 passed / 326 skipped / 0 failed | 3009 passed / 326 skipped / 1 failed (`CommandTests.Cancel_async_soft` timing flake; immediate single/test rerun passed) | 3010 passed / 326 skipped / 0 failed |
-| `appdb_a` (A) | 3006 passed / 326 skipped / 4 failed | 3006 passed / 326 skipped / 4 failed | 3006 passed / 326 skipped / 4 failed |
+| `appdb_a` (A) | 3006 passed / 326 skipped / 4 failed (pre-skip); not rerun post-skip | 3006 passed / 326 skipped / 4 failed (pre-skip); not rerun post-skip | 3006 passed / 330 skipped / 0 failed (after A-mode quoted-member JsonPath skip) |
 | `appdb_b` (B) focused | not run | not run | 12 passed / 3 skipped / 0 failed (`CompatibilityModeTypeTests`, `ProcedureTests`, `FetchSizeTests`) |
 
-The four A-mode failures on every target framework are the same pre-existing server-dialect cases: `JsonPathTests` quoted-member variable syntax (`'$."varname"'` -> SQLSTATE 22P02 invalid input syntax for type jsonpath), both Multiplexing and NonMultiplexing, Write and Read. They are not caused by the driver changes in this span; A mode's jsonpath parser rejects that PostgreSQL syntax. B-mode `refcursor` explicit test remains skipped per server limitation. Total per-run counts include the new env-gated E11 smoke test as skipped unless `OPENGAUSS_TEST_REPLICATION=1` and temporary replication settings are enabled.
+The four A-mode failures on every target framework were the same pre-existing server-dialect cases: `JsonPathTests` quoted-member variable syntax (`'$."varname"'` -> SQLSTATE 22P02 invalid input syntax for type jsonpath), both Multiplexing and NonMultiplexing, Write and Read. They were not caused by the driver changes in this span; A mode's jsonpath parser rejects that PostgreSQL syntax. `JsonPathTests` now skips only the quoted-member cases in A mode (D33); targeted PG JsonPath remains 8/8 passing, targeted A JsonPath is 4 passed / 4 skipped, and A-mode full net10 rerun is 3006 passed / 330 skipped / 0 failed. A-mode net8/net9 were not rerun after the skip. B-mode `refcursor` explicit test remains skipped per server limitation. Total per-run counts include the new env-gated E11 smoke test as skipped unless `OPENGAUSS_TEST_REPLICATION=1` and temporary replication settings are enabled.
 
 | Item | Evidence | Decision |
 | --- | --- | --- |

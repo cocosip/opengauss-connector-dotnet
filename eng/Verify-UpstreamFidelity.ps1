@@ -168,6 +168,8 @@ $expected = @(
     'tests/OpenGaussConnector.Tests/Types/ArrayTests.cs'
     # T04: enable the Range TypeConverter tests that were unconditionally ignored upstream.
     'tests/OpenGaussConnector.Tests/Types/RangeTests.cs'
+    # A-mode dialect: skip PostgreSQL quoted-member jsonpath syntax rejected by openGauss A mode.
+    'tests/OpenGaussConnector.Tests/Types/JsonPathTests.cs'
     # D23: configurable CompatibilityMode and B-mode '?' placeholder routing.
     'src/OpenGaussConnector/MultiplexingConnectorPool.cs'
     'src/OpenGaussConnector/OpenGaussParameter.cs'

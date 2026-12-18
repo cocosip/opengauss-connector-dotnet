@@ -24,6 +24,8 @@ namespace OpenGaussConnector.Tests.Types
             using var conn = await OpenConnectionAsync();
             if (conn.OpenGaussVersion is null)
                 MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
+            if (conn.CompatibilityMode == OpenGaussCompatibilityMode.A && query.Contains("\""))
+                Assert.Ignore("openGauss A mode rejects PostgreSQL quoted-member jsonpath syntax (22P02).");
 
             using var cmd = new OpenGaussCommand($"SELECT {query}::jsonpath", conn);
             using var rdr = await cmd.ExecuteReaderAsync();
@@ -40,6 +42,8 @@ namespace OpenGaussConnector.Tests.Types
             using var conn = await OpenConnectionAsync();
             if (conn.OpenGaussVersion is null)
                 MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
+            if (conn.CompatibilityMode == OpenGaussCompatibilityMode.A && query.Contains("\""))
+                Assert.Ignore("openGauss A mode rejects PostgreSQL quoted-member jsonpath syntax (22P02).");
 
             using var cmd = new OpenGaussCommand($"SELECT 'Passed' WHERE @p::text = {query}::text", conn) { Parameters = { new OpenGaussParameter("p", OpenGaussDbType.JsonPath) { Value = expected } } };
             using var rdr = await cmd.ExecuteReaderAsync();

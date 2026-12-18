@@ -69,6 +69,13 @@
 4. `./eng/Test-Offline.ps1 -Configuration Release`、`./eng/Verify-Packages.ps1 -Configuration Release`、`./eng/Verify-UpstreamFidelity.ps1`；
 5. 对间歇性 `PoolTests.ConnectionLifetime` 增加重跑记录或修成稳定测试，避免发布记录里出现未知失败。
 
+**状态（2026-12-18）**：
+
+- `appdb` net8/net9/net10 已跑完：net8/net10 全绿（3010 passed / 326 skipped）；net9 有 1 个 `CommandTests.Cancel_async_soft` 时序 flake，单独重跑通过（报告为 3009 passed / 326 skipped / 1 flake）。
+- `appdb_a` 初跑三个 TFM 均为 3006 passed / 326 skipped / 4 failed，全部是 `JsonPathTests` 的 A 方言 quoted-member `'$."varname"'` 被服务端以 22P02 拒绝。已改为仅 A 模式跳过该带引号成员用例，保留 `'$'` 用例并在 PG 模式继续执行全部 8 条；net10 A 全量复跑通过（3006 passed / 330 skipped / 0 failed），PG JsonPath 8/8 通过；net8/net9 A 尚未在修正后重跑（之前失败项与 net10 相同）。偏差记录 D33。
+- B 专项 net10 通过 12 passed / 3 skipped。
+- 当前仍待完成：E11 流式复制协议兼容性（槽创建已通过）、GitHub runner/secrets 实际触发 workflow、C04 cleartext 只能标为 openGauss HBA 不支持而非通过。
+
 ## 2. 需要新增/重做部署的环境
 
 ### B1. openGauss 6.0.6 LTS 版本矩阵
