@@ -32,8 +32,8 @@ Completed in this round: T05, B07 Native AOT probe, E12, E04; E06 is closed from
 
 | # | Feature | What remains | Environment |
 | --- | --- | --- | --- |
-| 1 | E07 (P1) Sequential reading, cursor batching, streaming parameters | New `ReaderLargePayloadTests` cover a 200,000-character text value, a 1,000,000-byte binary value and 5,000 rows; pass 2/2 on PG `appdb` and A `appdb_a`. Still missing: `FetchSize`/server-side cursor batching is not implemented anywhere in the driver. | Can start now |
-| 2 | E08 (P1) Functions, procedures, OUT/INOUT, refcursor | New `ProcedureTests` pass 3/3 on PG `appdb` and A `appdb_a`: explicit `CALL` with OUT, INOUT, and a returned refcursor fetched with `FETCH ALL`. B-mode procedure syntax is different and the tests ignore B; B coverage is still open. | Can start now (B only) |
+| 1 | E07 (P1) Sequential reading, cursor batching, streaming parameters | New `ReaderLargePayloadTests` cover a 200,000-character text value, a 1,000,000-byte binary value and 5,000 rows; pass 2/2 on PG `appdb` and A `appdb_a` for all three TFMs. Still missing: `FetchSize`/server-side cursor batching is not implemented anywhere in the driver. | Can start now |
+| 2 | E08 (P1) Functions, procedures, OUT/INOUT, refcursor | New `ProcedureTests` pass 3/3 on PG `appdb` and A `appdb_a` for all three TFMs: explicit `CALL` with OUT, INOUT, and a returned refcursor fetched with `FETCH ALL`. B-mode procedure syntax is different and the tests ignore B. Probes of dollar-quoted PL/pgSQL and MySQL-style bodies in `appdb_b` both returned 42601 "subprogram body is not ended correctly at end of input"; B coverage is still open. | Can start now (B only) |
 | 3 | T04 (P1/P2) Complex types | P1 common types pass: arrays 59, enums 17, composites 56, ranges 120. Remaining: 5 array skips, 2 domain skips, 4 range skips; multirange is entirely skipped (server has no multirange type, 6 skips). | Partially environment-limited |
 | 4 | C03 (P1) MD5, mixed authentication, SM3 | Only MD5 and SHA256 paths exist; auth request codes 11 (MD5_SHA256) and 13 (SM3) are not handled. `password_encryption_type` is initial-user-only (42501 as ogadmin) and `omm` is local-socket only. | Environment-blocked |
 | 5 | C06, C09 (P1) Unix domain socket; primary/standby selection and failover | Needs a Linux client host; needs a standby instance (only one instance is supplied). | Environment-blocked |
@@ -59,8 +59,8 @@ Core `net10.0` run on `appdb` as `ogadmin`: 2996 passed, 324 skipped, 0 failed (
 | --- | --- | --- |
 | E04 Batch/generated keys | `BatchTests` 68 pass/0 skip/0 fail; new `Returning_generated_keys_are_exposed_per_command` passes in all 4 multiplexing/sequential fixtures. | Closed |
 | E06 COPY | `CopyTests` 81 pass/11 skip/0 fail; names cover text, binary and raw-binary import/export, cancellation, termination, commit/rollback and errors. Skips: 7 upstream multiplexing failures, 2 unreliable, 2 no message. | Closed |
-| E07 Sequential/cursor | `ReaderTests` 468 pass/8 skip/0 fail (cancellation and sequential access); `ReaderLargePayloadTests` 2 pass/0 skip on PG and A (large text/binary and 5,000 rows). No `FetchSize`/cursor batching implementation exists. | Partially closed; cursor batching remains |
-| E08 Functions/procedures | `FunctionTests` 6 pass/1 skip/0 fail (OUT, INOUT, result set, void). New `ProcedureTests` 3 pass/0 skip on PG `appdb` and A `appdb_a`: explicit CALL with OUT, INOUT and refcursor; skipped on B. | Partially closed; B mode remains |
+| E07 Sequential/cursor | `ReaderTests` 468 pass/8 skip/0 fail (cancellation and sequential access); `ReaderLargePayloadTests` 2 pass/0 skip on PG and A all three TFMs (large text/binary and 5,000 rows). No `FetchSize`/cursor batching implementation exists. | Partially closed; cursor batching remains |
+| E08 Functions/procedures | `FunctionTests` 6 pass/1 skip/0 fail (OUT, INOUT, result set, void). New `ProcedureTests` 3 pass/0 skip on PG `appdb` and A `appdb_a` all three TFMs: explicit CALL with OUT, INOUT and refcursor; skipped on B. | Partially closed; B mode remains |
 | T04 Complex types | Arrays 59, enums 17, composites 56, ranges 120 pass; domain 4 pass/2 skip; arrays 5 skip; ranges 4 skip; multirange 0 pass/6 skip. | Open; see queue #3 |
 
 ## Milestones
