@@ -6,14 +6,14 @@ in the documents below.
 
 ## Current status at a glance
 
-- **Version `0.1.0` preview** — seven packages: core, DependencyInjection, GeoJSON, Json.NET,
-  NetTopologySuite, NodaTime and OpenTelemetry; five assets each (`netstandard2.0`, `netstandard2.1`,
-  `net8.0`, `net9.0`, `net10.0`). Not yet published to NuGet.
+- **Preview release** (version from `Directory.Build.props`) — seven packages: core, DependencyInjection,
+  GeoJSON, Json.NET, NetTopologySuite, NodaTime and OpenTelemetry; five assets each (`netstandard2.0`,
+  `netstandard2.1`, `net8.0`, `net9.0`, `net10.0`). Not yet published to NuGet.
 - **Build and offline gates pass (2026-12-21)** — Release build 0 warnings/0 errors; `Test-Offline.ps1`
   864 passed; `Verify-Packages.ps1` 7 packages × 5 assets passed; `Verify-UpstreamFidelity.ps1` no
   unexpected differences.
-- **Live evidence is openGauss 7.0.0 LTS build `2397a86f`, single node** — PG core 3026 passed / 325 skipped
-  / 0 failed on net8.0, net9.0 and net10.0; A core net10.0 3022 / 329 / 0; B focused net10.0 12 / 3 / 0;
+- **Live evidence is openGauss 7.0.0 LTS, single node** — PG core 3026 passed / 325 skipped / 0 failed on
+  net8.0, net9.0 and net10.0; A core net10.0 3022 / 329 / 0; B focused net10.0 12 / 3 / 0;
   Json.NET 22 passed / 2 skipped, NodaTime 60 / 40, ADO.NET specification 200 / 0 per runtime. Focused
   runs also pass for TLS trusted-root verification, CSV COPY, notifications/Wait and pgoutput
   insert/update/delete (the last two require `enable_thread_pool=off` on port 5432).
@@ -35,7 +35,7 @@ in the documents below.
 | [Feature matrix](opengauss-connector-feature-matrix.md) | Item-by-item comparison of the old ADO.NET driver, JDBC and server evidence, with priority and verification conditions |
 | [Driver design](opengauss-connector-design.md) | Porting strategy, packages and frameworks, protocol, data types, acceptance and release |
 | [M1 starter checklist](opengauss-connector-m1.md) | Upstream import order, build entry points, test environment and acceptance of the seven packages |
-| [Import record](opengauss-connector-import.md) | Pinned upstream commit, path mapping, mechanical renames and recorded deviations from upstream |
+| [Import record](opengauss-connector-import.md) | Pinned upstream snapshot, path mapping, mechanical renames and recorded deviations from upstream |
 | [References](references.md) | Source snapshots, relative paths and versioned official material |
 
 ## Package guides

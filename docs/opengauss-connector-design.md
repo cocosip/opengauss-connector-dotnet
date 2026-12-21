@@ -16,7 +16,7 @@ The initial delivery scope covers the core driver, the dependency injection pack
 | Fork again from modern Npgsql | Modern APIs can be reused, but openGauss startup, authentication and system catalog differences must be reintroduced, and coverage of the five TFMs handled. |
 | Rewrite primarily from JDBC | The Java-side behavior model can be followed, but ADO.NET objects, asynchronous cancellation, pooling, resource lifetimes and type mapping must be reimplemented. |
 
-The first import round keeps the upstream directory and file provenance records; mechanical renames, build adaptations and protocol behavior changes are committed separately. The generator's templates, test fixtures and licenses move with the corresponding implementation. Code or tests introduced later record the source repository, commit and file path. For the same feature, first establish behavior tests against the JDBC and server implementations, then adjust the existing .NET code. When large-scale upstream evolution occurs, evaluate porting cost per subsystem. [M1 kickoff checklist](opengauss-connector-m1.md)
+The first import round keeps the upstream directory and file provenance records; mechanical renames, build adaptations and protocol behavior changes are kept separate. The generator's templates, test fixtures and licenses move with the corresponding implementation. Code or tests introduced later record the source repository, snapshot and file path. For the same feature, first establish behavior tests against the JDBC and server implementations, then adjust the existing .NET code. When large-scale upstream evolution occurs, evaluate porting cost per subsystem. [M1 kickoff checklist](opengauss-connector-m1.md)
 
 ## Solution and packages
 
@@ -136,7 +136,7 @@ Compatibility-mode scope: the driver speaks the PG wire protocol and sends PG st
 | COPY or streaming parameters need buffer limits | All versions share client-side resource limits and explicit error semantics. COPY formats available on the server are still verified separately per target combination. |
 | oGRAC, ATF, multi-vector concurrent queries | Check the product protocol, server components and extensions separately; the base driver maintains the verified ordinary openGauss connection path through the same package. |
 
-Public release versions and JDBC tags are in [References](references.md). The provided 7.0.0 LTS instance (build `2397a86f`) has been verified in PG mode; a 6.0.6 LTS instance and PostGIS are currently unavailable, and actual user upgrade history remains to be collected when available. [Version difference matrix](opengauss-connector-feature-matrix.md#jdbc-release-version-differences)
+Public release versions and JDBC tags are in [References](references.md). The provided 7.0.0 LTS instance has been verified in PG mode; a 6.0.6 LTS instance and PostGIS are currently unavailable, and actual user upgrade history remains to be collected when available. [Version difference matrix](opengauss-connector-feature-matrix.md#jdbc-release-version-differences)
 
 ### Execution, types and metadata
 
@@ -151,7 +151,7 @@ Public release versions and JDBC tags are in [References](references.md). The pr
 | Environment | Verification scope |
 | --- | --- |
 | openGauss 6.0.6 LTS | First planned feature baseline; no 6.0.6 instance is currently available. PG mode is the full baseline; primary/standby, PostGIS and extension cases require their own environments. |
-| openGauss 7.0.0 LTS | Verified on build `2397a86f` in PG mode for core/Json.NET/NodaTime/ADO specification suites across `net8.0`/`net9.0`/`net10.0`; A-mode core passed on `net10.0`; B-mode focused types/procedures/FetchSize passed on `net10.0`. GeoJSON/NetTopologySuite live cases remain skipped because PostGIS is unavailable; primary/standby, 6.0.6 and the temporary server/config limits are in the expansion plan. |
+| openGauss 7.0.0 LTS | Verified in PG mode for core/Json.NET/NodaTime/ADO specification suites across `net8.0`/`net9.0`/`net10.0`; A-mode core passed on `net10.0`; B-mode focused types/procedures/FetchSize passed on `net10.0`. GeoJSON/NetTopologySuite live cases remain skipped because PostGIS is unavailable; primary/standby, 6.0.6 and the temporary server/config limits are in the expansion plan. |
 | Legacy versions and other compatibility modes | Candidate coverage is determined by real deployment needs and available environments; record 5.x, other compatibility modes, extensions and product release forms separately. |
 | oGRAC 7.0.0 LTS | A separate environment and case group; check multiple instances, connection roles, session state and failure behavior. |
 

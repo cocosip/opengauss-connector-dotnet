@@ -4,7 +4,7 @@ name: CI/CD Pipeline
 #   push master / pull request -> master : restore, build, offline tests
 #   pull request -> master               : the above plus pack, inspect and consume the seven packages
 #   push master                          : the above plus pack, inspect and consume the seven packages
-#   push a version tag (v0.1.0 or 0.1.0) : the above plus publish to NuGet and create the release
+#   push a version tag (v*.*.* or *.*.*) : the above plus publish to NuGet and create the release
 # Other branches do not trigger anything.
 #
 # The version has a single source, <Version> in Directory.Build.props, and a tag is rejected

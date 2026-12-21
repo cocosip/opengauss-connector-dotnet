@@ -6,9 +6,9 @@ The source verification date is 2026-11-24. The checkout paths below are based o
 
 | ID | Repository and relative path | Verification baseline | Main entry points |
 | --- | --- | --- | --- |
-| ADO | `../../dotnet-source/openGauss-connector-adonet` | `ba5e8ba629b0d660d095da6d8af94f487a00730c`, 2023-11-07 | `README.md`, `LICENSE`, `Directory.Build.props`, `src/OpenGauss.NET/`, `src/OpenGauss.SourceGenerators/`, `test/OpenGauss.Tests/` |
-| JDBC | `../../java-source/openGauss-connector-jdbc` | local `master` is `f2b803a661d4e5e42464ca57377e10c790922c78`, 2026-11-09. The release tags correspond to commits `v5.0.3` (`9283fdf`), `v6.0.0` (`9deecee`), `v6.0.6` (`f7ee5a4`), `v7.0.0` (`6e51e28`) | `pgjdbc/src/main/java/org/postgresql/`, `pgjdbc/src/test/java/org/postgresql/`, `pgjdbc/src/test/java/org/ograc/`, `README_cn.md`, `LICENSE`, `Third_Party_Open_Source_Software_Notice` |
-| OB | `../obconnector-dotnet` | `903e103298ee59ef0ee9c3b08a3337952d5e2c60`, 2026-11-23 | `OceanBaseConnector.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `src/OceanBaseConnector/`, `src/OceanBaseConnector.DependencyInjection/`, `tests/OceanBaseConnector.ConsumerTests.NetStandard/`, `eng/Verify-Packages.ps1` |
+| ADO | `../../dotnet-source/openGauss-connector-adonet` | pinned snapshot dated 2023-11-07 | `README.md`, `LICENSE`, `Directory.Build.props`, `src/OpenGauss.NET/`, `src/OpenGauss.SourceGenerators/`, `test/OpenGauss.Tests/` |
+| JDBC | `../../java-source/openGauss-connector-jdbc` | local `master` snapshot dated 2026-11-09; release tags `v5.0.3`, `v6.0.0`, `v6.0.6`, `v7.0.0` | `pgjdbc/src/main/java/org/postgresql/`, `pgjdbc/src/test/java/org/postgresql/`, `pgjdbc/src/test/java/org/ograc/`, `README_cn.md`, `LICENSE`, `Third_Party_Open_Source_Software_Notice` |
+| OB | `../obconnector-dotnet` | snapshot dated 2026-11-23 | `OceanBaseConnector.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `src/OceanBaseConnector/`, `src/OceanBaseConnector.DependencyInjection/`, `tests/OceanBaseConnector.ConsumerTests.NetStandard/`, `eng/Verify-Packages.ps1` |
 
 ### Official ADO.NET project inventory
 
@@ -23,24 +23,24 @@ The source verification date is 2026-11-24. The checkout paths below are based o
 | `src/OpenGauss.SourceGenerators/` | Internal generator; the project file declares `IsPackable=false` |
 | `test/` | Five test projects — core, plugins, NodaTime, ADO.NET specification, and trimming — plus the benchmark project. The old `OpenGauss.sln` loads only the core tests. The plugin, NodaTime, specification, trimming, and benchmark projects contain old project references. GIS test cases are controlled by conditional compilation of `TestGeoJSONTests` and `NetTopologySuiteTest`. |
 
-In ADO.NET's `Directory.Build.props`, `VersionPrefix` is `6.0.3`, which indicates the upstream build version. `pgjdbc/pom.xml` on JDBC's local `master` is marked 8.0.0-RC1 and is used as a development-line clue. Release content is evidenced by the corresponding tags. The branch histories of 6.0.6 and 7.0.0 have their own commits; diffs between tag trees are used to verify how much code was retained.
+In ADO.NET's `Directory.Build.props`, `VersionPrefix` is `6.0.3`, which indicates the upstream build version. `pgjdbc/pom.xml` on JDBC's local `master` is marked 8.0.0-RC1 and is used as a development-line clue. Release content is evidenced by the corresponding tags. The branch histories of 6.0.6 and 7.0.0 are separate; diffs between tag trees are used to verify how much code was retained.
 
 ```powershell
-git -C ../../dotnet-source/openGauss-connector-adonet show ba5e8ba:src/OpenGauss.NET/Internal/ProtocolVersion.cs
-git -C ../../dotnet-source/openGauss-connector-adonet ls-tree -r --name-only ba5e8ba -- src test
+git -C ../../dotnet-source/openGauss-connector-adonet show HEAD:src/OpenGauss.NET/Internal/ProtocolVersion.cs
+git -C ../../dotnet-source/openGauss-connector-adonet ls-tree -r --name-only HEAD -- src test
 git -C ../../java-source/openGauss-connector-jdbc show v5.0.3:pgjdbc/src/main/java/org/postgresql/PGProperty.java
 git -C ../../java-source/openGauss-connector-jdbc diff v6.0.0 v6.0.6 -- pgjdbc/src/main/java/org/postgresql/PGProperty.java pgjdbc/src/main/java/org/postgresql/jdbc/PgDatabaseMetaData.java
 git -C ../../java-source/openGauss-connector-jdbc show v6.0.6:pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java
 git -C ../../java-source/openGauss-connector-jdbc diff v6.0.6 v7.0.0 -- pgjdbc/src/main/java/org/postgresql/PGProperty.java pgjdbc/src/main/java/org/postgresql/core/v3/ConnectionFactoryImpl.java
-git -C ../../java-source/openGauss-connector-jdbc diff --name-status v7.0.0 f2b803a -- pgjdbc/src/main/java pgjdbc/src/test/java/org/ograc
-git -C ../obconnector-dotnet show 903e103:Directory.Packages.props
-git -C ../obconnector-dotnet show 903e103:src/OceanBaseConnector.DependencyInjection/OceanBaseServiceCollectionExtensions.cs
+git -C ../../java-source/openGauss-connector-jdbc diff --name-status v7.0.0 HEAD -- pgjdbc/src/main/java pgjdbc/src/test/java/org/ograc
+git -C ../obconnector-dotnet show HEAD:Directory.Packages.props
+git -C ../obconnector-dotnet show HEAD:src/OceanBaseConnector.DependencyInjection/OceanBaseServiceCollectionExtensions.cs
 ```
 
-| JDBC comparison | Representative commits and files |
+| JDBC comparison | Representative changes and files |
 | --- | --- |
-| `v6.0.0` to `v6.0.6` | `77acc2b` reconnection configuration, `dfd3ca7` prepared state after reconnection, `22a6b2e` generated columns, `e75486e` old-server `bit_output` compatibility |
-| Release differences between `v6.0.6` and `v7.0.0` | `e4ef598` oGRAC, `8c8ea6b` ATF recovery flow, `d2950de` multi-vector query, `08a89fc` streaming buffer limits, `5caf8f5` COPY receive limits |
+| `v6.0.0` to `v6.0.6` | reconnection configuration, prepared state after reconnection, generated columns, old-server `bit_output` compatibility |
+| Release differences between `v6.0.6` and `v7.0.0` | oGRAC, ATF recovery flow, multi-vector query, streaming buffer limits, COPY receive limits |
 | `v7.0.0` to the local development line | new test cases in `pgjdbc/src/test/java/org/ograc/`, changes to `jdbc/ORResultSet.java` |
 
 ## openGauss official material

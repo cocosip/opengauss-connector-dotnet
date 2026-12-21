@@ -9,8 +9,8 @@ open-source relational database. It implements the ADO.NET provider model — co
 readers, transactions, batches, data sources and a connection string builder — and ships the plugin
 packages the upstream driver is known for.
 
-The provider is a port of the openGauss ADO.NET driver (snapshot `ba5e8ba`, 2023-11-07) onto a new package
-identity and the modern .NET target set. All public ADO.NET type names are preserved
+The provider is a port of the openGauss ADO.NET driver onto a new package identity and the modern .NET
+target set. All public ADO.NET type names are preserved
 (`OpenGaussConnection`, `OpenGaussCommand`, `OpenGaussDataReader`, `OpenGaussParameter`,
 `OpenGaussConnectionStringBuilder`, `OpenGaussFactory`, `PostgresException`, …) and live in the
 `OpenGaussConnector` namespace.
@@ -24,9 +24,9 @@ Start with the [documentation index](docs/README.md):
 
 ## Status
 
-Version `0.1.0` is a preview release for the capabilities verified on the supplied openGauss 7.0.0 LTS
-instance (build `2397a86f`, single node). The core provider, data source and dependency injection
-integration, the five extension packages and the migrated test suites build and pass the offline tests.
+The current preview release covers the capabilities verified on the supplied openGauss 7.0.0 LTS
+single-node instance. The core provider, data source and dependency injection integration, the five
+extension packages and the migrated test suites build and pass the offline tests.
 Live verification covers PG mode on `net8.0`, `net9.0` and `net10.0`, focused A/B checks, CSV COPY,
 notifications/Wait, TLS trusted-root verification and logical replication insert/update/delete. The
 notification receive tests and logical replication smoke tests require `enable_thread_pool=off` on port
@@ -51,7 +51,7 @@ what has and has not been verified.
 | `OpenGaussConnector.NodaTime` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.NodaTime.svg)](https://www.nuget.org/packages/OpenGaussConnector.NodaTime/) | Date and time types mapped to NodaTime types. |
 | `OpenGaussConnector.OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.OpenTelemetry.svg)](https://www.nuget.org/packages/OpenGaussConnector.OpenTelemetry/) | Command tracing through the provider's `OpenGauss` `ActivitySource`. |
 
-All seven packages share version `0.1.0` from `Directory.Build.props` and target `netstandard2.0`,
+All seven packages share the version defined in `Directory.Build.props` and target `netstandard2.0`,
 `netstandard2.1`, `net8.0`, `net9.0` and `net10.0`. Data sources and batches are available on the
 .NET 8/9/10 assets. The packages have not yet been published to NuGet; the badges resolve after the first
 release is published. Each package also has its own usage notes under [src](src/).
@@ -235,7 +235,7 @@ the default thread-pool mode skips the two notification receive cases and the re
 | --- | --- |
 | Pull request to `master` | Restore, build, and the offline tests on both operating systems; on Windows also pack, inspect and consume the seven packages from `eng/Verify-Packages.ps1` |
 | Push to `master` | The same, plus pack, inspect and consume the seven packages from `eng/Verify-Packages.ps1` |
-| Push a tag `v0.1.0` or `0.1.0` | The same, plus publish the packages to NuGet and create the GitHub release |
+| Push a version tag matching `<Version>` (`v*.*.*` or `*.*.*`) | The same, plus publish the packages to NuGet and create the GitHub release |
 
 `<Version>` in `Directory.Build.props` is the only version source, and a tag that disagrees with it fails the
 run before anything is packed. Publishing uses NuGet trusted publishing: the workflow exchanges a GitHub OIDC

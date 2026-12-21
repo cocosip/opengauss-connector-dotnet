@@ -1,12 +1,12 @@
 # openGauss ADO.NET Driver Development Progress
 
-Updated 2026-12-21 · package version `0.1.0` (preview scope)
+Updated 2026-12-21 · preview scope (package version defined in `Directory.Build.props`)
 
 This is the current implementation and verification status. The historical feature matrix is in [opengauss-connector-feature-matrix.md](opengauss-connector-feature-matrix.md), upstream deviations in [opengauss-connector-import.md](opengauss-connector-import.md), and remaining actions/limits in [openGauss-expansion-plan.md](openGauss-expansion-plan.md).
 
 ## Release readiness
 
-The `0.1.0` preview scope is technically ready for the capabilities listed under “Supported and verified” below. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan.
+The current preview scope is technically ready for the capabilities listed under “Supported and verified” below. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan.
 
 Latest checks (2026-12-21):
 
@@ -53,7 +53,7 @@ This HA-port failure is reproducible with the official Java driver, so it is not
 
 ## Live verification matrix
 
-Environment: one openGauss 7.0.0 LTS build `2397a86f` instance at `172.16.2.101:5432`, `ssl=on`; databases `appdb` (PG), `appdb_a` (A), `appdb_b` (B); `appuser` owns all three, `ogadmin` is SYSADMIN; schema `gaussdb` with `search_path=gaussdb, public`; Windows client with .NET SDK 10.0.403.
+Environment: one openGauss 7.0.0 LTS instance at `172.16.2.101:5432`, `ssl=on`; databases `appdb` (PG), `appdb_a` (A), `appdb_b` (B); `appuser` owns all three, `ogadmin` is SYSADMIN; schema `gaussdb` with `search_path=gaussdb, public`; Windows client with .NET SDK 10.0.403.
 
 | Target (core suite, ogadmin unless noted) | net8.0 | net9.0 | net10.0 |
 | --- | --- | --- | --- |
