@@ -339,7 +339,7 @@ namespace OpenGaussConnector.Types
 
         /// <inheritdoc/>
         public override int GetHashCode() =>
-            throw new NotImplementedException();
+            StringComparer.Ordinal.GetHashCode(ToString());
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) =>

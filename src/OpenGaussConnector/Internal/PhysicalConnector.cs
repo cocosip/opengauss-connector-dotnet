@@ -2475,11 +2475,17 @@ namespace OpenGaussConnector.Internal
             await Flush(async, cancellationToken);
 
             var keepaliveMs = Settings.KeepAlive * 1000;
+            // ponytail: openGauss only flushes pending LISTEN/NOTIFY frames after it receives a frontend
+            // message, so Wait probes like keepalive with a 1s fallback even when KeepAlive is not set.
+            // Revisit when the server pushes notifications to an idle connection.
+            var probeOpenGauss = DatabaseInfo.ProductVersion is not null;
+            if (probeOpenGauss && keepaliveMs <= 0)
+                keepaliveMs = 1000;
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var timeoutForKeepalive = _isKeepAliveEnabled && (timeout <= 0 || keepaliveMs < timeout);
+                var timeoutForKeepalive = (_isKeepAliveEnabled || probeOpenGauss) && (timeout <= 0 || keepaliveMs < timeout);
                 UserTimeout = timeoutForKeepalive ? keepaliveMs : timeout;
                 try
                 {

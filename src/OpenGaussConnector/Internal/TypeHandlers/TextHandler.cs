@@ -131,8 +131,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers
             return _singleCharArray[0];
         }
 
-        ValueTask<ArraySegment<char>> IOpenGaussTypeHandler<ArraySegment<char>>.Read(OpenGaussReadBuffer buf, int len, bool async, FieldDescription? fieldDescription)
-            => throw new NotSupportedException("Only writing ArraySegment<char> to PostgreSQL text is supported, no reading.");
+        async ValueTask<ArraySegment<char>> IOpenGaussTypeHandler<ArraySegment<char>>.Read(OpenGaussReadBuffer buf, int len, bool async, FieldDescription? fieldDescription)
+            => new(await ((IOpenGaussTypeHandler<char[]>)this).Read(buf, len, async, fieldDescription));
 
         ValueTask<byte[]> IOpenGaussTypeHandler<byte[]>.Read(OpenGaussReadBuffer buf, int byteLen, bool async, FieldDescription? fieldDescription)
         {

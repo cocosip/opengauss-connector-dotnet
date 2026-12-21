@@ -1,200 +1,108 @@
 using System;
-using System.Data;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 
 namespace OpenGaussConnector.Tests
 {
-    //public class NotificationTests : TestBase
-    //{
-    //    [Test, Description("Simple LISTEN/NOTIFY scenario")]
-    //    public void Notification()
-    //    {
-    //        using var conn = OpenConnection();
-    //        var receivedNotification = false;
-    //        conn.ExecuteNonQuery("LISTEN notifytest");
-    //        conn.Notification += (o, e) => receivedNotification = true;
-    //        conn.ExecuteNonQuery("NOTIFY notifytest");
-    //        Assert.IsTrue(receivedNotification);
-    //    }
+    [NonParallelizable]
+    public class NotificationTests : TestBase
+    {
+        static string NewChannel() => "notify_" + Guid.NewGuid().ToString("N");
 
-    //    //[Test, Description("Generates a notification that arrives after reader data that is already being read")]
-    //    [IssueLink("https://github.com/opengauss/opengauss/issues/252")]
-    //    public void Notification_after_data()
-    //    {
-    //        var receivedNotification = false;
-    //        using var conn = OpenConnection();
-    //        using var cmd = conn.CreateCommand();
-    //        cmd.CommandText = "LISTEN notifytest1";
-    //        cmd.ExecuteNonQuery();
-    //        conn.Notification += (o, e) => receivedNotification = true;
+        static async Task RequireListenSupportAsync(OpenGaussConnection conn)
+        {
+            var threadPool = await conn.ExecuteScalarAsync("SHOW enable_thread_pool");
+            if (string.Equals(threadPool?.ToString(), "on", StringComparison.OrdinalIgnoreCase))
+                Assert.Ignore("LISTEN/NOTIFY is not supported in thread pool mode on openGauss; run with enable_thread_pool=off.");
+        }
 
-    //        cmd.CommandText = "SELECT generate_series(1,10000)";
-    //        using (var reader = cmd.ExecuteReader())
-    //        {
-    //            //After "notify notifytest1", a notification message will be sent to client,
-    //            //And so the notification message will stick with the last response message of "select generate_series(1,10000)" in OpenGauss's tcp receiving buffer.
-    //            using (var conn2 = new OpenGaussConnection(ConnectionString))
-    //            {
-    //                conn2.Open();
-    //                using (var command = conn2.CreateCommand())
-    //                {
-    //                    command.CommandText = "NOTIFY notifytest1";
-    //                    command.ExecuteNonQuery();
-    //                }
-    //            }
+        [Test]
+        public async Task Wait_receives_listen_notify()
+        {
+            var channel = NewChannel();
+            await using var conn = await OpenConnectionAsync();
+            await RequireListenSupportAsync(conn);
+            await using var notifier = await OpenConnectionAsync();
 
-    //            // Allow some time for the notification to get delivered
-    //            Thread.Sleep(2000);
+            OpenGaussNotificationEventArgs? received = null;
+            conn.Notification += (_, e) => received = e;
 
-    //            Assert.IsTrue(reader.Read());
-    //            Assert.AreEqual(1, reader.GetValue(0));
-    //        }
+            await conn.ExecuteNonQueryAsync($"LISTEN {channel}");
+            await notifier.ExecuteNonQueryAsync($"NOTIFY {channel}, 'payload-1'");
 
-    //        Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //        Assert.IsTrue(receivedNotification);
-    //    }
+            Assert.That(conn.Wait(5000), Is.True);
+            Assert.That(received, Is.Not.Null);
+            Assert.That(received!.Channel, Is.EqualTo(channel));
+            Assert.That(received.Payload, Is.EqualTo("payload-1"));
+            Assert.That(received.PID, Is.Not.Zero);
+            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+        }
 
-    //    [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1024")]
-    //    [Timeout(10000)]
-    //    public void Wait()
-    //    {
-    //        using var conn = OpenConnection();
-    //        using var notifyingConn = OpenConnection();
-    //        var receivedNotification = false;
-    //        conn.ExecuteNonQuery("LISTEN notifytest");
-    //        notifyingConn.ExecuteNonQuery("NOTIFY notifytest");
-    //        conn.Notification += (o, e) => receivedNotification = true;
-    //        Assert.That(conn.Wait(0), Is.EqualTo(true));
-    //        Assert.IsTrue(receivedNotification);
-    //        Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //    }
+        [Test]
+        public async Task Wait_with_timeout_returns_false_and_keeps_connection_usable()
+        {
+            await using var conn = await OpenConnectionAsync();
 
-    //    [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1024")]
-    //    //[Timeout(10000)]
-    //    public void Wait_with_timeout()
-    //    {
-    //        using var conn = OpenConnection();
-    //        Assert.That(conn.Wait(100), Is.EqualTo(false));
-    //        Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //    }
+            Assert.That(conn.Wait(100), Is.False);
+            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+        }
 
-    //    [Test]
-    //    public void Wait_with_prepended_message()
-    //    {
-    //        using (OpenConnection()) {}  // A DISCARD ALL is now prepended in the connection's write buffer
-    //        using (var conn = OpenConnection())
-    //            Assert.That(conn.Wait(100), Is.EqualTo(false));
-    //    }
+        [Test]
+        public async Task WaitAsync_receives_listen_notify()
+        {
+            var channel = NewChannel();
+            await using var conn = await OpenConnectionAsync();
+            await RequireListenSupportAsync(conn);
+            await using var notifier = await OpenConnectionAsync();
 
-    //    [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1024")]
-    //    [Timeout(10000)]
-    //    public async Task WaitAsync()
-    //    {
-    //        using var conn = OpenConnection();
-    //        using var notifyingConn = OpenConnection();
-    //        var receivedNotification = false;
-    //        conn.ExecuteNonQuery("LISTEN notifytest");
-    //        notifyingConn.ExecuteNonQuery("NOTIFY notifytest");
-    //        conn.Notification += (o, e) => receivedNotification = true;
-    //        await conn.WaitAsync(0);
-    //        Assert.IsTrue(receivedNotification);
-    //        Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //    }
+            OpenGaussNotificationEventArgs? received = null;
+            conn.Notification += (_, e) => received = e;
 
-    //    [Test]
-    //    public void WaitAsync_with_timeout()
-    //    {
-    //        using var conn = OpenConnection();
-    //        Assert.That(async () => await conn.WaitAsync(100), Is.EqualTo(false));
-    //        Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //    }
+            await conn.ExecuteNonQueryAsync($"LISTEN {channel}");
+            await notifier.ExecuteNonQueryAsync($"NOTIFY {channel}, 'payload-async'");
 
-    //    [Test]
-    //    public async Task Wait_with_keepalive()
-    //    {
-    //        var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
-    //        {
-    //            KeepAlive = 1,
-    //            Pooling = false
-    //        };
-    //        using var conn = OpenConnection(csb);
-    //        using var notifyingConn = OpenConnection();
-    //        conn.ExecuteNonQuery("LISTEN notifytest");
-    //        var notificationTask = Task.Delay(2000).ContinueWith(t => notifyingConn.ExecuteNonQuery("NOTIFY notifytest"));
-    //        conn.Wait();
-    //        Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //        // A safeguard against closing an active connection
-    //        await notificationTask;
-    //        //Assert.That(TestLoggerSink.Records, Has.Some.With.Property("EventId").EqualTo(new EventId(OpenGaussEventId.Keepalive)));
-    //    }
+            var receivedMessage = await conn.WaitAsync(5000);
+            Assert.That(receivedMessage, Is.True);
+            Assert.That(received, Is.Not.Null);
+            Assert.That(received!.Channel, Is.EqualTo(channel));
+            Assert.That(received.Payload, Is.EqualTo("payload-async"));
+            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+        }
 
-    //    [Test]
-    //    public async Task WaitAsync_with_keepalive()
-    //    {
-    //        var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
-    //        {
-    //            KeepAlive = 1,
-    //            Pooling = false
-    //        };
-    //        using var conn = OpenConnection(csb);
-    //        using var notifyingConn = OpenConnection();
-    //        conn.ExecuteNonQuery("LISTEN notifytest");
-    //        var notificationTask = Task.Delay(2000).ContinueWith(t => notifyingConn.ExecuteNonQuery("NOTIFY notifytest"));
-    //        await conn.WaitAsync();
-    //        //Assert.That(TestLoggerSink.Records, Has.Some.With.Property("EventId").EqualTo(new EventId(OpenGaussEventId.Keepalive)));
-    //        Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //        // A safeguard against closing an active connection
-    //        await notificationTask;
-    //    }
+        [Test]
+        public async Task WaitAsync_with_timeout_returns_false_and_keeps_connection_usable()
+        {
+            await using var conn = await OpenConnectionAsync();
 
-    //    [Test]
-    //    public void WaitAsync_cancellation()
-    //    {
-    //        using (var conn = OpenConnection())
-    //        {
-    //            Assert.That(async () => await conn.WaitAsync(new CancellationToken(true)),
-    //                Throws.Exception.TypeOf<OperationCanceledException>());
-    //            Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //        }
+            Assert.That(await conn.WaitAsync(100), Is.False);
+            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+        }
 
-    //        using (var conn = OpenConnection())
-    //        {
-    //            conn.ExecuteNonQuery("LISTEN notifytest");
-    //            var cts = new CancellationTokenSource(1000);
-    //            Assert.That(async () => await conn.WaitAsync(cts.Token),
-    //                Throws.Exception.TypeOf<OperationCanceledException>());
-    //            Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
-    //        }
-    //    }
+        [Test]
+        public async Task WaitAsync_honours_cancellation_and_keeps_connection_usable()
+        {
+            await using var conn = await OpenConnectionAsync();
 
-    //    [Test]
-    //    public void Wait_breaks_connection()
-    //    {
-    //        using var conn = OpenConnection();
-    //        Task.Delay(1000).ContinueWith(t =>
-    //        {
-    //            using var conn2 = OpenConnection();
-    //            conn2.ExecuteNonQuery($"SELECT pg_terminate_backend({conn.ProcessID})");
-    //        });
+            Assert.That(
+                async () => await conn.WaitAsync(5000, new CancellationToken(true)),
+                Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
 
-    //        Assert.That(() => conn.Wait(), Throws.Exception.TypeOf<PostgresException>());
-    //        Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
-    //    }
+            using var cts = new CancellationTokenSource(500);
+            Assert.That(
+                async () => await conn.WaitAsync(5000, cts.Token),
+                Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+        }
 
-    //    [Test]
-    //    public void WaitAsync_breaks_connection()
-    //    {
-    //        using var conn = OpenConnection();
-    //        Task.Delay(1000).ContinueWith(t =>
-    //        {
-    //            using var conn2 = OpenConnection();
-    //            conn2.ExecuteNonQuery($"SELECT pg_terminate_backend({conn.ProcessID})");
-    //        });
+        [Test]
+        public async Task Wait_is_not_supported_in_multiplexing_mode()
+        {
+            await using var conn = await OpenConnectionAsync(csb => csb.Multiplexing = true);
 
-    //        Assert.That(async () => await conn.WaitAsync(), Throws.Exception.TypeOf<PostgresException>());
-    //        Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
-    //    }
-    //}
+            Assert.Throws<NotSupportedException>(() => conn.Wait(100));
+            Assert.ThrowsAsync<NotSupportedException>(() => conn.WaitAsync(100));
+        }
+    }
 }

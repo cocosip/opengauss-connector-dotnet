@@ -821,6 +821,52 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
         }
 
         [Test]
+        public async Task Text_import_csv([Values(false, true)] bool async)
+        {
+            using var conn = await OpenConnectionAsync();
+            await using var _ = await CreateTempTable(conn, "id INT, name TEXT, note TEXT", out var table);
+
+            var writer = async
+                ? await conn.BeginTextImportAsync($"COPY {table} (id, name, note) FROM STDIN WITH (FORMAT csv, HEADER true)")
+                : conn.BeginTextImport($"COPY {table} (id, name, note) FROM STDIN WITH (FORMAT csv, HEADER true)");
+            writer.Write("id,name,note\r\n1,\"hello, world\",\"line \"\"quoted\"\"\"\r\n2,plain,\r\n");
+            writer.Dispose();
+
+            using var cmd = new OpenGaussCommand($"SELECT id, name, note FROM {table} ORDER BY id", conn);
+            using var reader = await cmd.ExecuteReaderAsync();
+            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+            Assert.That(reader.GetString(1), Is.EqualTo("hello, world"));
+            Assert.That(reader.GetString(2), Is.EqualTo("line \"quoted\""));
+            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+            Assert.That(reader.GetString(1), Is.EqualTo("plain"));
+            Assert.That(reader.IsDBNull(2), Is.True);
+            Assert.That(await reader.ReadAsync(), Is.False);
+        }
+
+        [Test]
+        public async Task Text_export_csv([Values(false, true)] bool async)
+        {
+            using var conn = await OpenConnectionAsync();
+            await using var _ = await CreateTempTable(conn, "id INT, name TEXT, note TEXT", out var table);
+            await conn.ExecuteNonQueryAsync(
+                $"INSERT INTO {table} (id, name, note) VALUES " +
+                "(1, 'hello, world', 'line \"quoted\"'), (2, 'plain', NULL)");
+
+            var reader = async
+                ? await conn.BeginTextExportAsync($"COPY {table} (id, name, note) TO STDOUT WITH (FORMAT csv, HEADER true)")
+                : conn.BeginTextExport($"COPY {table} (id, name, note) TO STDOUT WITH (FORMAT csv, HEADER true)");
+            var csv = reader.ReadToEnd().Replace("\r\n", "\n");
+            reader.Dispose();
+
+            Assert.That(csv, Does.StartWith("id,name,note\n"));
+            Assert.That(csv, Does.Contain("1,\"hello, world\",\"line \"\"quoted\"\"\"\n"));
+            Assert.That(csv, Does.Contain("2,plain,\n"));
+            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task Dispose_in_middle_of_text_export()
         {
             using var conn = await OpenConnectionAsync();

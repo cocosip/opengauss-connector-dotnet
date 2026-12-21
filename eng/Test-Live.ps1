@@ -11,6 +11,8 @@ specification suites on net8.0, net9.0 and net10.0, and writes TRX results under
 The GeoJSON and NetTopologySuite cases require the PostGIS extension on the test server. A missing
 connection string is reported before any build or test runs. Set OPENGAUSS_TEST_CA to the server's
 CA certificate path to run the trusted-root VerifyCA/VerifyFull tests instead of skipping them.
+The notification receive tests and the replication smoke tests also need enable_thread_pool=off on
+port 5432; with the default thread-pool mode they are skipped. See docs/opengauss-connector-progress.md.
 
 .PARAMETER Configuration
 Build configuration; Release by default.

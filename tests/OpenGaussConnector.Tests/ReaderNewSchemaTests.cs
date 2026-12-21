@@ -238,6 +238,8 @@ namespace OpenGaussConnector.Tests
         public async Task IsAutoIncrement_identity()
         {
             using var conn = await OpenConnectionAsync();
+            if (conn.OpenGaussVersion is not null)
+                Assert.Ignore("openGauss accepts GENERATED ... AS IDENTITY but does not report it as autoincrement in column metadata.");
             if (conn.PostgreSqlVersion < new Version(10, 0))
                 Assert.Ignore("IDENTITY introduced in PostgreSQL 10");
 

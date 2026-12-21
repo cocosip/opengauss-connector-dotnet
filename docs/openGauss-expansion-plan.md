@@ -1,31 +1,46 @@
 # openGauss Connector — Remaining Scope and Release Notes
 
-Updated 2026-12-18. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment details are in `D:\db-install\openGauss-172.16.2.101-部署与账号手册.md`.
+Updated 2026-12-21. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment details are in `D:\db-install\openGauss-172.16.2.101-部署与账号手册.md`.
 
 ## Release position
 
 `0.1.0` is a preview release for the capabilities verified on the supplied openGauss 7.0.0 single-node instance. It does not claim full openGauss 6.0.6/7.0.0 compatibility. The release checklist is: Release build with 0 warnings/errors, offline tests, seven-package verification, the current live core results, and these documented limitations.
 
+Some capabilities only work with a non-default server setting. Notifications/Wait and logical replication are verified with `enable_thread_pool=off` on port 5432; the default `enable_thread_pool=on` deployment rejects `LISTEN` with SQLSTATE 0A000 and requires HA port 5433 for replication. Those default-mode paths are marked **temporarily not done** below.
+
 ## Completed in the current scope
 
-- C03 weak-hash/mixed authentication: MD5/SHA256/MD5_SHA256 and SM3 live-verified with temporary users/HBA; C05 mTLS live-verified with a temporary `cert` HBA and client certificate. Standard TLS was already enabled (TLSv1.3) and does not require server redeployment.
-- E11 logical replication: `pgoutput` slot create/query/drop and streaming `InsertMessage` with `id=1`, `name=e11` verified on `appdb` net10 with `enable_thread_pool=off` on port 5432. Two openGauss wire differences are handled in the driver: extended keepalive CopyData padding and 64-bit Begin transaction xid.
-- Final regression: `appdb` net8/net10 3010 passed / 326 skipped / 0 failed; net9 3009/326/1 timing flake rerun green; `appdb_a` net10 3006/330/0 after the A-mode JsonPath quoted-member skip; B focused net10 12/3/0. `JsonPathTests` keeps PG coverage at 8/8.
+- C03 weak-hash/mixed authentication: MD5/SHA256/MD5_SHA256 and SM3 live-verified with temporary users/HBA; C05 mTLS live-verified with a temporary `cert` HBA and client certificate. Standard TLS (`ssl=on`, TLSv1.3) passes VerifyCA/VerifyFull with `OPENGAUSS_TEST_CA` (8 passed, 11 skipped in the focused 2026-12-21 run).
+- E11 logical replication: `pgoutput` slot create/query/stream/drop and cleanup work with `enable_thread_pool=off` on port 5432. The smoke suite now verifies InsertMessage and UpdateMessage/DeleteMessage (including openGauss's old+new update tuple and key delete); both cases passed on 2026-12-21. Cleanup no longer uses PostgreSQL-only `pg_replication_slots.active_pid`. Two wire differences remain handled in the driver: extended keepalive CopyData padding and 64-bit Begin transaction xid.
+- E06 COPY: text, binary, raw binary and the new CSV import/export cases pass live (89 passed / 11 skipped in the 2026-12-21 full core run; the skips are upstream explicit/multiplexing exclusions). CSV tests cover `FORMAT csv`, `HEADER true`, quoting, embedded commas and NULL.
+- E10 notifications: `NotificationTests` is restored. `OpenGaussConnection.Wait`/`WaitAsync` now probe openGauss idle connections with a Sync at the keepalive interval (1 second fallback when KeepAlive is unset), which flushes pending LISTEN/NOTIFY frames. With `enable_thread_pool=off` all 6 cases pass (sync/async receive, timeout, cancellation, multiplexing rejection). Under the default `enable_thread_pool=on`, the two receive cases are skipped because the server rejects LISTEN (0A000); timeout/cancellation/multiplexing cases pass.
+- JSON and text handlers: `ArraySegment<char>` reading is implemented and the previously ignored JSON/Json.NET round-trip tests now pass live (4 core + 2 Json.NET cases). `OpenGaussTsQuery.GetHashCode` no longer throws.
+- Legacy/infinity behavior: the AppContext-opt-in tests that are compiled out in RELEASE were run in the Debug configuration on 2026-12-21: core `LegacyDateTimeTests` + `DateTimeInfinityTests` 45 passed; NodaTime `LegacyNodaTimeTests` + `NodaTimeInfinityTests` (both switches) 38 passed. The Release matrix remains the default-mode baseline.
+- B-mode focused: `CompatibilityModeTypeTests`, `ProcedureTests` and `FetchSizeTests` passed 12 / skipped 3 / failed 0 on `appdb_b` (2026-12-21). The skips are the three PG/A stored-procedure `CALL` cases that do not apply to the B dialect.
 - CI live database testing is intentionally not part of this repository: CI has no database environment. `.github/workflows/ci-cd.yml` runs only offline build/tests/packages; live suites run manually with `OPENGAUSS_TEST_DB`.
 
-## Remaining/known limitations
+## Temporarily not done (server, environment or scope)
 
-| Item | Conclusion | Action if it becomes required |
+These items are intentionally not being implemented or claimed for the current release. They stay recorded so they can be reopened when the server/environment supports them.
+
+| Item | Server/environment evidence | Current decision |
 | --- | --- | --- |
-| E11 HA port with `enable_thread_pool=on` | Not supported in this deployment: port 5432 returns `22023 replication should connect HA port in thread_pool`; port 5433 closes after ~5s with no response. Official Java openGauss JDBC 7.0.0 also gets `PSQLException`/inner `EOFException` on 5433 and the same 5432 error, so this is not a C#-only gap. Use `enable_thread_pool=off` + 5432 for streaming. | If HA-port streaming under thread_pool is required, reopen server-side investigation with openGauss 7.0.0 source/HA endpoint behavior. Do not describe it as a C# missing feature unless the server protocol is confirmed publicly usable. |
-| C04 cleartext, GSS/SSPI, legacy PostgreSQL SCRAM | Not live-verified. openGauss 7.0.0 HBA has no cleartext/password method; cleartext needs a standard PostgreSQL instance; GSS needs KDC/domain; SSPI needs a Windows domain. Implemented MD5/SHA256/MD5_SHA256/SM3 are verified. | Provide the corresponding server/identity environment before claiming support. |
-| E08 B-mode refcursor | Server/dialect limitation on openGauss 7.0.0 single-query procedure bodies; no cursor-open syntax. IN/OUT/INOUT pass. | Use PG/A mode for refcursor, or retest after a server version with documented B-mode cursor support. |
-| T04 multirange / multiplexing reload | openGauss 7.0.0 has no multirange type (6 skipped); `ReloadTypes`/`Pooling=false` with multiplexing is rejected by design. `RangeTests.TypeConverter` is enabled and passes. | New server version for multirange; no driver change for multiplexing by design. |
-| openGauss 6.0.6 LTS matrix | No instance; explicitly deferred by the user. | Provision a separate 6.0.6 instance; current 7.0.0 settings cannot substitute. |
-| PostGIS, catalog/upgrade, C06 Unix socket, C09 primary/standby | Environment not available: PostGIS missing; no upgrade/old version; Windows client for UDS; one instance only. | Add dedicated disposable environments; do not claim verified. |
-| Native AOT/trimming completeness | Probe only; not a project target. POCO JSON, unmapped enums and range `TypeConverter` remain reflection-heavy. | Out of release scope. |
-| C10 ATF, C11 oGRAC, C12 TLCP/full encryption | Evaluated and not implemented. ATF needs a CM-managed cluster/ATF component plus driver replay; oGRAC is a separate protocol/server; TLCP needs a tassl server plus native TLS support. | Separate design/projects/environments if required. |
-| netstandard2.0 batch calls on .NET 6+ | `TypeLoadException` from the netstandard `DbBatch` shim; non-batch APIs bind. | Multi-target or keep batch calls in the application assembly. |
+| C04 cleartext, GSS/SSPI, legacy PostgreSQL SCRAM | openGauss 7.0.0 HBA has no cleartext/password method (it uses openGauss sha256); GSS/SSPI needs a KDC/domain; legacy SCRAM needs a standard PostgreSQL instance | Temporarily not done; not claimed as supported |
+| C06 Unix domain socket | Test client is Windows; server is a single Linux instance and Windows cannot reach the server-side socket path | Temporarily not done; code path retained, no acceptance claim |
+| C09 primary/standby selection, failover, switchover | Supplied deployment is a minimal single-node install with no standby, CM/OM, or second host | Temporarily not done; mock multi-host tests remain as unit coverage only |
+| C10 ATF, C11 oGRAC, C12 TLCP/full encryption | Need a CM-managed ATF cluster, separate oGRAC protocol/server, or a tassl server plus native TLCP stack | Temporarily not done; separate designs/projects if required |
+| E11 physical replication, `test_decoding`, HA 5433 under thread pool | Single-node instance has no standby; `test_decoding` is not in `pg_available_extensions`; port 5433 with `enable_thread_pool=on` fails the same way with official Java JDBC (`EOFException`), and port 5432 returns 22023 | Temporarily not done; pgoutput logical insert/update/delete is verified only with `enable_thread_pool=off` + 5432 |
+| E10 LISTEN/NOTIFY under default thread-pool mode | `enable_thread_pool=on` rejects `LISTEN` with 0A000 `LISTEN is not supported in thread pool mode`; with `enable_thread_pool=off` notifications, Wait and WaitAsync pass | Temporarily not done for the default deployment; verified alternative is documented |
+| E13 distributed transactions | `DistributedTransactionTests` is compiled only under `DISTRIBUTED_TRANSACTIONS`; modern .NET `System.Transactions` does not support distributed promotion, and the flag is not defined for any target | Temporarily not done; only local `TransactionScope` enlistment is verified |
+| T04 multirange, ltree/lquery/ltxtquery, macaddr8, domains over arrays/arrays of domains | `multirange` types absent; `ltree`/`lquery`/`ltxtquery`/`macaddr8` types do not exist; `DOMAIN` array construction fails with `DOMAIN is not yet supported`; those extensions are not in `pg_available_extensions` | Temporarily not done; base range/composite/enum/domain cases stay verified |
+| T05 full B-mode suite and B refcursor | Only focused B tests are accepted (12 passed / 3 skipped); the exploratory full B run is not a support commitment; single-query B procedure bodies reject cursor-open syntax and refcursor | Temporarily not done beyond the focused B path |
+| T06 IDENTITY column metadata | openGauss accepts `GENERATED ... AS IDENTITY` as a serial column but does not report it as autoincrement in column metadata | Temporarily not done; serial autoincrement still passes |
+| T06 named function arguments | openGauss 7.0.0 has `make_timestamp` but does not support named function argument notation (`:=`/`=>`), which the named stored-procedure parameter test uses | Temporarily not done; test skips with an explicit openGauss reason |
+| X01 GeoJSON / X03 NetTopologySuite live acceptance | Server has no `postgis` extension in `pg_available_extensions`; GeoJSON/NTS live cases are skipped (22 Json.NET cases pass; 54 PostGIS-dependent cases skip) | Temporarily not done; offline registration/mapping tests remain |
+| X04 NodaTime multirange | openGauss 7.0.0 has no multirange types (11 cases skipped); legacy/infinity opt-in tests were verified in Debug | Multirange temporarily not done; other NodaTime paths verified |
+| 6.0.6 LTS matrix, catalog/upgrade | No 6.0.6 instance, old version, or upgrade environment provided | Temporarily not done; 7.0.0 results cannot substitute |
+| B07 Native AOT / trimming completeness | Native AOT is not a project target; trimming is probe evidence only and reflection-heavy POCO JSON, unmapped enums and range `TypeConverter` remain unsafe | Temporarily not done; no AOT support claim |
+| `netstandard2.0` batch calls on .NET 6+ | `TypeLoadException` from the netstandard `DbBatch` shim; non-batch APIs bind | Known platform limit; multi-target or keep batch calls in the application assembly |
 
 ## Manual verification commands
 
@@ -38,4 +53,4 @@ $env:OPENGAUSS_TEST_DB = 'Host=...;Port=5432;Database=appdb;Username=...;Passwor
 dotnet test tests/OpenGaussConnector.Tests/OpenGaussConnector.Tests.csproj -c Release -f net10.0 --no-build --nologo
 ```
 
-For E11 streaming on a disposable instance, temporarily set `enable_thread_pool=off`, `enable_subscription=on`, `max_wal_senders>=50`, grant REPLICATION and add a `host replication` HBA rule; set `OPENGAUSS_TEST_REPLICATION=1` and run the replication fixture. Restore all settings and drop slots/objects after the run. The normal baseline for the supplied instance remains `enable_thread_pool=on`, `enable_subscription=off`, `max_wal_senders=4`, `appuser` without REPLICATION, and the original HBA.
+Set `OPENGAUSS_TEST_CA` to the server CA file to run trusted-root `VerifyCA`/`VerifyFull` cases. To run notifications/replication, temporarily use a disposable configuration with `enable_thread_pool=off` on port 5432, `enable_subscription=on`, `max_wal_senders>=50`, a REPLICATION role plus `host replication` HBA; set `OPENGAUSS_TEST_REPLICATION=1` for the replication smoke tests and run the `NotificationTests` fixture. Restore all server settings and drop slots/publications/tables after the run. The legacy/infinity opt-in tests require `-c Debug` on `net10.0` and the `LegacyDateTimeTests`/`DateTimeInfinityTests` (core) or `LegacyNodaTimeTests`/`NodaTimeInfinityTests` (NodaTime) filters.

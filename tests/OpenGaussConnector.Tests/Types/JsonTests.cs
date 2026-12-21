@@ -80,7 +80,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.That(reader.GetFieldValue<byte[]>(2), Is.EqualTo(Encoding.ASCII.GetBytes(expectedString)));
         }
 
-        [Test, Ignore("IOpenGaussTypeHandler<ArraySegment<char>>.Read currently not yet implemented in TextHandler")]
+        [Test]
         public async Task Roundtrip_ArraySegment()
         {
             var expected = "{\"p\":1}";

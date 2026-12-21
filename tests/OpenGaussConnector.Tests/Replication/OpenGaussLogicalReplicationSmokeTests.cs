@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -75,27 +76,141 @@ namespace OpenGaussConnector.Tests.Replication
             }
             finally
             {
-                await DropSlot();
+                await DropSlotAsync(c, slotName);
                 await c.ExecuteNonQueryAsync(
                     $"DROP PUBLICATION IF EXISTS {publicationName}; DROP TABLE IF EXISTS {tableName};");
+            }
+        }
 
-                async Task DropSlot()
+        [Test]
+        public async Task PgOutput_slot_streams_update_and_delete()
+        {
+            if (Environment.GetEnvironmentVariable("OPENGAUSS_TEST_REPLICATION") != "1")
+            {
+                Assert.Ignore("Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
+                return;
+            }
+
+            var suffix = Guid.NewGuid().ToString("N")[..8];
+            var slotName = $"s_e11_{suffix}";
+            var tableName = $"t_e11_{suffix}";
+            var publicationName = $"p_e11_{suffix}";
+
+            await using var c = await OpenConnectionAsync();
+            try
+            {
+                await c.ExecuteNonQueryAsync(
+                    $"CREATE TABLE {tableName} (id INT PRIMARY KEY, name TEXT); " +
+                    $"CREATE PUBLICATION {publicationName} FOR TABLE {tableName};");
+
+                var replicationConnectionString = ConnectionString;
+                if (int.TryParse(Environment.GetEnvironmentVariable("OPENGAUSS_TEST_REPLICATION_PORT"), out var replicationPort))
                 {
-                    try
+                    var replicationCsb = new OpenGaussConnectionStringBuilder(ConnectionString) { Port = replicationPort };
+                    replicationConnectionString = replicationCsb.ToString();
+                }
+                await using var rc = new LogicalReplicationConnection { ConnectionString = replicationConnectionString };
+                await rc.Open();
+                var slot = await rc.CreatePgOutputReplicationSlot(slotName);
+
+                await c.ExecuteNonQueryAsync(
+                    $"INSERT INTO {tableName} VALUES (1, 'e11'); " +
+                    $"UPDATE {tableName} SET name = 'e11-updated' WHERE id = 1; " +
+                    $"DELETE FROM {tableName} WHERE id = 1;");
+
+                var updateSeen = false;
+                var deleteSeen = false;
+                var otherMessages = new List<string>();
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                await using (var messages = rc.StartReplication(
+                    slot, new PgOutputReplicationOptions(publicationName, 1), cts.Token).GetAsyncEnumerator())
+                {
+                    while (await messages.MoveNextAsync())
                     {
-                        await c.ExecuteNonQueryAsync($"SELECT pg_drop_replication_slot('{slotName}')");
+                        switch (messages.Current)
+                        {
+                            case UpdateMessage found:
+                                if (found is FullUpdateMessage fullUpdate)
+                                {
+                                    await using var oldColumns = fullUpdate.OldRow.GetAsyncEnumerator();
+                                    Assert.That(await oldColumns.MoveNextAsync(), Is.True);
+                                    Assert.That(await oldColumns.Current.Get<string>(), Is.EqualTo("1"));
+                                    Assert.That(await oldColumns.MoveNextAsync(), Is.True);
+                                    Assert.That(await oldColumns.Current.Get<string>(), Is.EqualTo("e11"));
+                                    Assert.That(await oldColumns.MoveNextAsync(), Is.False);
+                                }
+                                await using (var columns = found.NewRow.GetAsyncEnumerator())
+                                {
+                                    Assert.That(await columns.MoveNextAsync(), Is.True);
+                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("1"));
+                                    Assert.That(await columns.MoveNextAsync(), Is.True);
+                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("e11-updated"));
+                                    Assert.That(await columns.MoveNextAsync(), Is.False);
+                                }
+                                updateSeen = true;
+                                break;
+                            case KeyDeleteMessage foundDelete:
+                                await using (var columns = foundDelete.Key.GetAsyncEnumerator())
+                                {
+                                    Assert.That(await columns.MoveNextAsync(), Is.True);
+                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("1"));
+                                    Assert.That(await columns.MoveNextAsync(), Is.True);
+                                    Assert.That(columns.Current.IsDBNull, Is.True);
+                                    Assert.That(await columns.MoveNextAsync(), Is.False);
+                                }
+                                deleteSeen = true;
+                                break;
+                            case FullDeleteMessage foundDelete:
+                                await using (var columns = foundDelete.OldRow.GetAsyncEnumerator())
+                                {
+                                    Assert.That(await columns.MoveNextAsync(), Is.True);
+                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("1"));
+                                    Assert.That(await columns.MoveNextAsync(), Is.True);
+                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("e11"));
+                                    Assert.That(await columns.MoveNextAsync(), Is.False);
+                                }
+                                deleteSeen = true;
+                                break;
+                            default:
+                                otherMessages.Add(messages.Current.GetType().Name);
+                                continue;
+                        }
+
+                        if (updateSeen && deleteSeen)
+                            break;
                     }
-                    catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UndefinedObject)
-                    {
-                        // The slot was not created or was already removed.
-                    }
-                    catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ObjectInUse)
-                    {
-                        await c.ExecuteNonQueryAsync(
-                            $"SELECT pg_terminate_backend(active_pid) FROM pg_replication_slots WHERE slot_name='{slotName}'");
-                        await Task.Delay(200);
-                        await c.ExecuteNonQueryAsync($"SELECT pg_drop_replication_slot('{slotName}')");
-                    }
+                    cts.Cancel();
+                }
+
+                Assert.That(updateSeen, Is.True,
+                    "No UpdateMessage was received from pgoutput. Other messages: " + string.Join(", ", otherMessages));
+                Assert.That(deleteSeen, Is.True, "No DeleteMessage was received from pgoutput.");
+            }
+            finally
+            {
+                await DropSlotAsync(c, slotName);
+                await c.ExecuteNonQueryAsync(
+                    $"DROP PUBLICATION IF EXISTS {publicationName}; DROP TABLE IF EXISTS {tableName};");
+            }
+        }
+
+        static async Task DropSlotAsync(OpenGaussConnection c, string slotName)
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    await c.ExecuteNonQueryAsync($"SELECT pg_drop_replication_slot('{slotName}')");
+                    return;
+                }
+                catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UndefinedObject)
+                {
+                    return;
+                }
+                catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ObjectInUse && attempt < 25)
+                {
+                    // openGauss can briefly keep the walsender active after the replication connection is disposed.
+                    await Task.Delay(200);
                 }
             }
         }

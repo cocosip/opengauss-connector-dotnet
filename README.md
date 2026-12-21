@@ -16,8 +16,11 @@ identity and the modern .NET target set. All public ADO.NET type names are prese
 Version `0.1.0` is a pre-release used for the first milestone: the core provider, data source and
 dependency injection integration, the five extension packages and the migrated test suites all build
 and pass the offline tests. The packages have also passed live verification against openGauss 7.0.0 LTS
-(build `2397a86f`) in PG mode on `net8.0`, `net9.0` and `net10.0`; the 6.0.6 LTS matrix and
-PostGIS-dependent cases remain unavailable. Nothing has been published to NuGet yet — see the
+(build `2397a86f`) in PG mode on `net8.0`, `net9.0` and `net10.0`, with focused A/B checks and the
+2026-12-21 additions for CSV COPY, notifications/Wait, TLS trusted-root verification and logical
+replication insert/update/delete (the latter two with `enable_thread_pool=off`). The 6.0.6 LTS matrix,
+PostGIS-dependent cases and other server/environment-limited items are marked temporarily not done in the
+[expansion plan](docs/openGauss-expansion-plan.md). Nothing has been published to NuGet yet — see the
 [development progress](docs/opengauss-connector-progress.md) document for what has and has not been verified.
 
 ## Packages

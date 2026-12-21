@@ -81,6 +81,8 @@ namespace OpenGaussConnector.Tests
         public void Named_parameters()
         {
             using var conn = OpenConnection();
+            if (conn.OpenGaussVersion is not null)
+                Assert.Ignore("openGauss does not support named function argument notation required by named stored-procedure parameters.");
             TestUtil.MinimumPgVersion(conn, "9.4.0", "make_timestamp was introduced in 9.4");
             using var command = new OpenGaussCommand("make_timestamp", conn);
             command.CommandType = CommandType.StoredProcedure;

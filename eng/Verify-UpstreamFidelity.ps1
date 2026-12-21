@@ -198,6 +198,18 @@ $expected = @(
     # D28: T05 B-mode types, E12 large-object test, E04 generated-key test.
     'tests/OpenGaussConnector.Tests/BatchTests.cs'
     'tests/OpenGaussConnector.Tests/LargeObjectTests.cs'
+    # D35: ArraySegment<char> reading and the TsQuery base hash code.
+    'src/OpenGaussConnector/Internal/TypeHandlers/TextHandler.cs'
+    'src/OpenGaussConnector/Types/OpenGaussTsQuery.cs'
+    'tests/OpenGaussConnector.PluginTests/JsonNetTests.cs'
+    # D36: openGauss Wait probes idle connections so pending LISTEN/NOTIFY frames are flushed.
+    'src/OpenGaussConnector/Internal/PhysicalConnector.cs'
+    # D37: restored notification tests, CSV COPY tests, replication smoke coverage and
+    # explicit skips for server features openGauss 7.0.0 does not provide.
+    'tests/OpenGaussConnector.Tests/CopyTests.cs'
+    'tests/OpenGaussConnector.Tests/FunctionTests.cs'
+    'tests/OpenGaussConnector.Tests/NotificationTests.cs'
+    'tests/OpenGaussConnector.Tests/ReaderNewSchemaTests.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.
