@@ -239,8 +239,8 @@ the default thread-pool mode skips the two notification receive cases and the re
 
 `<Version>` in `Directory.Build.props` is the only version source, and a tag that disagrees with it fails the
 run before anything is packed. Publishing uses NuGet trusted publishing: the workflow exchanges a GitHub OIDC
-token for a short-lived key, so no long-lived API key is stored, and the repository variable `NUGET_USER`
-holds the nuget.org profile name.
+token for a short-lived key, so no long-lived API key is stored. The nuget.org profile name (`virtual`) is
+written directly in the workflow because it is public.
 
 Tests that need a live server are not part of the pipeline because the runners have no openGauss instance;
 run them locally with `OPENGAUSS_TEST_DB` as shown above.

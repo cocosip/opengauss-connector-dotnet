@@ -189,13 +189,13 @@ jobs:
           name: nuget-packages
           path: packages
 
-      # Trusted publishing needs a nuget.org policy for this repository and workflow, and the
-      # profile name in a repository variable. No long-lived API key is stored.
+      # Trusted publishing needs a nuget.org policy for this repository and workflow. The
+      # profile name is public, so it is written here like in the sibling connectors.
       - name: NuGet login (OIDC -> temporary API key)
         id: login
         uses: NuGet/login@v1
         with:
-          user: ${{ vars.NUGET_USER }}
+          user: virtual # nuget.org profile name (not email); public, so no secret is needed
 
       # Pushing the .nupkg also publishes the matching .snupkg symbol package.
       - name: Publish packages to NuGet
