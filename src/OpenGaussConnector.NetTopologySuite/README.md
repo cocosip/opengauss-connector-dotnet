@@ -1,21 +1,25 @@
-OpenGauss is the open source .NET data provider for PostgreSQL. It allows you to connect and interact with PostgreSQL server using .NET.
+# OpenGaussConnector.NetTopologySuite
 
-This package is an OpenGauss plugin which allows you to interact with spatial data provided by the PostgreSQL [PostGIS extension](https://postgis.net); PostGIS is a mature, standard extension considered to provide top-of-the-line database spatial features. On the .NET side, the plugin adds support for the types from the [NetTopologySuite library](https://github.com/NetTopologySuite/NetTopologySuite), allowing you to read and write them directly to PostgreSQL. 
+NetTopologySuite plugin for the OpenGaussConnector ADO.NET provider. It maps PostGIS `geometry` and
+`geography` values to the types of the
+[NetTopologySuite](https://github.com/NetTopologySuite/NetTopologySuite) library.
 
-To use the NetTopologySuite plugin, simply add a dependency on this package and set it up at program startup:
+To use the plugin, add a dependency on this package and configure the type mapper at startup:
 
 ```csharp
 OpenGaussConnection.GlobalTypeMapper.UseNetTopologySuite();
 ```
 
-Once this is done, you can simply use NetTopologySuite types when interacting with PostgreSQL:
+After that, NetTopologySuite geometry types can be read and written like any other value:
 
 ```csharp
+using NetTopologySuite.Geometries;
+
 var point = new Point(new Coordinate(1d, 1d));
-conn.ExecuteNonQuery("CREATE TEMP TABLE data (geom GEOMETRY)");
+
 using (var cmd = new OpenGaussCommand("INSERT INTO data (geom) VALUES (@p)", conn))
 {
-    cmd.Parameters.AddWithValue("@p", point);
+    cmd.Parameters.AddWithValue("p", point);
     cmd.ExecuteNonQuery();
 }
 
@@ -23,8 +27,25 @@ using (var cmd = new OpenGaussCommand("SELECT geom FROM data", conn))
 using (var reader = cmd.ExecuteReader())
 {
     reader.Read();
-    Assert.That(reader[0], Is.EqualTo(point));
+    var value = reader.GetFieldValue<Point>(0);
 }
 ```
 
-For more information, [visit the NetTopologySuite plugin documentation page](https://www.opengauss.org/doc/types/nts.html).
+`UseNetTopologySuite` accepts the following options:
+
+| Argument | Meaning |
+| --- | --- |
+| `coordinateSequenceFactory` | Factory used to build a coordinate sequence from coordinates |
+| `precisionModel` | Grid of allowable points |
+| `handleOrdinates` | Ordinates to read and write; unspecified ordinates are ignored (`Ordinates.None` uses the factory's ordinates) |
+| `geographyAsDefault` | Register `geography` instead of `geometry` as the default type |
+
+The plugin keeps the coordinates it reads; it does not reproject them. Reading or writing these types
+requires the PostGIS extension and matching `geometry`/`geography` types in the database. The current
+release documents PostGIS live verification as temporarily not done because the supplied server has no
+PostGIS extension; see the
+[development progress](https://github.com/cocosip/opengauss-connector-dotnet/blob/master/docs/opengauss-connector-progress.md).
+
+## License
+
+Mulan Permissive Software License v2 (Mulan PSL v2).

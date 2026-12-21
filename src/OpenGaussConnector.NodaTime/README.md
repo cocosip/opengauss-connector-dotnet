@@ -1,25 +1,29 @@
-OpenGauss is the open source .NET data provider for PostgreSQL. It allows you to connect and interact with PostgreSQL server using .NET.
+# OpenGaussConnector.NodaTime
 
-This package is an OpenGauss plugin which allows you to use the [NodaTime](https://nodatime.org) date/time library when interacting with PostgreSQL; this provides a better and safer API for dealing with date and time data. 
+NodaTime plugin for the OpenGaussConnector ADO.NET provider. It maps openGauss date and time types to the
+[NodaTime](https://nodatime.org) library, which provides a safer API for dealing with date and time data.
 
-To use the NodaTime plugin, simply add a dependency on this package and set it up at program startup:
+To use the plugin, add a dependency on this package and configure the type mapper at startup:
 
 ```csharp
 OpenGaussConnection.GlobalTypeMapper.UseNodaTime();
 ```
 
-Once this is done, you can simply use NodaTime types when interacting with PostgreSQL, just as you would use e.g. `DateTime`:
+After that, NodaTime types can be read and written like any other value:
 
 ```csharp
-// Write NodaTime Instant to PostgreSQL "timestamp with time zone" (UTC)
-using (var cmd = new OpenGaussCommand(@"INSERT INTO mytable (my_timestamptz) VALUES (@p)", conn))
+using NodaTime;
+
+// Write a NodaTime Instant to openGauss timestamp with time zone (UTC).
+using (var cmd = new OpenGaussCommand(
+    "INSERT INTO mytable (my_timestamptz) VALUES (@p)", conn))
 {
     cmd.Parameters.Add(new OpenGaussParameter("p", Instant.FromUtc(2011, 1, 1, 10, 30)));
     cmd.ExecuteNonQuery();
 }
 
-// Read timestamp back from the database as an Instant
-using (var cmd = new OpenGaussCommand(@"SELECT my_timestamptz FROM mytable", conn))
+// Read the timestamp back from the database as an Instant.
+using (var cmd = new OpenGaussCommand("SELECT my_timestamptz FROM mytable", conn))
 using (var reader = cmd.ExecuteReader())
 {
     reader.Read();
@@ -27,4 +31,12 @@ using (var reader = cmd.ExecuteReader())
 }
 ```
 
-For more information, [visit the NodaTime plugin documentation page](https://www.opengauss.org/doc/types/nodatime.html).
+The plugin covers `date`, `time`, `timetz`, `timestamp`, `timestamptz`, `interval`, and date/timestamp
+ranges and multiranges where the server provides the corresponding type. Legacy timestamp behavior and
+the `DisableDateTimeInfinityConversions` opt-in are preserved; see the
+[development progress](https://github.com/cocosip/opengauss-connector-dotnet/blob/master/docs/opengauss-connector-progress.md)
+for the verified live paths and the multirange server limitation.
+
+## License
+
+Mulan Permissive Software License v2 (Mulan PSL v2).

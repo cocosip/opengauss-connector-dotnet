@@ -1,6 +1,10 @@
 # OpenGaussConnector
 
-`OpenGaussConnector` is the managed .NET data provider for [openGauss](https://www.opengauss.org), the
+[![CI/CD](https://github.com/cocosip/opengauss-connector-dotnet/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/cocosip/opengauss-connector-dotnet/actions/workflows/ci-cd.yml)
+[![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.svg)](https://www.nuget.org/packages/OpenGaussConnector/)
+[![License](https://img.shields.io/badge/license-MulanPSL--2.0-blue.svg)](LICENSE)
+
+`OpenGaussConnector` is the managed ADO.NET data provider for [openGauss](https://www.opengauss.org), the
 open-source relational database. It implements the ADO.NET provider model — connections, commands, data
 readers, transactions, batches, data sources and a connection string builder — and ships the plugin
 packages the upstream driver is known for.
@@ -11,44 +15,69 @@ identity and the modern .NET target set. All public ADO.NET type names are prese
 `OpenGaussConnectionStringBuilder`, `OpenGaussFactory`, `PostgresException`, …) and live in the
 `OpenGaussConnector` namespace.
 
+Start with the [documentation index](docs/README.md):
+
+- [Development progress](docs/opengauss-connector-progress.md): current release readiness, live verification matrix and known limitations.
+- [Feature matrix](docs/opengauss-connector-feature-matrix.md): item-by-item comparison of the old ADO.NET driver, JDBC and server evidence.
+- [Remaining scope and release notes](docs/openGauss-expansion-plan.md): verified additions, temporarily deferred items and release checklist.
+- [Driver design](docs/opengauss-connector-design.md): porting strategy, packages, protocol, data types and acceptance.
+
 ## Status
 
-Version `0.1.0` is a pre-release used for the first milestone: the core provider, data source and
-dependency injection integration, the five extension packages and the migrated test suites all build
-and pass the offline tests. The packages have also passed live verification against openGauss 7.0.0 LTS
-(build `2397a86f`) in PG mode on `net8.0`, `net9.0` and `net10.0`, with focused A/B checks and the
-2026-12-21 additions for CSV COPY, notifications/Wait, TLS trusted-root verification and logical
-replication insert/update/delete (the latter two with `enable_thread_pool=off`). The 6.0.6 LTS matrix,
-PostGIS-dependent cases and other server/environment-limited items are marked temporarily not done in the
-[expansion plan](docs/openGauss-expansion-plan.md). Nothing has been published to NuGet yet — see the
-[development progress](docs/opengauss-connector-progress.md) document for what has and has not been verified.
+Version `0.1.0` is a preview release for the capabilities verified on the supplied openGauss 7.0.0 LTS
+instance (build `2397a86f`, single node). The core provider, data source and dependency injection
+integration, the five extension packages and the migrated test suites build and pass the offline tests.
+Live verification covers PG mode on `net8.0`, `net9.0` and `net10.0`, focused A/B checks, CSV COPY,
+notifications/Wait, TLS trusted-root verification and logical replication insert/update/delete. The
+notification receive tests and logical replication smoke tests require `enable_thread_pool=off` on port
+5432; the default thread-pool mode is recorded as temporarily not done.
+
+The release is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. The 6.0.6 matrix, PostGIS
+live cases, real primary/standby failover, Unix sockets, C04 authentication variants, distributed
+transactions, physical replication and other server/environment-limited items are listed with evidence
+under **Temporarily not done** in the [expansion plan](docs/openGauss-expansion-plan.md). Nothing has been
+published to NuGet yet — see the [development progress](docs/opengauss-connector-progress.md) for exactly
+what has and has not been verified.
 
 ## Packages
 
-Every package is built for `netstandard2.0`, `netstandard2.1`, `net8.0`, `net9.0` and `net10.0`.
+| Package | Version | Purpose |
+| --- | --- | --- |
+| `OpenGaussConnector` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.svg)](https://www.nuget.org/packages/OpenGaussConnector/) | The ADO.NET provider: connections, commands, readers, transactions, batches and data sources. |
+| `OpenGaussConnector.DependencyInjection` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.DependencyInjection.svg)](https://www.nuget.org/packages/OpenGaussConnector.DependencyInjection/) | `IServiceCollection` integration (`AddOpenGaussConnection`, `AddOpenGaussDataSource`, keyed data sources). |
+| `OpenGaussConnector.GeoJSON` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.GeoJSON.svg)](https://www.nuget.org/packages/OpenGaussConnector.GeoJSON/) | PostGIS `geometry`/`geography` mapped to GeoJSON.NET types. |
+| `OpenGaussConnector.Json.NET` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.Json.NET.svg)](https://www.nuget.org/packages/OpenGaussConnector.Json.NET/) | `json`/`jsonb` serialized with Newtonsoft.Json. |
+| `OpenGaussConnector.NetTopologySuite` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.NetTopologySuite.svg)](https://www.nuget.org/packages/OpenGaussConnector.NetTopologySuite/) | PostGIS `geometry`/`geography` mapped to NetTopologySuite types. |
+| `OpenGaussConnector.NodaTime` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.NodaTime.svg)](https://www.nuget.org/packages/OpenGaussConnector.NodaTime/) | Date and time types mapped to NodaTime types. |
+| `OpenGaussConnector.OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.OpenTelemetry.svg)](https://www.nuget.org/packages/OpenGaussConnector.OpenTelemetry/) | Command tracing through the provider's `OpenGauss` `ActivitySource`. |
 
-| Package | Purpose |
-| --- | --- |
-| `OpenGaussConnector` | The ADO.NET provider: connections, commands, readers, transactions, batches, data sources |
-| `OpenGaussConnector.DependencyInjection` | `IServiceCollection` integration (`AddOpenGaussConnection`, `AddOpenGaussDataSource`, keyed data sources) |
-| `OpenGaussConnector.GeoJSON` | PostGIS `geometry`/`geography` mapped to GeoJSON.NET types |
-| `OpenGaussConnector.Json.NET` | `json`/`jsonb` serialized with Newtonsoft.Json |
-| `OpenGaussConnector.NetTopologySuite` | PostGIS `geometry`/`geography` mapped to NetTopologySuite types |
-| `OpenGaussConnector.NodaTime` | Date and time types mapped to NodaTime types |
-| `OpenGaussConnector.OpenTelemetry` | Tracing for commands through the provider's `ActivitySource` |
+All seven packages share version `0.1.0` from `Directory.Build.props` and target `netstandard2.0`,
+`netstandard2.1`, `net8.0`, `net9.0` and `net10.0`. Data sources and batches are available on the
+.NET 8/9/10 assets. The packages have not yet been published to NuGet; the badges resolve after the first
+release is published. Each package also has its own usage notes under [src](src/).
 
-## Quickstart
+## Requirements
+
+- .NET SDK 10.0 or later for building (the repository has no `global.json` and uses the installed SDK).
+- `net8.0`, `net9.0` or `net10.0` runtime for modern hosts; the `netstandard2.0`/`netstandard2.1` assets
+  support older hosts such as .NET Framework 4.8.
+- openGauss 7.0.0 is the verified server (single node, PG mode is the full baseline). See the
+  [feature matrix](docs/opengauss-connector-feature-matrix.md) for other versions and compatibility modes.
+
+## Usage
 
 ```csharp
 using OpenGaussConnector;
 
-var connectionString = "Host=myserver;Port=5432;Database=mydb;Username=myuser;Password=mypass";
+var connectionString =
+    "Host=db.example;Port=5432;Database=appdb;Username=appuser;Password=replace-me";
 
 await using var connection = new OpenGaussConnection(connectionString);
 await connection.OpenAsync();
 
-using var command = new OpenGaussCommand("SELECT name FROM cities WHERE population > @min", connection);
-command.Parameters.Add(new OpenGaussParameter("min", 100000));
+using var command = new OpenGaussCommand(
+    "SELECT name FROM cities WHERE population > @min", connection);
+command.Parameters.AddWithValue("min", 100000);
 
 await using var reader = await command.ExecuteReaderAsync();
 while (await reader.ReadAsync())
@@ -57,22 +86,86 @@ while (await reader.ReadAsync())
 }
 ```
 
-An `OpenGaussDataSource` can replace the process-wide pool on .NET 8 and later: it owns its own pool and
-hands out closed connections whose connection string cannot change.
+Use `ExecuteScalarAsync` for a single value and `ExecuteNonQueryAsync` for a statement that returns an
+affected-row count.
+
+### TLS
+
+`SslMode` defaults to `Prefer`, inherited from the upstream driver. For certificate-validated TLS use
+`VerifyCA` or `VerifyFull` with a trusted `RootCertificate`; `Require` without
+`TrustServerCertificate=true` is rejected:
 
 ```csharp
+var csb = new OpenGaussConnectionStringBuilder
+{
+    Host = "db.example",
+    Port = 5432,
+    Database = "appdb",
+    Username = "appuser",
+    Password = "replace-me",
+    SslMode = SslMode.VerifyFull,
+    RootCertificate = "/path/to/ca.crt"
+};
+
+var connectionString = csb.ConnectionString;
+```
+
+Set `SslCertificate` and `SslPassword` for a client certificate when the server uses mTLS. The progress
+document records the verified TLS/mTLS configuration and its limits.
+
+### DataSource and dependency injection
+
+On .NET 8 and later, `OpenGaussDataSource` owns its own connection pool and returns closed connections
+whose connection string cannot change:
+
+```csharp
+using OpenGaussConnector;
+
 using var dataSource = new OpenGaussDataSourceBuilder(connectionString).Build();
 await using var connection = await dataSource.OpenConnectionAsync();
 ```
 
-Dependency injection:
+The optional `OpenGaussConnector.DependencyInjection` package registers transient connections or singleton
+data sources:
 
 ```csharp
+using Microsoft.Extensions.DependencyInjection;
+using OpenGaussConnector;
+
+var services = new ServiceCollection();
 services.AddOpenGaussDataSource(connectionString); // singleton data source, .NET 8+
-services.AddOpenGaussConnection(connectionString); // transient connections, all targets
+// services.AddOpenGaussConnection(connectionString); // transient connections, all targets
+
+await using var provider = services.BuildServiceProvider();
+var dataSource = provider.GetRequiredService<OpenGaussDataSource>();
+await using var connection = await dataSource.OpenConnectionAsync();
 ```
 
-Extensions are registered on the type mapper at startup:
+`AddKeyedOpenGaussDataSource` gives each key its own data source and pool. `AddOpenGaussLogging()` routes
+driver logs through the container's `ILoggerFactory`.
+
+### Server version and compatibility mode
+
+`CompatibilityMode` defaults to `Auto`, which uses the mode reported by `SHOW sql_compatibility`. Set
+`CompatibilityMode=PG`, `A`, `B`, `C` or `D` to require that mode; a mismatch fails the physical
+connection. Set `ServerVersion` to require a matching openGauss product version. In B (MySQL-compatible)
+mode, a text command containing `?` placeholders binds parameters in collection order and passes the SQL
+through unchanged; statements without `?` and PG/A/C/D keep named `@name`/`:name` rewriting to `$n`.
+
+```csharp
+var csb = new OpenGaussConnectionStringBuilder(connectionString)
+{
+    CompatibilityMode = OpenGaussCompatibilityMode.PG,
+    ServerVersion = "7.0.0"
+};
+```
+
+See the [core package README](src/OpenGaussConnector/README.md) for batch INSERT rewriting
+(`ReWriteBatchedInserts`), connection string notes and additional examples.
+
+### Extension packages
+
+Register extension mappings on the type mapper at startup:
 
 ```csharp
 OpenGaussConnection.GlobalTypeMapper
@@ -80,41 +173,59 @@ OpenGaussConnection.GlobalTypeMapper
     .UseGeoJson()
     .UseNetTopologySuite()
     .UseJsonNet();
-
-services.AddOpenTelemetry().WithTracing(builder => builder.AddOpenGauss());
 ```
 
-## Building
+`UseGeoJson()` and `UseNetTopologySuite()` require the PostGIS extension on the server.
+`UseJsonNet()` supports POCO and built-in JSON types; `UseNodaTime()` maps date/time values to NodaTime
+types. Each extension has a package README with its options and examples:
+[GeoJSON](src/OpenGaussConnector.GeoJSON/README.md),
+[Json.NET](src/OpenGaussConnector.Json.NET/README.md),
+[NetTopologySuite](src/OpenGaussConnector.NetTopologySuite/README.md),
+[NodaTime](src/OpenGaussConnector.NodaTime/README.md) and
+[OpenTelemetry](src/OpenGaussConnector.OpenTelemetry/README.md).
 
-The repository uses the .NET SDK installed on the machine (no `global.json`), central package management
-and a `.slnx` solution.
+OpenTelemetry tracing is enabled through the provider's `OpenGauss` activity source:
+
+```csharp
+using OpenTelemetry.Trace;
+
+using var tracerProvider = Sdk.CreateTracerProviderBuilder()
+    .AddOpenGauss()
+    .Build();
+```
+
+Sensitive SQL, connection details and exception details are opt-in on `AddOpenGauss(options => ...)` and
+are redacted by default.
+
+## Build and test
 
 ```powershell
-dotnet build OpenGaussConnector.slnx -c Release
-./eng/Test-Offline.ps1        # tests that need no server
-./eng/Verify-Packages.ps1     # packs the seven packages, inspects them and consumes them
-                              # (with OPENGAUSS_TEST_DB set, also live-smokes all five assets)
-./eng/Verify-UpstreamFidelity.ps1   # compares the source tree with the pinned upstream snapshot
+dotnet restore OpenGaussConnector.slnx
+dotnet build OpenGaussConnector.slnx -c Release --no-restore
+./eng/Test-Offline.ps1 -Configuration Release
+./eng/Verify-Packages.ps1 -Configuration Release
+./eng/Verify-UpstreamFidelity.ps1
 ```
 
+`Test-Offline.ps1` runs the dependency injection, extension and offline core suites on `net8.0`, `net9.0`
+and `net10.0` without a database. `Verify-Packages.ps1` packs the seven packages and consumes each asset
+group; with `OPENGAUSS_TEST_DB` set it also runs the live package smoke tests.
+
 Tests that need a server read the connection string from `OPENGAUSS_TEST_DB` (`NPGSQL_TEST_DB` is still
-accepted as a fallback). Set `OPENGAUSS_TEST_CA` to the server CA certificate path to run the
-trusted-root `VerifyCA`/`VerifyFull` cases instead of skipping them:
+accepted as a fallback). Set `OPENGAUSS_TEST_CA` to the server CA certificate path to run trusted-root
+`VerifyCA`/`VerifyFull` cases. The suites create and drop databases, roles and other objects, so use a
+dedicated test instance:
 
 ```powershell
 $env:OPENGAUSS_TEST_DB = 'Host=127.0.0.1;Port=15432;Username=gaussdb;Password=...;Database=postgres'
 $env:OPENGAUSS_TEST_CA = 'C:\path\to\ca.crt'
-```
-
-The suites create and drop databases, roles and other objects, so use a dedicated test instance. The
-script below builds once and runs the core, plugin, NodaTime and ADO.NET specification suites
-sequentially per target framework on `net8.0`, `net9.0` and `net10.0`, writing TRX results under
-`TestResults/Live`. The upstream tests expect a `gaussdb` schema; see the Live Verification Record in
-the progress document for the scratch-database setup used on 7.0.0:
-
-```powershell
 ./eng/Test-Live.ps1
 ```
+
+The live suites expect a `gaussdb` schema with `search_path=gaussdb, public`; see the
+[live verification record](docs/opengauss-connector-progress.md) for the scratch-database setup used on
+7.0.0. Notifications/Wait and the replication smoke tests require `enable_thread_pool=off` on port 5432;
+the default thread-pool mode skips the two notification receive cases and the replication smoke tests.
 
 ## Continuous integration
 
@@ -139,7 +250,9 @@ run them locally with `OPENGAUSS_TEST_DB` as shown above.
 Start at [docs/README.md](docs/README.md). The [driver design](docs/opengauss-connector-design.md) explains
 the porting strategy and the acceptance criteria; the [feature matrix](docs/opengauss-connector-feature-matrix.md)
 tracks each capability against JDBC and server evidence; the [development progress](docs/opengauss-connector-progress.md)
-document records what is done, what is pending and how verification results are logged.
+document records what is done, what is pending and how verification results are logged. The
+[remaining scope and release notes](docs/openGauss-expansion-plan.md) list the verified additions, the
+temporarily deferred items and the release checklist.
 
 ## License
 
