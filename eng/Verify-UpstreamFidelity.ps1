@@ -210,6 +210,19 @@ $expected = @(
     'tests/OpenGaussConnector.Tests/FunctionTests.cs'
     'tests/OpenGaussConnector.Tests/NotificationTests.cs'
     'tests/OpenGaussConnector.Tests/ReaderNewSchemaTests.cs'
+    # D38: v0.2.0 parameter/type/metadata/savepoint contract fixes and their regressions.
+    'src/OpenGaussConnector/Internal/TypeHandlers/NumericHandlers/Int32Handler.cs'
+    'src/OpenGaussConnector/Internal/TypeHandlers/NumericHandlers/Int64Handler.cs'
+    'src/OpenGaussConnector/Internal/TypeHandlers/NumericHandlers/NumericHandler.cs'
+    'src/OpenGaussConnector/OpenGaussTransaction.cs'
+    'src/OpenGaussConnector/Schema/DbColumnSchemaGenerator.cs'
+    'src/OpenGaussConnector/Schema/OpenGaussDbColumn.cs'
+    'tests/OpenGaussConnector.Tests/CompatibilityModeTypeTests.cs'
+    'tests/OpenGaussConnector.Tests/OpenGaussParameterTests.cs'
+    'tests/OpenGaussConnector.Tests/ReaderOldSchemaTests.cs'
+    'tests/OpenGaussConnector.Tests/TransactionTests.cs'
+    'tests/OpenGaussConnector.Tests/Types/MiscTypeTests.cs'
+    'tests/OpenGaussConnector.Tests/Types/TextTests.cs'
 )
 
 # Upstream files with no counterpart: renamed connector files and the dropped NodaTime assembly info.

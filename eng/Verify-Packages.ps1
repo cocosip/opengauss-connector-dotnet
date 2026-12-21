@@ -5,9 +5,9 @@ Packs the seven packages, inspects them, and consumes them from a throwaway proj
 .DESCRIPTION
 Verifies the publishable surface of this repository:
 
-1. `dotnet pack` produces the six packages plus core and their symbol packages.
+1. `dotnet pack` produces the seven packages and their symbol packages.
 2. Every package carries the five target-framework assets, the license, the icon and the expected
-   dependency floor (`OpenGaussConnector` 0.1.0 is a minimum, not an exact pin).
+   dependency floor (`OpenGaussConnector` uses the same version, resolved as a minimum).
 3. Throwaway consumers restore from the produced folder only: a netstandard2.0 and a netstandard2.1
    library prove the standard assets resolve, and net8.0/net9.0/net10.0 console apps build and run
    against all seven packages.
@@ -39,7 +39,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$version = '0.1.0'
+[xml] $buildProperties = Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw
+$version = ((@($buildProperties.Project.PropertyGroup.Version) | Where-Object { $_ }) -join '').Trim()
+if ([string]::IsNullOrWhiteSpace($version)) { throw 'Directory.Build.props does not define <Version>.' }
+$numericVersionParts = @((($version -split '-', 2)[0]).Split('.') + '0', '0', '0', '0')
+$expectedAssemblyVersion = ($numericVersionParts[0..3]) -join '.'
 $targetFrameworks = @('netstandard2.0', 'netstandard2.1', 'net8.0', 'net9.0', 'net10.0')
 $extensionPackages = @(
     'OpenGaussConnector.DependencyInjection',
@@ -384,7 +388,7 @@ if (providerAssemblies.Length != 7)
 foreach (var assembly in providerAssemblies)
 {
     var name = assembly.GetName();
-    if (name.Version!.ToString() != "0.1.0.0")
+    if (name.Version!.ToString() != "__EXPECTED_ASSEMBLY_VERSION__")
         throw new Exception($"{name.Name} has version {name.Version}");
     if (!assembly.Location.StartsWith(AppContext.BaseDirectory, StringComparison.OrdinalIgnoreCase))
         throw new Exception($"{name.Name} was loaded from {assembly.Location}");
@@ -416,6 +420,7 @@ if (!string.IsNullOrWhiteSpace(liveConnectionString))
 Console.WriteLine($"consumer ok ({targetFramework}): " + string.Join(", ",
     new[] { "core", "data source", "di", "extensions", "tracing" }) + " · " + string.Join(", ", providerAssemblies.Select(a => a.GetName().Name)));
 '@
+            $program = $program.Replace('__EXPECTED_ASSEMBLY_VERSION__', $expectedAssemblyVersion)
             Set-Content (Join-Path $project 'Program.cs') $program
 
             & dotnet restore (Join-Path $project 'consume.csproj') --nologo --packages $cache

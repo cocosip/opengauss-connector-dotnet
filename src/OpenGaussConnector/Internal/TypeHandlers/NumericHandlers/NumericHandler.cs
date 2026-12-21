@@ -21,6 +21,7 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
     /// </remarks>
     public partial class NumericHandler : OpenGaussTypeHandler<decimal>,
         IOpenGaussTypeHandler<byte>, IOpenGaussTypeHandler<short>, IOpenGaussTypeHandler<int>, IOpenGaussTypeHandler<long>,
+        IOpenGaussTypeHandler<ulong>,
         IOpenGaussTypeHandler<float>, IOpenGaussTypeHandler<double>, IOpenGaussTypeHandler<BigInteger>
     {
         public NumericHandler(PostgresType pgType) : base(pgType) {}
@@ -131,6 +132,9 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
 
         async ValueTask<long> IOpenGaussTypeHandler<long>.Read(OpenGaussReadBuffer buf, int len, bool async, FieldDescription? fieldDescription)
             => (long)await Read(buf, len, async, fieldDescription);
+
+        async ValueTask<ulong> IOpenGaussTypeHandler<ulong>.Read(OpenGaussReadBuffer buf, int len, bool async, FieldDescription? fieldDescription)
+            => checked((ulong)await Read(buf, len, async, fieldDescription));
 
         async ValueTask<float> IOpenGaussTypeHandler<float>.Read(OpenGaussReadBuffer buf, int len, bool async, FieldDescription? fieldDescription)
             => (float)await Read(buf, len, async, fieldDescription);
@@ -275,6 +279,9 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
         public int ValidateAndGetLength(long value, ref OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter)
             => ValidateAndGetLength((decimal)value, ref lengthCache, parameter);
         /// <inheritdoc />
+        public int ValidateAndGetLength(ulong value, ref OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter)
+            => ValidateAndGetLength((decimal)value, ref lengthCache, parameter);
+        /// <inheritdoc />
         public int ValidateAndGetLength(float value, ref OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter)
             => ValidateAndGetLength((decimal)value, ref lengthCache, parameter);
         /// <inheritdoc />
@@ -345,6 +352,9 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
             => Write((decimal)value, buf, lengthCache, parameter, async, cancellationToken);
         /// <inheritdoc />
         public Task Write(long value, OpenGaussWriteBuffer buf, OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter, bool async, CancellationToken cancellationToken = default)
+            => Write((decimal)value, buf, lengthCache, parameter, async, cancellationToken);
+        /// <inheritdoc />
+        public Task Write(ulong value, OpenGaussWriteBuffer buf, OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter, bool async, CancellationToken cancellationToken = default)
             => Write((decimal)value, buf, lengthCache, parameter, async, cancellationToken);
         /// <inheritdoc />
         public Task Write(byte value, OpenGaussWriteBuffer buf, OpenGaussLengthCache? lengthCache, OpenGaussParameter? parameter, bool async, CancellationToken cancellationToken = default)

@@ -548,6 +548,60 @@ namespace OpenGaussConnector.Types
 
         #endregion
 
+        #region openGauss B-mode (MySQL compatibility) types
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "uint1" type.
+        /// </summary>
+        UInt1 = 68,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "uint2" type.
+        /// </summary>
+        UInt2 = 69,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "uint4" type.
+        /// </summary>
+        UInt4 = 70,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "uint8" type.
+        /// </summary>
+        UInt8 = 71,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "year" type.
+        /// </summary>
+        Year = 72,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "varbinary" type.
+        /// </summary>
+        Varbinary = 73,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "binary" type.
+        /// </summary>
+        Binary = 74,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "tinyblob" type.
+        /// </summary>
+        TinyBlob = 75,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "mediumblob" type.
+        /// </summary>
+        MediumBlob = 76,
+
+        /// <summary>
+        /// Corresponds to the openGauss B-mode "longblob" type.
+        /// </summary>
+        LongBlob = 77,
+
+        #endregion
+
         #region Range types
 
         /// <summary>

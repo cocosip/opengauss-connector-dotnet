@@ -6,14 +6,16 @@ in the documents below.
 
 ## Current status at a glance
 
-- **Preview release** (version from `Directory.Build.props`) — seven packages: core, DependencyInjection,
-  GeoJSON, Json.NET, NetTopologySuite, NodaTime and OpenTelemetry; five assets each (`netstandard2.0`,
-  `netstandard2.1`, `net8.0`, `net9.0`, `net10.0`). Not yet published to NuGet.
-- **Build and offline gates pass (2026-12-21)** — Release build 0 warnings/0 errors; `Test-Offline.ps1`
-  864 passed; `Verify-Packages.ps1` 7 packages × 5 assets passed; `Verify-UpstreamFidelity.ps1` no
-  unexpected differences.
-- **Live evidence is openGauss 7.0.0 LTS, single node** — PG core 3026 passed / 325 skipped / 0 failed on
-  net8.0, net9.0 and net10.0; A core net10.0 3022 / 329 / 0; B focused net10.0 12 / 3 / 0;
+- **0.2.0 release preparation** (version from `Directory.Build.props`) — seven packages: core,
+  DependencyInjection, GeoJSON, Json.NET, NetTopologySuite, NodaTime and OpenTelemetry; five assets each
+  (`netstandard2.0`, `netstandard2.1`, `net8.0`, `net9.0`, `net10.0`). Publishing is triggered by the
+  matching `v0.2.0` tag after merge; see the [0.2.0 release notes](openGauss-expansion-plan.md#020-release-notes).
+- **Build and offline gates pass (2026-12-21)** — Release build 0 warnings/0 errors; plain `dotnet test`
+  without a live connection passes in Debug and Release (864 offline cases); `Test-Offline.ps1` 864 passed;
+  `Verify-Packages.ps1` 7 packages × 5 assets at 0.2.0 passed; `Verify-UpstreamFidelity.ps1` no unexpected
+  differences.
+- **Live evidence is openGauss 7.0.0 LTS, single node** — PG full core 3046 passed / 324 skipped / 0 failed
+  on net8.0, net9.0 and net10.0; A full core net10.0 3042 / 328 / 0; B focused net10.0 13 / 3 / 0;
   Json.NET 22 passed / 2 skipped, NodaTime 60 / 40, ADO.NET specification 200 / 0 per runtime. Focused
   runs also pass for TLS trusted-root verification, CSV COPY, notifications/Wait and pgoutput
   insert/update/delete (the last two require `enable_thread_pool=off` on port 5432).
@@ -51,7 +53,7 @@ in the documents below.
 | `OpenGaussConnector.OpenTelemetry` | [Tracing setup, options and sensitive-data defaults](../src/OpenGaussConnector.OpenTelemetry/README.md) |
 
 The design baseline was updated on 2026-11-24; implementation and acceptance status was refreshed on
-2026-12-21. The first release contains seven packages — core, dependency injection, GeoJSON, Json.NET,
+2026-12-21. The 0.2.0 release contains seven packages — core, dependency injection, GeoJSON, Json.NET,
 NetTopologySuite, NodaTime and OpenTelemetry — each built for five target frameworks. JDBC release
 differences and the server versions to verify are in the [feature matrix](opengauss-connector-feature-matrix.md).
 Implementation and acceptance status is in [development progress](opengauss-connector-progress.md).

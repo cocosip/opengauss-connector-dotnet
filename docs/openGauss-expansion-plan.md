@@ -1,12 +1,30 @@
 # openGauss Connector — Remaining Scope and Release Notes
 
-Updated 2026-12-21. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment details are in `D:\db-install\openGauss-172.16.2.101-部署与账号手册.md`.
+Updated 2026-12-21. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment and account details are kept in the deployment manual outside this repository.
 
 ## Release position
 
 The current preview release covers the capabilities verified on the supplied openGauss 7.0.0 single-node instance. It does not claim full openGauss 6.0.6/7.0.0 compatibility. The release checklist is: Release build with 0 warnings/errors, offline tests, seven-package verification, the current live core results, and these documented limitations.
 
 Some capabilities only work with a non-default server setting. Notifications/Wait and logical replication are verified with `enable_thread_pool=off` on port 5432; the default `enable_thread_pool=on` deployment rejects `LISTEN` with SQLSTATE 0A000 and requires HA port 5433 for replication. Those default-mode paths are marked **temporarily not done** below.
+
+## 0.2.0 release notes
+
+Prepared 2026-12-21. The version is single-sourced from `<Version>` in `Directory.Build.props`; pushing the matching `v0.2.0` tag after merging is the publication trigger. No tag or NuGet publication is performed by this preparation.
+
+- Fixed-length `DbType.StringFixedLength` / `AnsiStringFixedLength` parameters now map to `character` instead of `text`.
+- `OpenGaussParameter.DataTypeName` accepts common bundled aliases, `(n)` / `(p,s)` modifiers, time-zone modifiers and array suffixes for handler selection. Explicit `DataTypeName`, `DbType` and `OpenGaussDbType` are mutually exclusive and the getters agree with the last explicit setting; unknown or invalid names throw `NotSupportedException` (or report `Object` / `Unknown` before binding, as documented).
+- Added public `OpenGaussDbType` values and bidirectional mappings for B-mode `uint1/2/4/8`, `year`, `varbinary`, `binary`, `tinyblob`, `mediumblob` and `longblob`.
+- Added cross-mode `DbType.SByte/UInt16/UInt32/UInt64` mappings and unsigned CLR handling (`sbyte`, `ushort`, `uint`, `ulong`) in the numeric handlers.
+- `GetColumnSchema` and `GetSchemaTable` now set `IsIdentity` and `IsAutoIncrement` for openGauss identity columns in PG, A and B modes via `information_schema.columns`.
+- Savepoint names now use mode-aware quoting: backticks in B mode and double quotes elsewhere. openGauss 7.0.0 B mode cannot represent an embedded backtick in an identifier (verified directly with `gsql`); the connector rejects that name with a clear `NotSupportedException` before sending SQL.
+- Upstream fidelity verification records these intentional changes as deviation D38.
+
+Protocol and server boundaries that remain intentionally unchanged:
+
+- PostgreSQL Parse/Bind carries parameter type OIDs but not typmods. Explicit `(n)` / `(p,s)` names select the right base handler; exact length/precision enforcement remains dependent on the target column or an explicit SQL cast. The connector does not rewrite SQL to emulate typmod.
+- B-mode-only types remain explicit `OpenGaussDbType` / `DataTypeName` choices; standard unsigned `DbType` mappings are cross-mode safe.
+- EF Core provider features such as native arrays / `EF.Parameter(array)` are provider-side work; the connector already supports array parameters.
 
 ## Completed in the current scope
 
@@ -16,7 +34,7 @@ Some capabilities only work with a non-default server setting. Notifications/Wai
 - E10 notifications: `NotificationTests` is restored. `OpenGaussConnection.Wait`/`WaitAsync` now probe openGauss idle connections with a Sync at the keepalive interval (1 second fallback when KeepAlive is unset), which flushes pending LISTEN/NOTIFY frames. With `enable_thread_pool=off` all 6 cases pass (sync/async receive, timeout, cancellation, multiplexing rejection). Under the default `enable_thread_pool=on`, the two receive cases are skipped because the server rejects LISTEN (0A000); timeout/cancellation/multiplexing cases pass.
 - JSON and text handlers: `ArraySegment<char>` reading is implemented and the previously ignored JSON/Json.NET round-trip tests now pass live (4 core + 2 Json.NET cases). `OpenGaussTsQuery.GetHashCode` no longer throws.
 - Legacy/infinity behavior: the AppContext-opt-in tests that are compiled out in RELEASE were run in the Debug configuration on 2026-12-21: core `LegacyDateTimeTests` + `DateTimeInfinityTests` 45 passed; NodaTime `LegacyNodaTimeTests` + `NodaTimeInfinityTests` (both switches) 38 passed. The Release matrix remains the default-mode baseline.
-- B-mode focused: `CompatibilityModeTypeTests`, `ProcedureTests` and `FetchSizeTests` passed 12 / skipped 3 / failed 0 on `appdb_b` (2026-12-21). The skips are the three PG/A stored-procedure `CALL` cases that do not apply to the B dialect.
+- B-mode focused: `CompatibilityModeTypeTests`, `ProcedureTests` and `FetchSizeTests` passed 13 / skipped 3 / failed 0 on `appdb_b` (2026-12-21). The skips are the three PG/A stored-procedure `CALL` cases that do not apply to the B dialect.
 - CI live database testing is intentionally not part of this repository: CI has no database environment. `.github/workflows/ci-cd.yml` runs only offline build/tests/packages; live suites run manually with `OPENGAUSS_TEST_DB`.
 
 ## Temporarily not done (server, environment or scope)
@@ -33,8 +51,7 @@ These items are intentionally not being implemented or claimed for the current r
 | E10 LISTEN/NOTIFY under default thread-pool mode | `enable_thread_pool=on` rejects `LISTEN` with 0A000 `LISTEN is not supported in thread pool mode`; with `enable_thread_pool=off` notifications, Wait and WaitAsync pass | Temporarily not done for the default deployment; verified alternative is documented |
 | E13 distributed transactions | `DistributedTransactionTests` is compiled only under `DISTRIBUTED_TRANSACTIONS`; modern .NET `System.Transactions` does not support distributed promotion, and the flag is not defined for any target | Temporarily not done; only local `TransactionScope` enlistment is verified |
 | T04 multirange, ltree/lquery/ltxtquery, macaddr8, domains over arrays/arrays of domains | `multirange` types absent; `ltree`/`lquery`/`ltxtquery`/`macaddr8` types do not exist; `DOMAIN` array construction fails with `DOMAIN is not yet supported`; those extensions are not in `pg_available_extensions` | Temporarily not done; base range/composite/enum/domain cases stay verified |
-| T05 full B-mode suite and B refcursor | Only focused B tests are accepted (12 passed / 3 skipped); the exploratory full B run is not a support commitment; single-query B procedure bodies reject cursor-open syntax and refcursor | Temporarily not done beyond the focused B path |
-| T06 IDENTITY column metadata | openGauss accepts `GENERATED ... AS IDENTITY` as a serial column but does not report it as autoincrement in column metadata | Temporarily not done; serial autoincrement still passes |
+| T05 full B-mode suite and B refcursor | Only focused B tests are accepted (13 passed / 3 skipped); the exploratory full B run is not a support commitment; single-query B procedure bodies reject cursor-open syntax and refcursor | Temporarily not done beyond the focused B path |
 | T06 named function arguments | openGauss 7.0.0 has `make_timestamp` but does not support named function argument notation (`:=`/`=>`), which the named stored-procedure parameter test uses | Temporarily not done; test skips with an explicit openGauss reason |
 | X01 GeoJSON / X03 NetTopologySuite live acceptance | Server has no `postgis` extension in `pg_available_extensions`; GeoJSON/NTS live cases are skipped (22 Json.NET cases pass; 54 PostGIS-dependent cases skip) | Temporarily not done; offline registration/mapping tests remain |
 | X04 NodaTime multirange | openGauss 7.0.0 has no multirange types (11 cases skipped); legacy/infinity opt-in tests were verified in Debug | Multirange temporarily not done; other NodaTime paths verified |

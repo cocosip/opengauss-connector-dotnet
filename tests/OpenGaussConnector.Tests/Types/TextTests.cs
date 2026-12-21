@@ -158,6 +158,69 @@ namespace OpenGaussConnector.Tests.Types
             Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo("SomeString"));
         }
 
+        [Test]
+        public async Task Fixed_length_DbTypes_bind_as_character()
+        {
+            using var conn = await OpenConnectionAsync();
+            foreach (var dbType in new[] { DbType.StringFixedLength, DbType.AnsiStringFixedLength })
+            {
+                using var cmd = new OpenGaussCommand("SELECT @p, pg_typeof(@p)::text", conn);
+                cmd.Parameters.Add(new OpenGaussParameter("p", dbType) { Value = "abc", Size = 5 });
+                using var reader = await cmd.ExecuteReaderAsync();
+                reader.Read();
+                Assert.That(reader.GetString(0), Is.EqualTo("abc"));
+                Assert.That(reader.GetDataTypeName(0), Is.EqualTo("character"));
+                Assert.That(reader.GetString(1), Is.EqualTo("character"));
+            }
+        }
+
+        [Test]
+        public async Task DataTypeName_modifiers_resolve_to_the_base_handler()
+        {
+            using var conn = await OpenConnectionAsync();
+            var cases = new (string TypeName, string Expected, object Value)[]
+            {
+                ("character varying(100)", "character varying", "abc"),
+                ("varchar(100)", "character varying", "abc"),
+                ("character(5)", "character", "ab"),
+                ("char(5)", "character", "ab"),
+                ("numeric(10,2)", "numeric", 12.34m),
+                ("timestamp(3) with time zone", "timestamp with time zone", new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero)),
+                ("timestamp(3) without time zone", "timestamp without time zone", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Unspecified)),
+                ("interval(2)", "interval", TimeSpan.FromSeconds(2)),
+                ("varchar(10)[]", "character varying[]", new[] { "a", "b" }),
+                ("character varying(20)[]", "character varying[]", new[] { "a", "b" }),
+                ("integer[]", "integer[]", new[] { 1, 2 }),
+            };
+
+            foreach (var c in cases)
+            {
+                using var cmd = new OpenGaussCommand("SELECT @p, pg_typeof(@p)::text", conn);
+                cmd.Parameters.Add(new OpenGaussParameter("p", c.Value) { DataTypeName = c.TypeName });
+                using var reader = await cmd.ExecuteReaderAsync();
+                reader.Read();
+                Assert.That(reader.GetDataTypeName(0), Is.EqualTo(c.Expected), c.TypeName);
+                var serverType = reader.GetString(1);
+                if (conn.CompatibilityMode == OpenGaussCompatibilityMode.B && c.Expected == "numeric")
+                    Assert.That(serverType, Is.EqualTo("number"), c.TypeName);
+                else
+                    Assert.That(serverType, Is.EqualTo(c.Expected), c.TypeName);
+            }
+        }
+
+        [Test]
+        public async Task Invalid_DataTypeName_throws_NotSupportedException()
+        {
+            using var conn = await OpenConnectionAsync();
+            foreach (var typeName in new[] { "no_such_type", "integer(5)", "character varying(abc)" })
+            {
+                using var cmd = new OpenGaussCommand("SELECT @p", conn);
+                cmd.Parameters.Add(new OpenGaussParameter("p", 1) { DataTypeName = typeName });
+                Assert.That(async () => await cmd.ExecuteScalarAsync(),
+                    Throws.InstanceOf<NotSupportedException>(), typeName);
+            }
+        }
+
         [Test, Description("Tests the PostgreSQL internal \"char\" type")]
         public async Task Internal_char()
         {

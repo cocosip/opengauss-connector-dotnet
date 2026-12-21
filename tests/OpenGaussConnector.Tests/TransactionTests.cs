@@ -421,6 +421,44 @@ namespace OpenGaussConnector.Tests
             tx.Rollback("a;b");
         }
 
+        [Test]
+        public async Task Savepoint_quoted_special_names()
+        {
+            await using var conn = await OpenConnectionAsync();
+            foreach (var name in new[] { "a;b", "MixedCase", "sp with space", "a\"b" })
+            {
+                await using var tx = conn.BeginTransaction();
+                tx.Save(name);
+                using var cmd = new OpenGaussCommand("SELECT 1", conn) { Transaction = tx };
+                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+                tx.Rollback(name);
+                await tx.CommitAsync();
+            }
+        }
+
+        [Test]
+        public async Task Savepoint_backtick_name_contract()
+        {
+            await using var conn = await OpenConnectionAsync();
+            await using var tx = conn.BeginTransaction();
+            if (conn.CompatibilityMode == OpenGaussCompatibilityMode.B)
+            {
+                Assert.That(() => tx.Save("a`b"), Throws.InstanceOf<NotSupportedException>().With.Message.Contains("backticks"));
+                Assert.That(() => tx.Rollback("a`b"), Throws.InstanceOf<NotSupportedException>().With.Message.Contains("backticks"));
+                Assert.That(() => tx.Release("a`b"), Throws.InstanceOf<NotSupportedException>().With.Message.Contains("backticks"));
+                await tx.RollbackAsync();
+            }
+            else
+            {
+                tx.Save("a`b");
+                using var cmd = new OpenGaussCommand("SELECT 1", conn) { Transaction = tx };
+                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+                tx.Rollback("a`b");
+                tx.Release("a`b");
+                await tx.CommitAsync();
+            }
+        }
+
         [Test(Description = "Makes sure that creating a savepoint doesn't perform an additional roundtrip, but prepends to the next command")]
         public async Task Savepoint_prepends()
         {

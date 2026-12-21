@@ -1,20 +1,21 @@
 # openGauss ADO.NET Driver Development Progress
 
-Updated 2026-12-21 · preview scope (package version defined in `Directory.Build.props`)
+Updated 2026-12-21 · 0.2.0 release preparation (package version single-sourced from `Directory.Build.props`)
 
 This is the current implementation and verification status. The historical feature matrix is in [opengauss-connector-feature-matrix.md](opengauss-connector-feature-matrix.md), upstream deviations in [opengauss-connector-import.md](opengauss-connector-import.md), and remaining actions/limits in [openGauss-expansion-plan.md](openGauss-expansion-plan.md).
 
 ## Release readiness
 
-The current preview scope is technically ready for the capabilities listed under “Supported and verified” below. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan.
+The 0.2.0 release candidate is technically ready for the capabilities listed under “Supported and verified” below. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan; the user-facing change list is in the [0.2.0 release notes](openGauss-expansion-plan.md#020-release-notes).
 
 Latest checks (2026-12-21):
 
 - `dotnet build OpenGaussConnector.slnx -c Release`: 0 warnings / 0 errors.
+- Plain `dotnet test OpenGaussConnector.slnx` with neither `OPENGAUSS_TEST_DB` nor `NPGSQL_TEST_DB` set: passed in Debug and Release; 864 offline cases passed, 0 failed; the server-only projects select no tests (deviation D39).
 - `eng/Test-Offline.ps1 -Configuration Release`: passed; 864 cases across net8.0/net9.0/net10.0 (DependencyInjection 24, Extensions 16, core offline 248 per runtime).
-- `eng/Verify-Packages.ps1 -Configuration Release`: passed; 7 packages, 5 assets each, netstandard2.0/2.1/net8.0/net9.0/net10.0 consumers and net48 via the netstandard2.0 asset.
+- `eng/Verify-Packages.ps1 -Configuration Release`: passed for version `0.2.0`; 7 packages, 5 assets each, netstandard2.0/2.1/net8.0/net9.0/net10.0 consumers and net48 via the netstandard2.0 asset.
 - `eng/Verify-UpstreamFidelity.ps1`: `no unexpected differences`.
-- Live core tests on the supplied openGauss 7.0.0 single-node instance are recorded below (fresh matrix runs 2026-12-21).
+- Live tests on the supplied openGauss 7.0.0 single-node instance are recorded below (full PG net8.0/net9.0/net10.0 and full A net10.0 runs, plus focused B runs on 2026-12-21).
 
 ## Supported and verified
 
@@ -23,9 +24,9 @@ Latest checks (2026-12-21):
 | Packaging | Done | Seven packages: core, DependencyInjection, GeoJSON, Json.NET, NetTopologySuite, NodaTime, OpenTelemetry; five target frameworks each. |
 | Core driver | Done | Connections, commands, parameters, readers, transactions, batches, pooling, type mapping, metadata, DataSource/DI, server version and compatibility mode (`Auto`, PG/A/B/C/D). |
 | Extensions | Partially verified | Json.NET 22 live cases pass (2 skipped for upstream issue 2568 across json/jsonb); NodaTime 60 passed / 40 skipped; OpenTelemetry offline registration/redaction and live tracing tests pass. GeoJSON and NetTopologySuite have offline registration/mapping tests only because the server has no PostGIS. |
-| Metadata / DataAdapter | Done | `GetSchema` `DataTypes`/`Columns`/`Extensions`/`Sequences`/`Indexes`/`Databases`/`Users`; 21 `DataAdapterTests` pass live on PG and A. IDENTITY column metadata and named stored-procedure arguments are temporarily not done (server behaviour below). |
+| Metadata / DataAdapter | Done | `GetSchema` `DataTypes`/`Columns`/`Extensions`/`Sequences`/`Indexes`/`Databases`/`Users`; 21 `DataAdapterTests` pass live on PG and A. `GetColumnSchema`/`GetSchemaTable` now report `IsIdentity` and `IsAutoIncrement` for openGauss identity columns in PG/A/B. Named stored-procedure arguments remain temporarily not done (server behaviour below). |
 | Multiplexing / pooling | Done with documented exclusions | Ambient `TransactionScope` enlistment and idle keepalive; standard connection pooling. Upstream exclusions such as `ReloadTypes`, keepalive and explicit prepare under multiplexing remain skipped and are not claimed. |
-| Types | Done for server-supported types | Built-in handlers, vector/halfvec/sparsevec (T09), range/composite/enum/domain (T04), and B-mode-only scalar types `uint1/2/4/8`, `year`, `varbinary`, `binary`, `tinyblob/mediumblob/longblob` with arrays (T05). `ArraySegment<char>` reading is now implemented; JSON core cases 36/36 pass. Multirange, ltree/lquery/ltxtquery, macaddr8 and domain arrays are temporarily not done because the server lacks the types/extensions. |
+| Types | Done for server-supported types | Built-in handlers, vector/halfvec/sparsevec (T09), range/composite/enum/domain (T04), and B-mode-only scalar types `uint1/2/4/8`, `year`, `varbinary`, `binary`, `tinyblob/mediumblob/longblob` with arrays (T05). B-mode types now also have public `OpenGaussDbType` values and type-name mappings; fixed-length types map to `character`; explicit `DataTypeName` modifiers/aliases/arrays resolve; standard unsigned `DbType` values and CLR values map to cross-mode types. `ArraySegment<char>` reading is implemented; JSON core cases 36/36 pass. Multirange, ltree/lquery/ltxtquery, macaddr8 and domain arrays are temporarily not done because the server lacks the types/extensions. |
 | Large objects | Done (live 7.0.0) | `LargeObjectTests` create/open/read-write/seek/length/block-size/unlink pass on `appdb` for all three TFMs. |
 | Batch features | Done (live 7.0.0) | E04 generated keys (`RETURNING`), E05 `ReWriteBatchedInserts`, E07 FetchSize portal batching for single and multiple commands via `OpenGaussCommand.FetchSize` / `OpenGaussBatch.FetchSize`. |
 | COPY | Done (live 7.0.0) | E06 text, binary, raw binary and CSV import/export pass live: 89 passed / 11 skipped in the 2026-12-21 full core run. CSV cases cover `FORMAT csv`, `HEADER true`, quoting, embedded commas and NULL; remaining skips are upstream explicit/multiplexing exclusions. |
@@ -49,7 +50,7 @@ With `enable_thread_pool=on`, openGauss requires logical replication connections
 - gsql and both the C# driver and official Java openGauss JDBC 7.0.0 fail or time out on port 5433 (`EndOfStreamException` / inner `EOFException`);
 - a raw TCP startup with `replication=database` receives no bytes and is closed after about 5 seconds; SSLRequest is also ignored.
 
-This HA-port failure is reproducible with the official Java driver, so it is not a C#-only missing feature. It is a server/deployment limitation of this openGauss 7.0.0 single-node instance. Streaming currently requires `enable_thread_pool=off`; thread-pool HA-port client compatibility is marked temporarily not done. `pg_replication_slots` on openGauss has no `active_pid` column, so slot cleanup retries `pg_drop_replication_slot` instead of querying that PostgreSQL-only column. Authentication/network details are recorded in `D:\db-install\openGauss-172.16.2.101-部署与账号手册.md`.
+This HA-port failure is reproducible with the official Java driver, so it is not a C#-only missing feature. It is a server/deployment limitation of this openGauss 7.0.0 single-node instance. Streaming currently requires `enable_thread_pool=off`; thread-pool HA-port client compatibility is marked temporarily not done. `pg_replication_slots` on openGauss has no `active_pid` column, so slot cleanup retries `pg_drop_replication_slot` instead of querying that PostgreSQL-only column. Authentication/network details are kept in the deployment manual outside this repository.
 
 ## Live verification matrix
 
@@ -57,11 +58,11 @@ Environment: one openGauss 7.0.0 LTS instance at `172.16.2.101:5432`, `ssl=on`; 
 
 | Target (core suite, ogadmin unless noted) | net8.0 | net9.0 | net10.0 |
 | --- | --- | --- | --- |
-| `appdb` (PG) | 3026 passed / 325 skipped / 0 failed | 3026 passed / 325 skipped / 0 failed | 3026 passed / 325 skipped / 0 failed |
-| `appdb_a` (A) | not run | not run | 3022 passed / 329 skipped / 0 failed |
-| `appdb_b` (B) focused | not run | not run | 12 passed / 3 skipped / 0 failed (`CompatibilityModeTypeTests`, `ProcedureTests`, `FetchSizeTests`) |
+| `appdb` (PG) | full core suite: 3046 passed / 324 skipped / 0 failed | full core suite: 3046 passed / 324 skipped / 0 failed | full core suite: 3046 passed / 324 skipped / 0 failed |
+| `appdb_a` (A) | not run in this increment | not run in this increment | full core suite: 3042 passed / 328 skipped / 0 failed (includes 22 passed / 1 expected skip for the new regression tests) |
+| `appdb_b` (B) focused or targeted | not run in this increment | not run in this increment | focused fixtures: 13 passed / 3 skipped / 0 failed (`CompatibilityModeTypeTests`, `ProcedureTests`, `FetchSizeTests`); new parameter/type/identity/savepoint tests: 23 passed / 0 skipped |
 
-The table uses the `dotnet test` console totals. The TRX files list explicit/ignored definitions as `NotExecuted` in addition to the console skipped count (for example PG net10: 3026 passed + 346 `NotExecuted` rows) — both describe the same run; use TRX results when enumerating individual cases.
+The table uses the `dotnet test` console totals. The TRX files list explicit/ignored definitions as `NotExecuted` in addition to the console skipped count — both describe the same run; use TRX results when enumerating individual cases.
 
 A-mode JsonPath quoted-member syntax (`'$."varname"'`, SQLSTATE 22P02) is rejected by openGauss A mode. `JsonPathTests` skips only those quoted-member cases in A mode (deviation D33); PG still passes 8/8 and A runs the unquoted case.
 
@@ -87,7 +88,7 @@ The complete evidence table is in [openGauss-expansion-plan.md](openGauss-expans
 - **C06 Unix socket, C09 real standby/failover:** Windows test client and single-node minimal deployment respectively; temporarily not done (C09 mock tests remain unit coverage only).
 - **C10 ATF, C11 oGRAC, C12 TLCP/full encryption:** evaluated only; temporarily not done and out of this preview's scope.
 - **E13 distributed transactions:** `DistributedTransactionTests` is compiled out on all current targets (`DISTRIBUTED_TRANSACTIONS` is not defined); modern .NET `System.Transactions` lacks distributed promotion. Only local `TransactionScope` enlistment is verified.
-- **T04/T05/T06 server gaps:** multirange, ltree/lquery/ltxtquery, macaddr8 and domain arrays are absent/unsupported; full B-mode suite and B refcursor are not claimed beyond the focused 12-test path; IDENTITY metadata and named stored-procedure argument notation are temporarily not done.
+- **T04/T05/T06 server gaps:** multirange, ltree/lquery/ltxtquery, macaddr8 and domain arrays are absent/unsupported; full B-mode suite and B refcursor are not claimed beyond the focused B-mode path; named stored-procedure argument notation is temporarily not done.
 - **X01/X03 PostGIS:** server has no `postgis` extension; GeoJSON and NetTopologySuite live acceptance is temporarily not done (offline registration tests remain). Json.NET and NodaTime live behavior is recorded above; NodaTime multirange waits for server support.
 - **Environment/deferred:** no openGauss 6.0.6 instance (6.0.6 matrix unexecuted); catalog/upgrade not verified; Native AOT is not a project target and trimming is probe-only evidence (reflection-heavy POCO JSON, unmapped enums and range `TypeConverter` remain unsafe).
 - **Known platform limit:** a `netstandard2.0`-compiled library calling batch APIs on .NET 6+ can throw `TypeLoadException` (netstandard `DbBatch` shim); multi-target or keep batch calls in the application assembly. See [opengauss-connector-m1.md](opengauss-connector-m1.md).
@@ -95,6 +96,8 @@ The complete evidence table is in [openGauss-expansion-plan.md](openGauss-expans
 ## Running verification
 
 Set `OPENGAUSS_TEST_DB` (legacy `NPGSQL_TEST_DB` fallback is accepted) to a dedicated instance; the live suites create/drop objects and expect schema `gaussdb` with `search_path=gaussdb, public`.
+
+Without either variable, plain `dotnet test OpenGaussConnector.slnx` runs the offline fixtures only (864 cases in Release or Debug) and exits successfully; it does not attempt live connections. Setting the variable runs the live suites normally unless an explicit `--filter` is supplied.
 
 ```powershell
 # Offline

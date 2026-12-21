@@ -36,6 +36,24 @@ await using var dataSource = new OpenGaussDataSourceBuilder(connectionString).Bu
 await using var connection = await dataSource.OpenConnectionAsync();
 ```
 
+## Parameter types and type names
+
+`DbType.StringFixedLength` / `AnsiStringFixedLength` select the `character` handler. `DataTypeName` accepts
+common aliases, modifiers and array suffixes such as `varchar(100)`, `numeric(10,2)`,
+`timestamp(3) with time zone` or `varchar(10)[]`; aliases include `int4`, `bpchar`, `timestamptz` and `varbinary`.
+Setting `DataTypeName`, `DbType` or `OpenGaussDbType` explicitly makes it the authoritative parameter type and
+the getters reflect that choice. An unknown or invalid name throws `NotSupportedException` when the handler is
+resolved.
+
+Standard unsigned mappings (`DbType.SByte`, `UInt16`, `UInt32`, `UInt64`, and CLR `sbyte`, `ushort`, `uint`,
+`ulong`) use cross-mode `smallint`, `integer`, `bigint` and `numeric` targets. B-mode-only types
+`uint1/2/4/8`, `year`, `varbinary`, `binary`, `tinyblob`, `mediumblob` and `longblob` are available through
+explicit `OpenGaussDbType` values or `DataTypeName`.
+
+> **Typmod boundary:** Parse/Bind carries parameter type OIDs but not typmods. A `DataTypeName` such as
+> `varchar(100)` selects the base handler; the length constraint comes from the target column or an explicit
+> SQL cast. The connector does not silently rewrite SQL to emulate typmod.
+
 ## Server version
 
 The driver identifies the openGauss product version from `SELECT version()` on each physical connection.
@@ -55,6 +73,10 @@ and binds parameters in collection order; parameter names are ignored and `@name
 server user variable. A B-mode statement without `?` keeps named `@name`/`:name` rewriting to `$n`.
 In `PG`, `A`, `C` and `D` modes, named `@name`/`:name` placeholders are rewritten to `$n`, and positional
 `$n` placeholders keep working.
+
+`Save`, `Rollback` and `Release` savepoint names are quoted for the active mode. openGauss 7.0.0 B mode cannot
+represent an embedded backtick in an identifier, so a savepoint name containing a backtick throws
+`NotSupportedException` in B mode instead of sending invalid SQL; PG/A modes accept it.
 
 ## Batch INSERT rewriting
 

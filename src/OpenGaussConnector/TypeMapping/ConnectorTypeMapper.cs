@@ -179,62 +179,116 @@ namespace OpenGaussConnector.TypeMapping
 
             lock (_writeLock)
             {
+                if (_handlersByDataTypeName.TryGetValue(typeName, out handler))
+                    return handler;
+
+                if (TryResolveByDataTypeName(typeName, throwOnError, out handler))
+                    return _handlersByDataTypeName[typeName] = handler;
+
+                if (BuiltInTypeHandlerResolver.TryNormalizeDataTypeName(typeName, out var baseName, out var isArray))
+                {
+                    if (isArray)
+                    {
+                        if (TryResolveArrayByElementName(baseName, out handler))
+                            return _handlersByDataTypeName[typeName] = handler;
+                    }
+                    else if (TryResolveByDataTypeName(baseName, shouldThrow: false, out handler))
+                    {
+                        return _handlersByDataTypeName[typeName] = handler;
+                    }
+                }
+
+                if (throwOnError)
+                    throw new NotSupportedException("Could not find PostgreSQL type " + typeName);
+                return null;
+            }
+
+            bool TryResolveByDataTypeName(string name, bool shouldThrow, [NotNullWhen(true)] out OpenGaussTypeHandler? handler)
+            {
                 foreach (var resolver in _resolvers)
                 {
                     try
                     {
-                        if ((handler = resolver.ResolveByDataTypeName(typeName)) is not null)
-                            return _handlersByDataTypeName[typeName] = handler;
+                        if ((handler = resolver.ResolveByDataTypeName(name)) is not null)
+                            return true;
                     }
                     catch (Exception e)
                     {
-                        Log.Error($"Type resolver {resolver.GetType().Name} threw exception while resolving data type name {typeName}", e);
+                        Log.Error($"Type resolver {resolver.GetType().Name} threw exception while resolving data type name {name}", e);
                     }
                 }
 
-                if (DatabaseInfo.GetPostgresTypeByName(typeName) is not { } pgType)
-                    throw new NotSupportedException("Could not find PostgreSQL type " + typeName);
+                if (DatabaseInfo.TryGetPostgresTypeByName(name, out var pgType))
+                {
+                    handler = ResolveByPostgresType(pgType, shouldThrow);
+                    return handler is not null;
+                }
 
+                handler = null;
+                return false;
+            }
+
+            bool TryResolveArrayByElementName(string elementName, [NotNullWhen(true)] out OpenGaussTypeHandler? arrayHandler)
+            {
+                if (DatabaseInfo.TryGetPostgresTypeByName(elementName + "[]", out var pgType) &&
+                    pgType is PostgresArrayType pgArrayType)
+                {
+                    var elementHandler = ResolveByOID(pgArrayType.Element.OID);
+                    arrayHandler = elementHandler.CreateArrayHandler(pgArrayType, Connector.Settings.ArrayNullabilityMode);
+                    return true;
+                }
+
+                if (TryResolveByDataTypeName(elementName, shouldThrow: false, out var elementHandlerWithArray) &&
+                    elementHandlerWithArray.PostgresType.Array is { } pgArrayType2)
+                {
+                    arrayHandler = elementHandlerWithArray.CreateArrayHandler(pgArrayType2, Connector.Settings.ArrayNullabilityMode);
+                    return true;
+                }
+
+                arrayHandler = null;
+                return false;
+            }
+
+            OpenGaussTypeHandler? ResolveByPostgresType(PostgresType pgType, bool shouldThrow)
+            {
                 switch (pgType)
                 {
                 case PostgresArrayType pgArrayType:
                 {
                     var elementHandler = ResolveByOID(pgArrayType.Element.OID);
-                    return _handlersByDataTypeName[typeName] =
-                        elementHandler.CreateArrayHandler(pgArrayType, Connector.Settings.ArrayNullabilityMode);
+                    return elementHandler.CreateArrayHandler(pgArrayType, Connector.Settings.ArrayNullabilityMode);
                 }
 
                 case PostgresRangeType pgRangeType:
                 {
                     var subtypeHandler = ResolveByOID(pgRangeType.Subtype.OID);
-                    return _handlersByDataTypeName[typeName] = subtypeHandler.CreateRangeHandler(pgRangeType);
+                    return subtypeHandler.CreateRangeHandler(pgRangeType);
                 }
 
                 case PostgresMultirangeType pgMultirangeType:
                 {
-                    var subtypeHandler = ResolveByOID(pgMultirangeType.Subrange.Subtype.OID);
-                    return _handlersByDataTypeName[typeName] = subtypeHandler.CreateMultirangeHandler(pgMultirangeType);
+                    var subrangeHandler = ResolveByOID(pgMultirangeType.Subrange.Subtype.OID);
+                    return subrangeHandler.CreateMultirangeHandler(pgMultirangeType);
                 }
 
                 case PostgresEnumType pgEnumType:
                 {
                     // A mapped enum would have been registered in _extraHandlersByDataTypeName and bound above - this is unmapped.
-                    return _handlersByDataTypeName[typeName] =
-                        new UnmappedEnumHandler(pgEnumType, DefaultNameTranslator, Connector.TextEncoding);
+                    return new UnmappedEnumHandler(pgEnumType, DefaultNameTranslator, Connector.TextEncoding);
                 }
 
                 case PostgresDomainType pgDomainType:
-                    return _handlersByDataTypeName[typeName] = ResolveByOID(pgDomainType.BaseType.OID);
+                    return ResolveByOID(pgDomainType.BaseType.OID);
 
                 case PostgresBaseType pgBaseType:
-                    return throwOnError
+                    return shouldThrow
                         ? throw new NotSupportedException($"PostgreSQL type '{pgBaseType}' isn't supported by OpenGauss")
                         : null;
 
                 case PostgresCompositeType pgCompositeType:
                     // We don't support writing unmapped composite types, but we do support reading unmapped composite types.
                     // So when we're invoked from ResolveOID (which is the read path), we don't want to raise an exception.
-                    return throwOnError
+                    return shouldThrow
                         ? throw new NotSupportedException(
                             $"Composite type '{pgCompositeType}' must be mapped with OpenGauss before being used, see the docs.")
                         : null;

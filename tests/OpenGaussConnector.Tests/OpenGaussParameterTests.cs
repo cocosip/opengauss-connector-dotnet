@@ -40,6 +40,101 @@ namespace OpenGaussConnector.Tests
         }
 
         [Test]
+        public void Fixed_length_DbTypes_map_to_char()
+        {
+            foreach (var dbType in new[] { DbType.StringFixedLength, DbType.AnsiStringFixedLength })
+            {
+                var p = new OpenGaussParameter("p", dbType);
+                Assert.That(p.DbType, Is.EqualTo(DbType.StringFixedLength));
+                Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Char));
+                Assert.That(p.DataTypeName, Is.EqualTo("character"));
+            }
+        }
+
+        [Test]
+        public void DataTypeName_is_authoritative_and_reflected_in_type_properties()
+        {
+            var p = new OpenGaussParameter("p", 42) { DbType = DbType.Int32, DataTypeName = "character varying(100)" };
+            Assert.That(p.DataTypeName, Is.EqualTo("character varying(100)"));
+            Assert.That(p.DbType, Is.EqualTo(DbType.String));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
+
+            p.DbType = DbType.Int32;
+            Assert.That(p.DataTypeName, Is.EqualTo("integer"));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
+
+            p.OpenGaussDbType = OpenGaussDbType.Numeric;
+            p.DataTypeName = "numeric(10,2)";
+            Assert.That(p.DbType, Is.EqualTo(DbType.Decimal));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Numeric));
+            Assert.That(p.DataTypeName, Is.EqualTo("numeric(10,2)"));
+        }
+
+        [Test]
+        public void DataTypeName_only_overrides_value_inference()
+        {
+            var p = new OpenGaussParameter("p", 42) { DataTypeName = "text" };
+            Assert.That(p.DbType, Is.EqualTo(DbType.String));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Text));
+            Assert.That(p.DataTypeName, Is.EqualTo("text"));
+        }
+
+        [Test]
+        public void Unknown_DataTypeName_reports_object_and_unknown_metadata()
+        {
+            var p = new OpenGaussParameter("p", 42) { DataTypeName = "no_such_type" };
+            Assert.That(p.DbType, Is.EqualTo(DbType.Object));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Unknown));
+            Assert.That(p.DataTypeName, Is.EqualTo("no_such_type"));
+        }
+
+        [Test]
+        public void Unsigned_CLR_values_are_inferred()
+        {
+            var p = new OpenGaussParameter("p", (sbyte)-1);
+            Assert.That(p.DbType, Is.EqualTo(DbType.Int16));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));
+
+            p = new OpenGaussParameter("p", (ushort)1);
+            Assert.That(p.DbType, Is.EqualTo(DbType.Int32));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
+
+            p = new OpenGaussParameter("p", 1u);
+            Assert.That(p.DbType, Is.EqualTo(DbType.Int64));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bigint));
+
+            p = new OpenGaussParameter("p", 1ul);
+            Assert.That(p.DbType, Is.EqualTo(DbType.Decimal));
+            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Numeric));
+        }
+
+        [Test]
+        public void B_mode_types_have_public_enum_mappings()
+        {
+            var cases = new (OpenGaussDbType Type, string Name, DbType DbType)[]
+            {
+                (OpenGaussDbType.UInt1, "uint1", DbType.Byte),
+                (OpenGaussDbType.UInt2, "uint2", DbType.UInt16),
+                (OpenGaussDbType.UInt4, "uint4", DbType.UInt32),
+                (OpenGaussDbType.UInt8, "uint8", DbType.UInt64),
+                (OpenGaussDbType.Year, "year", DbType.UInt32),
+                (OpenGaussDbType.Varbinary, "varbinary", DbType.Binary),
+                (OpenGaussDbType.Binary, "binary", DbType.Binary),
+                (OpenGaussDbType.TinyBlob, "tinyblob", DbType.Binary),
+                (OpenGaussDbType.MediumBlob, "mediumblob", DbType.Binary),
+                (OpenGaussDbType.LongBlob, "longblob", DbType.Binary),
+            };
+
+            foreach (var c in cases)
+            {
+                var p = new OpenGaussParameter("p", c.Type);
+                Assert.That(p.DataTypeName, Is.EqualTo(c.Name));
+                Assert.That(p.DbType, Is.EqualTo(c.DbType));
+                Assert.That(p.OpenGaussDbType, Is.EqualTo(c.Type));
+            }
+        }
+
+        [Test]
         public void DataTypeName()
         {
             using var conn = OpenConnection();

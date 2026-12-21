@@ -376,6 +376,18 @@ namespace OpenGaussConnector.TypeMapping
                 OpenGaussDbType.HalfVector   => "halfvec",
                 OpenGaussDbType.SparseVector => "sparsevec",
 
+                // openGauss B-mode (MySQL compatibility) types
+                OpenGaussDbType.UInt1      => "uint1",
+                OpenGaussDbType.UInt2      => "uint2",
+                OpenGaussDbType.UInt4      => "uint4",
+                OpenGaussDbType.UInt8      => "uint8",
+                OpenGaussDbType.Year       => "year",
+                OpenGaussDbType.Varbinary  => "varbinary",
+                OpenGaussDbType.Binary     => "binary",
+                OpenGaussDbType.TinyBlob   => "tinyblob",
+                OpenGaussDbType.MediumBlob => "mediumblob",
+                OpenGaussDbType.LongBlob   => "longblob",
+
                 // UInt types
                 OpenGaussDbType.Oid       => "oid",
                 OpenGaussDbType.Xid       => "xid",
@@ -446,17 +458,17 @@ namespace OpenGaussConnector.TypeMapping
                 DbType.Single                => OpenGaussDbType.Real,
                 DbType.String                => OpenGaussDbType.Text,
                 DbType.Time                  => OpenGaussDbType.Time,
-                DbType.AnsiStringFixedLength => OpenGaussDbType.Text,
-                DbType.StringFixedLength     => OpenGaussDbType.Text,
+                DbType.AnsiStringFixedLength => OpenGaussDbType.Char,
+                DbType.StringFixedLength     => OpenGaussDbType.Char,
                 DbType.Xml                   => OpenGaussDbType.Xml,
                 DbType.DateTime2             => OpenGaussDbType.Timestamp,
                 DbType.DateTimeOffset        => OpenGaussDbType.TimestampTz,
 
                 DbType.Object                => null,
-                DbType.SByte                 => null,
-                DbType.UInt16                => null,
-                DbType.UInt32                => null,
-                DbType.UInt64                => null,
+                DbType.SByte                 => OpenGaussDbType.Smallint,
+                DbType.UInt16                => OpenGaussDbType.Integer,
+                DbType.UInt32                => OpenGaussDbType.Bigint,
+                DbType.UInt64                => OpenGaussDbType.Numeric,
 
                 _ => throw new ArgumentOutOfRangeException(nameof(dbType), dbType, null)
             };
@@ -477,13 +489,25 @@ namespace OpenGaussConnector.TypeMapping
                 OpenGaussDbType.Text        => DbType.String,
                 OpenGaussDbType.Xml         => DbType.Xml,
                 OpenGaussDbType.Varchar     => DbType.String,
-                OpenGaussDbType.Char        => DbType.String,
+                OpenGaussDbType.Char        => DbType.StringFixedLength,
                 OpenGaussDbType.Name        => DbType.String,
                 OpenGaussDbType.Refcursor   => DbType.String,
                 OpenGaussDbType.Citext      => DbType.String,
                 OpenGaussDbType.Jsonb       => DbType.Object,
                 OpenGaussDbType.Json        => DbType.Object,
                 OpenGaussDbType.JsonPath    => DbType.String,
+
+                // openGauss B-mode (MySQL compatibility) types
+                OpenGaussDbType.UInt1      => DbType.Byte,
+                OpenGaussDbType.UInt2      => DbType.UInt16,
+                OpenGaussDbType.UInt4      => DbType.UInt32,
+                OpenGaussDbType.UInt8      => DbType.UInt64,
+                OpenGaussDbType.Year       => DbType.UInt32,
+                OpenGaussDbType.Varbinary  => DbType.Binary,
+                OpenGaussDbType.Binary     => DbType.Binary,
+                OpenGaussDbType.TinyBlob   => DbType.Binary,
+                OpenGaussDbType.MediumBlob => DbType.Binary,
+                OpenGaussDbType.LongBlob   => DbType.Binary,
 
                 // Date/time types
                 OpenGaussDbType.Timestamp   => LegacyTimestampBehavior ? DbType.DateTime : DbType.DateTime2,

@@ -10,4 +10,12 @@
     <NoWarn>$(NoWarn);CA2252;CA2022;SYSLIB0050;SYSLIB0051</NoWarn>
   </PropertyGroup>
 
+  <!-- A raw `dotnet test` must pass on a checkout without a database. Without a configured live
+       connection, run the same offline core fixtures as eng/Test-Offline.ps1 and select no tests
+       from the server-only suites. An explicit filter or a live connection string overrides this. -->
+  <PropertyGroup Condition="'$(OPENGAUSS_TEST_DB.Trim())' == '' And '$(NPGSQL_TEST_DB.Trim())' == '' And '$(VSTestTestCaseFilter)' == ''">
+    <VSTestTestCaseFilter Condition="'$(MSBuildProjectName)' == 'OpenGaussConnector.Tests'">FullyQualifiedName~ConnectionStringBuilderTests|FullyQualifiedName~PgPassEntryTests|FullyQualifiedName~PgPassFileTests|FullyQualifiedName~ReadBufferTests|FullyQualifiedName~WriteBufferTests|FullyQualifiedName~SnakeCaseNameTranslatorTests|FullyQualifiedName~SqlQueryParserTests|FullyQualifiedName~ServerVersionTests|FullyQualifiedName~CompatibilityModeTests|FullyQualifiedName~TestEnvironmentTests</VSTestTestCaseFilter>
+    <VSTestTestCaseFilter Condition="'$(MSBuildProjectName)' == 'OpenGaussConnector.PluginTests' Or '$(MSBuildProjectName)' == 'OpenGaussConnector.NodaTime.Tests' Or '$(MSBuildProjectName)' == 'OpenGaussConnector.Specification.Tests'">FullyQualifiedName=__NoLiveDatabaseConfigured__</VSTestTestCaseFilter>
+  </PropertyGroup>
+
 </Project>

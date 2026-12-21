@@ -320,6 +320,13 @@ namespace OpenGaussConnector
         {
             get
             {
+                if (_dataTypeName is not null)
+                {
+                    return BuiltInTypeHandlerResolver.DoGetMappingByDataTypeName(_dataTypeName)?.OpenGaussDbType is { } type
+                        ? GlobalTypeMapper.OpenGaussDbTypeToDbType(type)
+                        : DbType.Object;
+                }
+
                 if (_opengaussDbType.HasValue)
                     return GlobalTypeMapper.OpenGaussDbTypeToDbType(_opengaussDbType.Value);
 
@@ -334,11 +341,14 @@ namespace OpenGaussConnector
             }
             set
             {
-                Handler = null;
-                _opengaussDbType = value == DbType.Object
-                    ? null
+                var opengaussDbType = value == DbType.Object
+                    ? (OpenGaussDbType?)null
                     : GlobalTypeMapper.DbTypeToOpenGaussDbType(value)
                       ?? throw new NotSupportedException($"The parameter type DbType.{value} isn't supported by PostgreSQL or OpenGauss");
+
+                Handler = null;
+                _dataTypeName = null;
+                _opengaussDbType = opengaussDbType;
             }
         }
 
@@ -354,6 +364,12 @@ namespace OpenGaussConnector
             [RequiresUnreferencedCodeAttribute("The OpenGaussDbType getter isn't trimming-safe")]
             get
             {
+                if (_dataTypeName is not null)
+                {
+                    return BuiltInTypeHandlerResolver.DoGetMappingByDataTypeName(_dataTypeName)?.OpenGaussDbType
+                        ?? OpenGaussDbType.Unknown;
+                }
+
                 if (_opengaussDbType.HasValue)
                     return _opengaussDbType.Value;
 
@@ -374,6 +390,7 @@ namespace OpenGaussConnector
                     throw new ArgumentOutOfRangeException(nameof(value), "Cannot set OpenGaussDbType to just Range, Binary-Or with the element type (e.g. Range of integer is OpenGaussDbType.Range | OpenGaussDbType.Integer)");
 
                 Handler = null;
+                _dataTypeName = null;
                 _opengaussDbType = value;
             }
         }
@@ -404,6 +421,8 @@ namespace OpenGaussConnector
             set
             {
                 _dataTypeName = value;
+                if (value is not null)
+                    _opengaussDbType = null;
                 Handler = null;
             }
         }

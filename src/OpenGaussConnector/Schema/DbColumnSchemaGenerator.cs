@@ -29,10 +29,10 @@ namespace OpenGaussConnector.Schema
 
         #region Columns queries
 
-        static string GenerateColumnsQuery(Version pgVersion, string columnFieldFilter) =>
+        static string GenerateColumnsQuery(Version pgVersion, bool supportsIdentity, string columnFieldFilter) =>
 $@"SELECT
      typ.oid AS typoid, nspname, relname, attname, attrelid, attnum, attnotnull,
-     {(pgVersion.IsGreaterOrEqual(10, 0) ? "attidentity != ''" : "FALSE")} AS isidentity,
+     {(supportsIdentity ? "CASE WHEN col.is_identity = 'YES' THEN true ELSE false END" : "FALSE")} AS isidentity,
      CASE WHEN typ.typtype = 'd' THEN typ.typtypmod ELSE atttypmod END AS typmod,
      CASE WHEN atthasdef THEN (SELECT pg_get_expr(adbin, cls.oid) FROM pg_attrdef WHERE adrelid = cls.oid AND adnum = attr.attnum) ELSE NULL END AS default,
      CASE WHEN col.is_updatable = 'YES' THEN true ELSE false END AS is_updatable,
@@ -118,9 +118,11 @@ ORDER BY attnum";
 				
 				if (columnFieldFilter != string.Empty)
 				{
+					var supportsIdentity = _connection.OpenGaussVersion is not null ||
+										   _connection.PostgreSqlVersion.IsGreaterOrEqual(10, 0);
 					var query = oldQueryMode
 						? GenerateOldColumnsQuery(columnFieldFilter)
-						: GenerateColumnsQuery(_connection.PostgreSqlVersion, columnFieldFilter);
+						: GenerateColumnsQuery(_connection.PostgreSqlVersion, supportsIdentity, columnFieldFilter);
 	
 					using var scope = new TransactionScope(
 						TransactionScopeOption.Suppress,
@@ -216,8 +218,10 @@ ORDER BY attnum";
             var defaultValueOrdinal = reader.GetOrdinal("default");
             column.DefaultValue = reader.IsDBNull(defaultValueOrdinal) ? null : reader.GetString(defaultValueOrdinal);
 
+            var isIdentity = !oldQueryMode && reader.GetBoolean(reader.GetOrdinal("isidentity"));
+            column.IsIdentity = isIdentity;
             column.IsAutoIncrement =
-                !oldQueryMode && reader.GetBoolean(reader.GetOrdinal("isidentity")) ||
+                isIdentity ||
                 column.DefaultValue != null && column.DefaultValue.StartsWith("nextval(", StringComparison.Ordinal);
 
             ColumnPostConfig(column, reader.GetInt32(reader.GetOrdinal("typmod")));

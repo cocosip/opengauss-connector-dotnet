@@ -15,7 +15,7 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
     /// Use it at your own risk.
     /// </remarks>
     public partial class Int64Handler : OpenGaussSimpleTypeHandler<long>,
-        IOpenGaussSimpleTypeHandler<byte>, IOpenGaussSimpleTypeHandler<short>, IOpenGaussSimpleTypeHandler<int>,
+        IOpenGaussSimpleTypeHandler<byte>, IOpenGaussSimpleTypeHandler<short>, IOpenGaussSimpleTypeHandler<int>, IOpenGaussSimpleTypeHandler<uint>,
         IOpenGaussSimpleTypeHandler<float>, IOpenGaussSimpleTypeHandler<double>, IOpenGaussSimpleTypeHandler<decimal>
     {
         public Int64Handler(PostgresType pgType) : base(pgType) {}
@@ -35,6 +35,9 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
         int IOpenGaussSimpleTypeHandler<int>.Read(OpenGaussReadBuffer buf, int len, FieldDescription? fieldDescription)
             => checked((int)Read(buf, len, fieldDescription));
 
+        uint IOpenGaussSimpleTypeHandler<uint>.Read(OpenGaussReadBuffer buf, int len, FieldDescription? fieldDescription)
+            => checked((uint)Read(buf, len, fieldDescription));
+
         float IOpenGaussSimpleTypeHandler<float>.Read(OpenGaussReadBuffer buf, int len, FieldDescription? fieldDescription)
             => Read(buf, len, fieldDescription);
 
@@ -52,6 +55,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
         public override int ValidateAndGetLength(long value, OpenGaussParameter? parameter) => 8;
         /// <inheritdoc />
         public int ValidateAndGetLength(int value, OpenGaussParameter? parameter)           => 8;
+        /// <inheritdoc />
+        public int ValidateAndGetLength(uint value, OpenGaussParameter? parameter)          => 8;
         /// <inheritdoc />
         public int ValidateAndGetLength(short value, OpenGaussParameter? parameter)         => 8;
         /// <inheritdoc />
@@ -79,6 +84,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
         public void Write(short value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter)         => buf.WriteInt64(value);
         /// <inheritdoc />
         public void Write(int value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter)           => buf.WriteInt64(value);
+        /// <inheritdoc />
+        public void Write(uint value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter)          => buf.WriteInt64(value);
         /// <inheritdoc />
         public void Write(byte value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter)          => buf.WriteInt64(value);
         /// <inheritdoc />

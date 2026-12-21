@@ -311,12 +311,31 @@ namespace OpenGaussConnector.Tests.Types
         }
 
         [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1364")]
-        public async Task Unsupported_DbType()
+        public async Task Unsigned_DbTypes()
         {
             using var conn = await OpenConnectionAsync();
-            using var cmd = new OpenGaussCommand("SELECT @p", conn);
-            Assert.That(() => cmd.Parameters.Add(new OpenGaussParameter("p", DbType.UInt32) { Value = 8u }),
-                Throws.Exception.TypeOf<NotSupportedException>());
+            using var cmd = new OpenGaussCommand("SELECT @s, @u16, @u32, @u64", conn);
+            var pS = new OpenGaussParameter("s", DbType.SByte) { Value = sbyte.MinValue };
+            var pU16 = new OpenGaussParameter("u16", DbType.UInt16) { Value = ushort.MaxValue };
+            var pU32 = new OpenGaussParameter("u32", DbType.UInt32) { Value = uint.MaxValue };
+            var pU64 = new OpenGaussParameter("u64", DbType.UInt64) { Value = ulong.MaxValue };
+            cmd.Parameters.Add(pS);
+            cmd.Parameters.Add(pU16);
+            cmd.Parameters.Add(pU32);
+            cmd.Parameters.Add(pU64);
+
+            Assert.That(pS.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));
+            Assert.That(pU16.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
+            Assert.That(pU32.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bigint));
+            Assert.That(pU64.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Numeric));
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            reader.Read();
+            Assert.That(reader.GetInt16(0), Is.EqualTo(sbyte.MinValue));
+            Assert.That(reader.GetInt32(1), Is.EqualTo(ushort.MaxValue));
+            Assert.That(reader.GetInt64(2), Is.EqualTo(uint.MaxValue));
+            Assert.That(reader.GetDecimal(3), Is.EqualTo((decimal)ulong.MaxValue));
+            Assert.That(reader.GetFieldValue<ulong>(3), Is.EqualTo(ulong.MaxValue));
         }
 
         // Older tests

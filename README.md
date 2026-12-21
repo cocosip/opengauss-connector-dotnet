@@ -24,20 +24,33 @@ Start with the [documentation index](docs/README.md):
 
 ## Status
 
-The current preview release covers the capabilities verified on the supplied openGauss 7.0.0 LTS
+The `0.2.0` release preparation covers the capabilities verified on the supplied openGauss 7.0.0 LTS
 single-node instance. The core provider, data source and dependency injection integration, the five
 extension packages and the migrated test suites build and pass the offline tests.
-Live verification covers PG mode on `net8.0`, `net9.0` and `net10.0`, focused A/B checks, CSV COPY,
-notifications/Wait, TLS trusted-root verification and logical replication insert/update/delete. The
+Live verification covers PG mode on `net8.0`, `net9.0` and `net10.0`, A-mode core, focused B checks, CSV
+COPY, notifications/Wait, TLS trusted-root verification and logical replication insert/update/delete. The
 notification receive tests and logical replication smoke tests require `enable_thread_pool=off` on port
 5432; the default thread-pool mode is recorded as temporarily not done.
 
 The release is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. The 6.0.6 matrix, PostGIS
 live cases, real primary/standby failover, Unix sockets, C04 authentication variants, distributed
 transactions, physical replication and other server/environment-limited items are listed with evidence
-under **Temporarily not done** in the [expansion plan](docs/openGauss-expansion-plan.md). Nothing has been
-published to NuGet yet — see the [development progress](docs/opengauss-connector-progress.md) for exactly
-what has and has not been verified.
+under **Temporarily not done** in the [expansion plan](docs/openGauss-expansion-plan.md). The [0.2.0 release
+notes](docs/openGauss-expansion-plan.md#020-release-notes) record the fixed parameter/type/metadata/savepoint
+issues and the remaining protocol limits. Publication is triggered only by pushing the matching `v0.2.0`
+tag; see the [development progress](docs/opengauss-connector-progress.md) for exactly what has and has not
+been verified.
+
+### What changed in 0.2.0
+
+- Fixed-length `DbType` parameters select `character`, and explicit `DataTypeName` values accept aliases,
+  modifiers and array suffixes for handler selection.
+- Standard unsigned values and B-mode public enum/type mappings are available; identity columns now report
+  `IsIdentity`/`IsAutoIncrement` in column schema metadata.
+- B-mode savepoints use backtick quoting and reject names containing an embedded backtick with a clear
+  `NotSupportedException`; PG/A keep double-quote quoting.
+- Parse/Bind does not carry typmods: length/precision constraints still come from target columns or explicit
+  SQL casts, not from the connector.
 
 ## Packages
 
@@ -51,10 +64,10 @@ what has and has not been verified.
 | `OpenGaussConnector.NodaTime` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.NodaTime.svg)](https://www.nuget.org/packages/OpenGaussConnector.NodaTime/) | Date and time types mapped to NodaTime types. |
 | `OpenGaussConnector.OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.OpenTelemetry.svg)](https://www.nuget.org/packages/OpenGaussConnector.OpenTelemetry/) | Command tracing through the provider's `OpenGauss` `ActivitySource`. |
 
-All seven packages share the version defined in `Directory.Build.props` and target `netstandard2.0`,
+All seven packages share the `0.2.0` version defined in `Directory.Build.props` and target `netstandard2.0`,
 `netstandard2.1`, `net8.0`, `net9.0` and `net10.0`. Data sources and batches are available on the
-.NET 8/9/10 assets. The packages have not yet been published to NuGet; the badges resolve after the first
-release is published. Each package also has its own usage notes under [src](src/).
+.NET 8/9/10 assets. A matching version tag publishes all packages through the release workflow. Each package
+also has its own usage notes under [src](src/).
 
 ## Requirements
 
@@ -211,6 +224,11 @@ dotnet build OpenGaussConnector.slnx -c Release --no-restore
 and `net10.0` without a database. `Verify-Packages.ps1` packs the seven packages and consumes each asset
 group; with `OPENGAUSS_TEST_DB` set it also runs the live package smoke tests.
 
+Plain `dotnet test OpenGaussConnector.slnx` follows the same rule when neither `OPENGAUSS_TEST_DB` nor
+`NPGSQL_TEST_DB` is configured: it runs only the offline fixtures and selects no tests from the
+server-only projects, so a checkout without a database passes without configuration. Set either variable
+to a test server connection string to run the live suites.
+
 Tests that need a server read the connection string from `OPENGAUSS_TEST_DB` (`NPGSQL_TEST_DB` is still
 accepted as a fallback). Set `OPENGAUSS_TEST_CA` to the server CA certificate path to run trusted-root
 `VerifyCA`/`VerifyFull` cases. The suites create and drop databases, roles and other objects, so use a
@@ -218,7 +236,7 @@ dedicated test instance:
 
 ```powershell
 $env:OPENGAUSS_TEST_DB = 'Host=127.0.0.1;Port=15432;Username=gaussdb;Password=...;Database=postgres'
-$env:OPENGAUSS_TEST_CA = 'C:\path\to\ca.crt'
+$env:OPENGAUSS_TEST_CA = './certs/ca.crt'
 ./eng/Test-Live.ps1
 ```
 

@@ -75,6 +75,24 @@ CREATE TABLE {table} (
         }
 
         [Test]
+        public async Task IsIdentity()
+        {
+            using var conn = await OpenConnectionAsync();
+            await using var _ = await CreateTempTable(
+                conn, "id SERIAL, identity_id INTEGER GENERATED ALWAYS AS IDENTITY", out var table);
+
+            using var command = new OpenGaussCommand($"SELECT * FROM {table}", conn);
+            using var dr = command.ExecuteReader(CommandBehavior.KeyInfo);
+            var metadata = await GetSchemaTable(dr);
+            var rows = metadata!.Rows.Cast<DataRow>().ToDictionary(r => (string)r["ColumnName"]);
+
+            Assert.That(rows["id"]["IsAutoIncrement"], Is.True);
+            Assert.That(rows["id"]["IsIdentity"], Is.False);
+            Assert.That(rows["identity_id"]["IsAutoIncrement"], Is.True);
+            Assert.That(rows["identity_id"]["IsIdentity"], Is.True);
+        }
+
+        [Test]
         public async Task IsReadOnly()
         {
             using var conn = await OpenConnectionAsync();

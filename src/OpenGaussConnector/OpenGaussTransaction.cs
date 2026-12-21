@@ -218,8 +218,7 @@ namespace OpenGaussConnector
 
             Log.Debug($"Creating savepoint {name}", _connector.Id);
 
-            if (RequiresQuoting(name))
-                name = $"\"{name.Replace("\"", "\"\"")}\"";
+            name = QuoteSavepointName(name, _connector.CompatibilityMode);
 
             // Note: savepoint names are PostgreSQL identifiers, and so limited by default to 63 characters.
             // Since we are prepending, we assume below that the statement will always fit in the buffer.
@@ -272,8 +271,7 @@ namespace OpenGaussConnector
             {
                 Log.Debug($"Rolling back savepoint {name}", _connector.Id);
 
-                if (RequiresQuoting(name))
-                    name = $"\"{name.Replace("\"", "\"\"")}\"";
+                name = QuoteSavepointName(name, _connector.CompatibilityMode);
 
                 await _connector.ExecuteInternalCommand($"ROLLBACK TO SAVEPOINT {name}", async, cancellationToken);
             }
@@ -321,8 +319,7 @@ namespace OpenGaussConnector
             {
                 Log.Debug($"Releasing savepoint {name}", _connector.Id);
 
-                if (RequiresQuoting(name))
-                    name = $"\"{name.Replace("\"", "\"\"")}\"";
+                name = QuoteSavepointName(name, _connector.CompatibilityMode);
 
                 await _connector.ExecuteInternalCommand($"RELEASE SAVEPOINT {name}", async, cancellationToken);
             }
@@ -469,6 +466,21 @@ namespace OpenGaussConnector
                     return true;
 
             return false;
+        }
+
+        static string QuoteSavepointName(string name, OpenGaussCompatibilityMode? compatibilityMode)
+        {
+            if (!RequiresQuoting(name))
+                return name;
+
+            if (compatibilityMode == OpenGaussCompatibilityMode.B)
+            {
+                if (name.IndexOf('`') >= 0)
+                    throw new NotSupportedException("openGauss B mode does not support backticks inside savepoint identifiers.");
+                return "`" + name + "`";
+            }
+
+            return "\"" + name.Replace("\"", "\"\"") + "\"";
         }
 
         #endregion

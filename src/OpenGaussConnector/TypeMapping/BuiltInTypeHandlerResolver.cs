@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Numerics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.Internal.TypeHandlers;
 using OpenGaussConnector.Internal.TypeHandlers.DateTimeHandlers;
@@ -35,12 +36,12 @@ namespace OpenGaussConnector.TypeMapping
         {
             // Numeric types
             { "smallint",         new(OpenGaussDbType.Smallint, "smallint",         typeof(short), typeof(byte), typeof(sbyte)) },
-            { "integer",          new(OpenGaussDbType.Integer,  "integer",          typeof(int)) },
+            { "integer",          new(OpenGaussDbType.Integer,  "integer",          typeof(int), typeof(ushort)) },
             { "int",              new(OpenGaussDbType.Integer,  "integer",          typeof(int)) },
-            { "bigint",           new(OpenGaussDbType.Bigint,   "bigint",           typeof(long)) },
+            { "bigint",           new(OpenGaussDbType.Bigint,   "bigint",           typeof(long), typeof(uint)) },
             { "real",             new(OpenGaussDbType.Real,     "real",             typeof(float)) },
             { "double precision", new(OpenGaussDbType.Double,   "double precision", typeof(double)) },
-            { "numeric",          new(OpenGaussDbType.Numeric,  "decimal",          typeof(decimal), typeof(BigInteger)) },
+            { "numeric",          new(OpenGaussDbType.Numeric,  "decimal",          typeof(decimal), typeof(BigInteger), typeof(ulong)) },
             { "decimal",          new(OpenGaussDbType.Numeric,  "decimal",          typeof(decimal), typeof(BigInteger)) },
             { "money",            new(OpenGaussDbType.Money,    "money") },
 
@@ -61,6 +62,18 @@ namespace OpenGaussConnector.TypeMapping
             { "vector",            new(OpenGaussDbType.Vector,       "vector",    typeof(float[])) },
             { "halfvec",           new(OpenGaussDbType.HalfVector,   "halfvec",   typeof(float[])) },
             { "sparsevec",         new(OpenGaussDbType.SparseVector, "sparsevec", typeof(OpenGaussSparseVector)) },
+
+            // openGauss B-mode (MySQL compatibility) types
+            { "uint1",      new(OpenGaussDbType.UInt1,      "uint1",      typeof(byte)) },
+            { "uint2",      new(OpenGaussDbType.UInt2,      "uint2",      typeof(ushort)) },
+            { "uint4",      new(OpenGaussDbType.UInt4,      "uint4",      typeof(uint)) },
+            { "uint8",      new(OpenGaussDbType.UInt8,      "uint8",      typeof(ulong)) },
+            { "year",       new(OpenGaussDbType.Year,       "year",       typeof(uint)) },
+            { "varbinary",  new(OpenGaussDbType.Varbinary,  "varbinary",  typeof(byte[])) },
+            { "binary",     new(OpenGaussDbType.Binary,     "binary",     typeof(byte[])) },
+            { "tinyblob",   new(OpenGaussDbType.TinyBlob,   "tinyblob",   typeof(byte[])) },
+            { "mediumblob", new(OpenGaussDbType.MediumBlob, "mediumblob", typeof(byte[])) },
+            { "longblob",   new(OpenGaussDbType.LongBlob,   "longblob",   typeof(byte[])) },
 
             // Date/time types
 #pragma warning disable 618 // OpenGaussDateTime is obsolete, remove in 7.0
@@ -165,6 +178,125 @@ namespace OpenGaussConnector.TypeMapping
         {
             foreach (var mapping in Mappings)
                 mapping.Value.Reset();
+        }
+
+        static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        static readonly Regex TypeModifierRegex = new(
+            @"^(?<base>.+?)\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\)$",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        static readonly HashSet<string> ModifiableTypes = new(StringComparer.Ordinal)
+        {
+            "character", "character varying", "varchar", "char", "bpchar",
+            "numeric", "decimal",
+            "timestamp", "timestamptz", "time", "timetz", "interval",
+            "bit", "bit varying", "varbit",
+            "vector", "halfvec", "sparsevec"
+        };
+
+        /// <summary>
+        /// Parses the built-in portion of a PostgreSQL type name, removing array suffixes and
+        /// numeric type modifiers and translating common aliases to their canonical names.
+        /// Quoted and schema-qualified names are left to the catalog lookup.
+        /// </summary>
+        internal static bool TryNormalizeDataTypeName(string typeName, out string baseName, out bool isArray)
+        {
+            baseName = string.Empty;
+            isArray = false;
+
+            var name = typeName.Trim();
+            if (name.Length == 0 || name.IndexOf('"') >= 0 || name.IndexOf('.') >= 0)
+                return false;
+
+            while (name.EndsWith("[]", StringComparison.Ordinal))
+            {
+                isArray = true;
+                name = name.Substring(0, name.Length - 2).TrimEnd();
+            }
+
+            if (name.Length == 0)
+                return false;
+
+            name = WhitespaceRegex.Replace(name, " ").ToLowerInvariant();
+
+            string? zone = null;
+            if (name.EndsWith(" with time zone", StringComparison.Ordinal))
+            {
+                zone = "with time zone";
+                name = name.Substring(0, name.Length - zone.Length - 1).TrimEnd();
+            }
+            else if (name.EndsWith(" without time zone", StringComparison.Ordinal))
+            {
+                zone = "without time zone";
+                name = name.Substring(0, name.Length - zone.Length - 1).TrimEnd();
+            }
+
+            var hadModifier = false;
+            var modifierMatch = TypeModifierRegex.Match(name);
+            if (modifierMatch.Success)
+            {
+                var stem = modifierMatch.Groups["base"].Value.Trim();
+                if (!ModifiableTypes.Contains(stem))
+                    return false;
+
+                name = stem;
+                hadModifier = true;
+            }
+
+            if (zone is not null)
+            {
+                name = name switch
+                {
+                    "timestamp" or "timestamptz" => "timestamp " + zone,
+                    "time" or "timetz" => "time " + zone,
+                    _ => string.Empty
+                };
+                if (name.Length == 0)
+                    return false;
+            }
+
+            if (hadModifier && name == "char")
+                name = "character";
+
+            name = name switch
+            {
+                "int2" => "smallint",
+                "int4" or "int" => "integer",
+                "int8" => "bigint",
+                "float4" => "real",
+                "float8" or "float" => "double precision",
+                "bool" => "boolean",
+                "bpchar" => "character",
+                "varchar" => "character varying",
+                "decimal" => "numeric",
+                "timestamptz" => "timestamp with time zone",
+                "timestamp" => "timestamp without time zone",
+                "timetz" => "time with time zone",
+                "time" => "time without time zone",
+                "varbit" => "bit varying",
+                _ => name
+            };
+
+            baseName = name;
+            return true;
+        }
+
+        internal static TypeMappingInfo? DoGetMappingByDataTypeName(string dataTypeName)
+        {
+            if (Mappings.TryGetValue(dataTypeName, out var mapping))
+                return mapping;
+
+            if (!TryNormalizeDataTypeName(dataTypeName, out var baseName, out var isArray))
+                return null;
+
+            if (!Mappings.TryGetValue(baseName, out var elementMapping))
+                return null;
+
+            return isArray
+                ? new TypeMappingInfo(
+                    elementMapping.OpenGaussDbType is { } type ? type | OpenGaussDbType.Array : null,
+                    elementMapping.DataTypeName + "[]")
+                : elementMapping;
         }
 
         #region Cached handlers
@@ -405,13 +537,17 @@ namespace OpenGaussConnector.TypeMapping
             {
                 // Numeric types
                 { typeof(byte),       "smallint" },
+                { typeof(sbyte),      "smallint" },
                 { typeof(short),      "smallint" },
                 { typeof(int),        "integer" },
+                { typeof(ushort),     "integer" },
                 { typeof(long),       "bigint" },
+                { typeof(uint),       "bigint" },
                 { typeof(float),      "real" },
                 { typeof(double),     "double precision" },
                 { typeof(decimal),    "decimal" },
                 { typeof(BigInteger), "decimal" },
+                { typeof(ulong),      "numeric" },
 
                 // Text types
                 { typeof(string),             "text" },
@@ -578,11 +714,17 @@ namespace OpenGaussConnector.TypeMapping
             // Numeric types
             if (typeof(T) == typeof(byte))
                 return _int16Handler;
+            if (typeof(T) == typeof(sbyte))
+                return _int16Handler;
             if (typeof(T) == typeof(short))
                 return _int16Handler;
             if (typeof(T) == typeof(int))
                 return _int32Handler;
+            if (typeof(T) == typeof(ushort))
+                return _int32Handler;
             if (typeof(T) == typeof(long))
+                return _int64Handler;
+            if (typeof(T) == typeof(uint))
                 return _int64Handler;
             if (typeof(T) == typeof(float))
                 return SingleHandler();
@@ -591,6 +733,8 @@ namespace OpenGaussConnector.TypeMapping
             if (typeof(T) == typeof(decimal))
                 return _numericHandler;
             if (typeof(T) == typeof(BigInteger))
+                return _numericHandler;
+            if (typeof(T) == typeof(ulong))
                 return _numericHandler;
 
             // Text types
@@ -670,9 +814,6 @@ namespace OpenGaussConnector.TypeMapping
 
         public override TypeMappingInfo? GetMappingByDataTypeName(string dataTypeName)
             => DoGetMappingByDataTypeName(dataTypeName);
-
-        internal static TypeMappingInfo? DoGetMappingByDataTypeName(string dataTypeName)
-            => Mappings.TryGetValue(dataTypeName, out var mapping) ? mapping : null;
 
         PostgresType PgType(string pgTypeName) => _databaseInfo.GetPostgresTypeByName(pgTypeName);
 

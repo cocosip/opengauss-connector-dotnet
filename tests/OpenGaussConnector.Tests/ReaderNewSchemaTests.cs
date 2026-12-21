@@ -238,9 +238,7 @@ namespace OpenGaussConnector.Tests
         public async Task IsAutoIncrement_identity()
         {
             using var conn = await OpenConnectionAsync();
-            if (conn.OpenGaussVersion is not null)
-                Assert.Ignore("openGauss accepts GENERATED ... AS IDENTITY but does not report it as autoincrement in column metadata.");
-            if (conn.PostgreSqlVersion < new Version(10, 0))
+            if (conn.OpenGaussVersion is null && conn.PostgreSqlVersion < new Version(10, 0))
                 Assert.Ignore("IDENTITY introduced in PostgreSQL 10");
 
             await using var _ = await CreateTempTable(
@@ -253,6 +251,8 @@ namespace OpenGaussConnector.Tests
             var columns = await GetColumnSchema(reader);
             Assert.That(columns[0].IsAutoIncrement, Is.True, "Serial not identified as autoincrement");
             Assert.That(columns[1].IsAutoIncrement, Is.True, "PG 10 IDENTITY not identified as autoincrement");
+            Assert.That(columns[1].IsIdentity, Is.True, "IDENTITY column not identified as identity");
+            Assert.That(columns[0].IsIdentity, Is.False, "Serial column identified as identity");
             Assert.That(columns[2].IsAutoIncrement, Is.False, "Regular int column identified as autoincrement");
             Assert.That(columns[3].IsAutoIncrement, Is.Null, "Literal int identified as autoincrement");
         }
@@ -751,11 +751,13 @@ CREATE TABLE {table2} (foo INTEGER)");
         public async Task IsIdentity()
         {
             using var conn = await OpenConnectionAsync();
-            await using var _ = await CreateTempTable(conn, "foo INTEGER", out var table);
+            await using var _ = await CreateTempTable(conn, "foo INTEGER, id INTEGER GENERATED ALWAYS AS IDENTITY", out var table);
 
             using var cmd = new OpenGaussCommand($"SELECT * FROM {table}", conn);
-            using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SchemaOnly);
-            Assert.That(reader.GetColumnSchema().Single().IsIdentity, Is.False);
+            using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SchemaOnly | CommandBehavior.KeyInfo);
+            var columns = reader.GetColumnSchema();
+            Assert.That(columns[0].IsIdentity, Is.False);
+            Assert.That(columns[1].IsIdentity, Is.True);
         }
 
         #endregion

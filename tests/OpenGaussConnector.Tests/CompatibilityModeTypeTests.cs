@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using NUnit.Framework;
 using OpenGaussConnector;
+using OpenGaussConnector.Types;
 
 namespace OpenGaussConnector.Tests
 {
@@ -68,6 +69,40 @@ namespace OpenGaussConnector.Tests
             Assert.That(reader.Read(), Is.True);
             Assert.That(reader.GetValue(0), Is.EqualTo((byte)42));
             Assert.That(reader.GetValue(1), Is.EqualTo(new byte[] { 1, 2, 3, 4 }));
+        }
+
+        [Test]
+        public void B_mode_extra_types_roundtrip_with_public_enum()
+        {
+            using var conn = OpenConnection();
+            if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
+                Assert.Ignore("Requires a B-mode database in OPENGAUSS_TEST_DB");
+
+            using var cmd = new OpenGaussCommand(
+                "SELECT @u1, @u2, @u4, @u8, @y, @vb, @bin, @tb, @mb, @lb", conn);
+            cmd.Parameters.Add(new OpenGaussParameter("u1", OpenGaussDbType.UInt1) { Value = byte.MaxValue });
+            cmd.Parameters.Add(new OpenGaussParameter("u2", OpenGaussDbType.UInt2) { Value = ushort.MaxValue });
+            cmd.Parameters.Add(new OpenGaussParameter("u4", OpenGaussDbType.UInt4) { Value = uint.MaxValue });
+            cmd.Parameters.Add(new OpenGaussParameter("u8", OpenGaussDbType.UInt8) { Value = ulong.MaxValue });
+            cmd.Parameters.Add(new OpenGaussParameter("y", OpenGaussDbType.Year) { Value = 2024u });
+            cmd.Parameters.Add(new OpenGaussParameter("vb", OpenGaussDbType.Varbinary) { Value = new byte[] { 1, 2 } });
+            cmd.Parameters.Add(new OpenGaussParameter("bin", OpenGaussDbType.Binary) { Value = new byte[] { 3, 4 } });
+            cmd.Parameters.Add(new OpenGaussParameter("tb", OpenGaussDbType.TinyBlob) { Value = new byte[] { 5 } });
+            cmd.Parameters.Add(new OpenGaussParameter("mb", OpenGaussDbType.MediumBlob) { Value = new byte[] { 6 } });
+            cmd.Parameters.Add(new OpenGaussParameter("lb", OpenGaussDbType.LongBlob) { Value = new byte[] { 7 } });
+
+            using var reader = cmd.ExecuteReader();
+            Assert.That(reader.Read(), Is.True);
+            Assert.That(reader.GetValue(0), Is.EqualTo(byte.MaxValue));
+            Assert.That(reader.GetValue(1), Is.EqualTo(ushort.MaxValue));
+            Assert.That(reader.GetValue(2), Is.EqualTo(uint.MaxValue));
+            Assert.That(reader.GetValue(3), Is.EqualTo(ulong.MaxValue));
+            Assert.That(reader.GetValue(4), Is.EqualTo(2024u));
+            Assert.That(reader.GetFieldValue<byte[]>(5), Is.EqualTo(new byte[] { 1, 2 }));
+            Assert.That(reader.GetFieldValue<byte[]>(6), Is.EqualTo(new byte[] { 3, 4 }));
+            Assert.That(reader.GetFieldValue<byte[]>(7), Is.EqualTo(new byte[] { 5 }));
+            Assert.That(reader.GetFieldValue<byte[]>(8), Is.EqualTo(new byte[] { 6 }));
+            Assert.That(reader.GetFieldValue<byte[]>(9), Is.EqualTo(new byte[] { 7 }));
         }
     }
 }

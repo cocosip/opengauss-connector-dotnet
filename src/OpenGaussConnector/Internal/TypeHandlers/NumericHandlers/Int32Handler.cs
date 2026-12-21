@@ -15,7 +15,7 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
     /// Use it at your own risk.
     /// </remarks>
     public partial class Int32Handler : OpenGaussSimpleTypeHandler<int>, IOpenGaussSimpleTypeHandler<int>,
-        IOpenGaussSimpleTypeHandler<byte>, IOpenGaussSimpleTypeHandler<short>, IOpenGaussSimpleTypeHandler<long>,
+        IOpenGaussSimpleTypeHandler<byte>, IOpenGaussSimpleTypeHandler<short>, IOpenGaussSimpleTypeHandler<ushort>, IOpenGaussSimpleTypeHandler<long>,
         IOpenGaussSimpleTypeHandler<float>, IOpenGaussSimpleTypeHandler<double>, IOpenGaussSimpleTypeHandler<decimal>
     {
         public Int32Handler(PostgresType pgType) : base(pgType) {}
@@ -30,6 +30,9 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
 
         short IOpenGaussSimpleTypeHandler<short>.Read(OpenGaussReadBuffer buf, int len, FieldDescription? fieldDescription)
             => checked((short)Read(buf, len, fieldDescription));
+
+        ushort IOpenGaussSimpleTypeHandler<ushort>.Read(OpenGaussReadBuffer buf, int len, FieldDescription? fieldDescription)
+            => checked((ushort)Read(buf, len, fieldDescription));
 
         long IOpenGaussSimpleTypeHandler<long>.Read(OpenGaussReadBuffer buf, int len, FieldDescription? fieldDescription)
             => Read(buf, len, fieldDescription);
@@ -51,6 +54,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
         public override int ValidateAndGetLength(int value, OpenGaussParameter? parameter) => 4;
         /// <inheritdoc />
         public int ValidateAndGetLength(short value, OpenGaussParameter? parameter)        => 4;
+        /// <inheritdoc />
+        public int ValidateAndGetLength(ushort value, OpenGaussParameter? parameter)       => 4;
         /// <inheritdoc />
         public int ValidateAndGetLength(byte value, OpenGaussParameter? parameter)         => 4;
         /// <inheritdoc />
@@ -81,6 +86,8 @@ namespace OpenGaussConnector.Internal.TypeHandlers.NumericHandlers
         public override void Write(int value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter) => buf.WriteInt32(value);
         /// <inheritdoc />
         public void Write(short value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter)        => buf.WriteInt32(value);
+        /// <inheritdoc />
+        public void Write(ushort value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter)       => buf.WriteInt32(value);
         /// <inheritdoc />
         public void Write(long value, OpenGaussWriteBuffer buf, OpenGaussParameter? parameter)         => buf.WriteInt32((int)value);
         /// <inheritdoc />
