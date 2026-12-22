@@ -1,12 +1,25 @@
 # openGauss Connector — Remaining Scope and Release Notes
 
-Updated 2026-12-21. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment and account details are kept in the deployment manual outside this repository.
+Updated 2026-12-22. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment and account details are kept in the deployment manual outside this repository.
 
 ## Release position
 
 The current preview release covers the capabilities verified on the supplied openGauss 7.0.0 single-node instance. It does not claim full openGauss 6.0.6/7.0.0 compatibility. The release checklist is: Release build with 0 warnings/errors, offline tests, seven-package verification, the current live core results, and these documented limitations.
 
 Some capabilities only work with a non-default server setting. Notifications/Wait and logical replication are verified with `enable_thread_pool=off` on port 5432; the default `enable_thread_pool=on` deployment rejects `LISTEN` with SQLSTATE 0A000 and requires HA port 5433 for replication. Those default-mode paths are marked **temporarily not done** below.
+
+## 0.2.1 release notes
+
+Prepared 2026-12-22. The version is single-sourced from `<Version>` in `Directory.Build.props`; pushing the matching `v0.2.1` tag after merging is the publication trigger. No tag or NuGet publication is performed by this preparation.
+
+- Fixed corrupted binary results (`integer`, `bigint` and other non-text columns) on openGauss 7.0.0 single-node SMP Streaming plans (openGauss-server issue #8553). When `SHOW query_dop` reports a value greater than 1, the connector pins `query_dop = 1` for its physical session at open and re-applies it after pooled `RESET ALL`; an explicit `query_dop` in `Options` is left untouched. The cause is a server-side format mismatch: openGauss's Streaming top consumer emits text DataRow values while RowDescription still reports binary. Upstream fixed it on master (commit `7a6ccb474b`); the openGauss-server `7.0.0` branch did not contain that fix at verification time.
+- Verified live on openGauss 7.0.0 (PG/A/B, net10.0): `OpenGaussSmpBinaryResultTests` 2 passed / 0 failed / 0 skipped per mode, covering cross-join `integer`/`bigint` decoding and preservation of the setting across a pooled close/reopen.
+- Upstream fidelity records this intentional change as deviation D40.
+
+Protocol and server boundaries:
+
+- The workaround trades SMP parallelism for correctness on affected servers: a session opened by the connector uses `query_dop = 1`. On a server that already contains the upstream fix, pass `Options=-c query_dop=<n>` (or set `query_dop` explicitly after open) to keep the server's parallel setting.
+- Remove the workaround once fixed openGauss releases are the verified server baseline.
 
 ## 0.2.0 release notes
 

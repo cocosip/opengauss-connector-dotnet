@@ -78,6 +78,16 @@ In `PG`, `A`, `C` and `D` modes, named `@name`/`:name` placeholders are rewritte
 represent an embedded backtick in an identifier, so a savepoint name containing a backtick throws
 `NotSupportedException` in B mode instead of sending invalid SQL; PG/A modes accept it.
 
+## Server SMP workaround
+
+On openGauss single-node SMP plans that contain a Streaming top consumer, openGauss releases before the
+upstream printtup fix (openGauss-server issue #8553) can send text `DataRow` values while `RowDescription`
+still declares binary format, corrupting decoded `integer`/`bigint` and other non-text values. When
+`SHOW query_dop` reports a value greater than 1, the connector sets `query_dop = 1` for its session at
+physical connection open and after pooled `RESET ALL`. An explicit `query_dop` in `Options` (for example
+`Options=-c query_dop=4` on a server that contains the fix) is left untouched. Remove this workaround once
+fixed openGauss releases are the baseline.
+
 ## Batch INSERT rewriting
 
 Set `ReWriteBatchedInserts=true` to collapse compatible single-row `INSERT ... VALUES (...)` commands in an

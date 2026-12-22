@@ -1,21 +1,21 @@
 # openGauss ADO.NET Driver Development Progress
 
-Updated 2026-12-21 · 0.2.0 release preparation (package version single-sourced from `Directory.Build.props`)
+Updated 2026-12-22 · 0.2.1 release preparation (package version single-sourced from `Directory.Build.props`)
 
 This is the current implementation and verification status. The historical feature matrix is in [opengauss-connector-feature-matrix.md](opengauss-connector-feature-matrix.md), upstream deviations in [opengauss-connector-import.md](opengauss-connector-import.md), and remaining actions/limits in [openGauss-expansion-plan.md](openGauss-expansion-plan.md).
 
 ## Release readiness
 
-The 0.2.0 release candidate is technically ready for the capabilities listed under “Supported and verified” below. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan; the user-facing change list is in the [0.2.0 release notes](openGauss-expansion-plan.md#020-release-notes).
+The 0.2.1 release candidate is technically ready for the capabilities listed under “Supported and verified” below. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan; the user-facing change list is in the [0.2.1 release notes](openGauss-expansion-plan.md#021-release-notes).
 
-Latest checks (2026-12-21):
+Latest checks (2026-12-22):
 
 - `dotnet build OpenGaussConnector.slnx -c Release`: 0 warnings / 0 errors.
-- Plain `dotnet test OpenGaussConnector.slnx` with neither `OPENGAUSS_TEST_DB` nor `NPGSQL_TEST_DB` set: passed in Debug and Release; 864 offline cases passed, 0 failed; the server-only projects select no tests (deviation D39).
-- `eng/Test-Offline.ps1 -Configuration Release`: passed; 864 cases across net8.0/net9.0/net10.0 (DependencyInjection 24, Extensions 16, core offline 248 per runtime).
-- `eng/Verify-Packages.ps1 -Configuration Release`: passed for version `0.2.0`; 7 packages, 5 assets each, netstandard2.0/2.1/net8.0/net9.0/net10.0 consumers and net48 via the netstandard2.0 asset.
+- `eng/Test-Offline.ps1 -Configuration Release`: passed; 900 offline cases across net8.0/net9.0/net10.0 (DependencyInjection 24, Extensions 16, core offline 260 per runtime including 12 new SMP workaround unit cases).
+- `eng/Verify-Packages.ps1 -Configuration Release`: passed for version `0.2.1`; 7 packages, 5 assets each, netstandard2.0/2.1/net8.0/net9.0/net10.0 consumers and net48 via the netstandard2.0 asset.
 - `eng/Verify-UpstreamFidelity.ps1`: `no unexpected differences`.
-- Live tests on the supplied openGauss 7.0.0 single-node instance are recorded below (full PG net8.0/net9.0/net10.0 and full A net10.0 runs, plus focused B runs on 2026-12-21).
+- SMP binary-result regression (`OpenGaussSmpBinaryResultTests`, net10.0, openGauss 7.0.0): 2 passed / 0 failed / 0 skipped on PG (`appdb`), A (`appdb_a`) and B (`appdb_b`). Covers `SHOW query_dop = 1` after open, cross-join `integer`/`bigint` values and pooled close/reopen reset persistence.
+- The full live matrix below is the 0.2.0 record from 2026-12-21; it was not rerun in full for 0.2.1.
 
 ## Supported and verified
 
@@ -27,6 +27,7 @@ Latest checks (2026-12-21):
 | Metadata / DataAdapter | Done | `GetSchema` `DataTypes`/`Columns`/`Extensions`/`Sequences`/`Indexes`/`Databases`/`Users`; 21 `DataAdapterTests` pass live on PG and A. `GetColumnSchema`/`GetSchemaTable` now report `IsIdentity` and `IsAutoIncrement` for openGauss identity columns in PG/A/B. Named stored-procedure arguments remain temporarily not done (server behaviour below). |
 | Multiplexing / pooling | Done with documented exclusions | Ambient `TransactionScope` enlistment and idle keepalive; standard connection pooling. Upstream exclusions such as `ReloadTypes`, keepalive and explicit prepare under multiplexing remain skipped and are not claimed. |
 | Types | Done for server-supported types | Built-in handlers, vector/halfvec/sparsevec (T09), range/composite/enum/domain (T04), and B-mode-only scalar types `uint1/2/4/8`, `year`, `varbinary`, `binary`, `tinyblob/mediumblob/longblob` with arrays (T05). B-mode types now also have public `OpenGaussDbType` values and type-name mappings; fixed-length types map to `character`; explicit `DataTypeName` modifiers/aliases/arrays resolve; standard unsigned `DbType` values and CLR values map to cross-mode types. `ArraySegment<char>` reading is implemented; JSON core cases 36/36 pass. Multirange, ltree/lquery/ltxtquery, macaddr8 and domain arrays are temporarily not done because the server lacks the types/extensions. |
+| SMP binary results | Worked around on openGauss 7.0.0 | Single-node SMP Streaming top consumers emitted text DataRow values while RowDescription declared binary (openGauss-server issue #8553, fixed on master commit `7a6ccb474b` but not in the `7.0.0` branch at verification). The connector pins `query_dop = 1` for its session at open and after pooled `RESET ALL` when the server configured >1; explicit `query_dop` in `Options` is left untouched. Live `OpenGaussSmpBinaryResultTests` net10.0 2/2 on PG, A and B. |
 | Large objects | Done (live 7.0.0) | `LargeObjectTests` create/open/read-write/seek/length/block-size/unlink pass on `appdb` for all three TFMs. |
 | Batch features | Done (live 7.0.0) | E04 generated keys (`RETURNING`), E05 `ReWriteBatchedInserts`, E07 FetchSize portal batching for single and multiple commands via `OpenGaussCommand.FetchSize` / `OpenGaussBatch.FetchSize`. |
 | COPY | Done (live 7.0.0) | E06 text, binary, raw binary and CSV import/export pass live: 89 passed / 11 skipped in the 2026-12-21 full core run. CSV cases cover `FORMAT csv`, `HEADER true`, quoting, embedded commas and NULL; remaining skips are upstream explicit/multiplexing exclusions. |
@@ -92,6 +93,7 @@ The complete evidence table is in [openGauss-expansion-plan.md](openGauss-expans
 - **X01/X03 PostGIS:** server has no `postgis` extension; GeoJSON and NetTopologySuite live acceptance is temporarily not done (offline registration tests remain). Json.NET and NodaTime live behavior is recorded above; NodaTime multirange waits for server support.
 - **Environment/deferred:** no openGauss 6.0.6 instance (6.0.6 matrix unexecuted); catalog/upgrade not verified; Native AOT is not a project target and trimming is probe-only evidence (reflection-heavy POCO JSON, unmapped enums and range `TypeConverter` remain unsafe).
 - **Known platform limit:** a `netstandard2.0`-compiled library calling batch APIs on .NET 6+ can throw `TypeLoadException` (netstandard `DbBatch` shim); multi-target or keep batch calls in the application assembly. See [opengauss-connector-m1.md](opengauss-connector-m1.md).
+- **SMP binary-result workaround:** on openGauss releases before the upstream printtup fix, a session opened by the connector uses `query_dop = 1` (losing SMP parallelism) whenever the server configured a value greater than 1. Explicit `Options=-c query_dop=<n>` opts out on a fixed server; otherwise the setting is re-applied after pooled `RESET ALL`.
 
 ## Running verification
 

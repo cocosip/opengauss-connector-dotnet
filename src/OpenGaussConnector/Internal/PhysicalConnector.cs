@@ -239,6 +239,7 @@ namespace OpenGaussConnector.Internal
         OpenGaussCommand? _currentCommand;
 
         bool _sendResetOnClose;
+        bool _queryDopWorkaroundActive;
 
         /// <summary>
         /// The connector source (e.g. pool) from where this connector came, and to which it will be returned.
@@ -470,6 +471,8 @@ namespace OpenGaussConnector.Internal
                 await OpenCore(this, Settings.SslMode, timeout, async, cancellationToken);
 
                 await LoadDatabaseInfo(forceReload: false, timeout, async, cancellationToken);
+
+                _queryDopWorkaroundActive = await OpenGaussQueryDopWorkaround.Apply(this, timeout, async, cancellationToken);
 
                 if (Settings.Pooling && !Settings.Multiplexing && !Settings.NoResetOnClose && DatabaseInfo.SupportsDiscard)
                 {
@@ -2098,6 +2101,12 @@ namespace OpenGaussConnector.Internal
         {
             var sb = new StringBuilder("SET SESSION AUTHORIZATION DEFAULT;RESET ALL;");
             _resetWithoutDeallocateResponseCount = 2;
+            if (_queryDopWorkaroundActive)
+            {
+                // RESET ALL restores the server's parallel setting; re-pin query_dop for pooled reuse.
+                sb.Append(OpenGaussQueryDopWorkaround.SetStatement).Append(';');
+                _resetWithoutDeallocateResponseCount++;
+            }
             if (DatabaseInfo.SupportsCloseAll)
             {
                 sb.Append("CLOSE ALL;");

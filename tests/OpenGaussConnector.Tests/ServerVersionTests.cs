@@ -117,5 +117,21 @@ namespace OpenGaussConnector.Tests
             => Assert.That(
                 () => new OpenGaussConnectionStringBuilder { ServerVersion = "latest" },
                 Throws.ArgumentException.With.Message.Contains("Server Version"));
+
+        [TestCase("4", null, true)]
+        [TestCase(" 4 ", null, true)]
+        [TestCase("64", null, true)]
+        [TestCase("1", null, false)]
+        [TestCase("0", null, false)]
+        [TestCase("-1", null, false)]
+        [TestCase("", null, false)]
+        [TestCase("off", null, false)]
+        [TestCase(null, null, false)]
+        [TestCase("4", "-c query_dop=4", false)]
+        [TestCase("4", "-c QUERY_DOP=2", false)]
+        [TestCase("4", "-c statement_timeout=5000", true)]
+        public void Smp_workaround_only_overrides_a_parallel_session_without_an_explicit_query_dop_option(
+            string? queryDopValue, string? startupOptions, bool expected)
+            => Assert.That(OpenGaussQueryDopWorkaround.ShouldDisableSmp(queryDopValue, startupOptions), Is.EqualTo(expected));
     }
 }
