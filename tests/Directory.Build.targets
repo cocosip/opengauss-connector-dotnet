@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- The test SDK's props set IsTestProject=true after Directory.Build.props is imported, so the
+       server-only suites can only be opted out here. Without a live connection (and without an
+       explicit filter), leave them out of the test run instead of selecting zero tests with a
+       placeholder filter, which makes VSTest emit an empty-filter warning for every target. -->
+  <PropertyGroup Condition="'$(OPENGAUSS_TEST_DB.Trim())' == '' And '$(NPGSQL_TEST_DB.Trim())' == '' And '$(VSTestTestCaseFilter)' == ''">
+    <IsTestProject Condition="'$(MSBuildProjectName)' == 'OpenGaussConnector.PluginTests' Or '$(MSBuildProjectName)' == 'OpenGaussConnector.NodaTime.Tests' Or '$(MSBuildProjectName)' == 'OpenGaussConnector.Specification.Tests'">false</IsTestProject>
+  </PropertyGroup>
+
+</Project>
