@@ -16,7 +16,7 @@ The initial delivery scope covers the core driver, the dependency injection pack
 | Fork again from modern Npgsql | Modern APIs can be reused, but openGauss startup, authentication and system catalog differences must be reintroduced, and coverage of the five TFMs handled. |
 | Rewrite primarily from JDBC | The Java-side behavior model can be followed, but ADO.NET objects, asynchronous cancellation, pooling, resource lifetimes and type mapping must be reimplemented. |
 
-The first import round keeps the upstream directory and file provenance records; mechanical renames, build adaptations and protocol behavior changes are kept separate. The generator's templates, test fixtures and licenses move with the corresponding implementation. Code or tests introduced later record the source repository, snapshot and file path. For the same feature, first establish behavior tests against the JDBC and server implementations, then adjust the existing .NET code. When large-scale upstream evolution occurs, evaluate porting cost per subsystem. [M1 kickoff checklist](opengauss-connector-m1.md)
+The first import round keeps the upstream directory and file provenance records; mechanical renames, build adaptations and protocol behavior changes are kept separate. The generator's templates, test fixtures and licenses move with the corresponding implementation. Code or tests introduced later record the source repository, snapshot and file path. For the same feature, first establish behavior tests against the JDBC and server implementations, then adjust the existing .NET code. When large-scale upstream evolution occurs, evaluate porting cost per subsystem.
 
 ## Solution and packages
 

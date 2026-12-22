@@ -41,7 +41,6 @@ in the documents below.
 | [Remaining scope and release notes](openGauss-expansion-plan.md) | Verified additions, temporarily not done items with server evidence, HA-port limitation and release checklist |
 | [Feature matrix](opengauss-connector-feature-matrix.md) | Item-by-item comparison of the old ADO.NET driver, JDBC and server evidence, with priority and verification conditions |
 | [Driver design](opengauss-connector-design.md) | Porting strategy, packages and frameworks, protocol, data types, acceptance and release |
-| [M1 starter checklist](opengauss-connector-m1.md) | Upstream import order, build entry points, test environment and acceptance of the seven packages |
 | [Import record](opengauss-connector-import.md) | Pinned upstream snapshot, path mapping, mechanical renames and recorded deviations from upstream |
 | [References](references.md) | Source snapshots, relative paths and versioned official material |
 

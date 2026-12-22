@@ -438,7 +438,7 @@ Console.WriteLine($"consumer ok ({targetFramework}): " + string.Join(", ",
 
         # A class library compiled against the netstandard2.0 asset must still bind on a modern host for the
         # APIs that do not involve the DbBatch shim; batch calls from such a library are the recorded
-        # limitation described in docs/opengauss-connector-m1.md.
+        # limitation described in docs/opengauss-connector-progress.md.
         $library = Join-Path $work 'standard-library'
         New-Item -ItemType Directory -Force -Path $library | Out-Null
         @"
@@ -468,7 +468,7 @@ namespace StandardLibrary
         }
 
         // Compiles against the netstandard asset, where batch types come from the provider's shim.
-        // Not called from a modern host: see the migration note in docs/opengauss-connector-m1.md.
+        // Not called from a modern host: see the migration note in docs/opengauss-connector-progress.md.
         public static int CountBatchCommands(string connectionString)
         {
             using (var connection = new OpenGaussConnection(connectionString))

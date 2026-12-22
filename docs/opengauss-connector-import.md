@@ -1,6 +1,6 @@
 # Upstream Import and Rename Record
 
-2026-11-24 · Applies to step 1 and step 2 of `docs/opengauss-connector-m1.md`
+2026-11-24 · Applies to the initial import and porting steps
 
 This file records the fixed baseline for importing the official ADO.NET snapshot into this repository, the path mapping, the mechanical rename rules, the recorded deviations from upstream, and the checkable results of each import. When appending upstream files later, add rows to the tables in the corresponding sections.
 
