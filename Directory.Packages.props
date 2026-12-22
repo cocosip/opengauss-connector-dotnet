@@ -28,20 +28,30 @@
     <PackageVersion Include="Microsoft.Bcl.HashCode" Version="[6.0.0,)" />
   </ItemGroup>
 
-  <!-- Microsoft.Extensions dependencies: one floor per target framework, open above. -->
+  <!--
+    Microsoft.Extensions dependencies: one floor per target framework, open above.
+    The concrete DI/Logging containers are test-only, but follow the same line as the
+    abstractions so each test target runs against its own .NET release line.
+  -->
   <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'netstandard2.1' Or '$(TargetFramework)' == 'net8.0' ">
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="[8.0.0,)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="[8.0.0,)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="[8.0.0,)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="[8.0.0,)" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net9.0' ">
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="[9.0.0,)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="[9.0.0,)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="[9.0.0,)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="[9.0.0,)" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net10.0' ">
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="[10.0.0,)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="[10.0.0,)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="[10.0.0,)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="[10.0.0,)" />
   </ItemGroup>
 
   <!-- Official ADO.NET extension packages; newest release that keeps working on these targets. -->
@@ -71,8 +81,6 @@
     <PackageVersion Include="AdoNet.Specification.Tests" Version="2.0.0-alpha8" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.13.12" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="5.2.2" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
   </ItemGroup>
 
 </Project>
