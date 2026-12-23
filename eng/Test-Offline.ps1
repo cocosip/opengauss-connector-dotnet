@@ -13,22 +13,29 @@ reachable instance. This script covers the rest, so a checkout can be verified w
   translator, pgpass files and entries, the server version probe and settings, compatibility mode
   configuration/placeholder handling, and the test environment resolver (260 tests)
 
-Each suite runs against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 900 test cases
+TRX results are written under artifacts/test-results. Each suite runs against the net8.0, net9.0 and
+net10.0 asset/host pairs, so one run executes 900 test cases
 (72 + 48 + 780). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
 
 .PARAMETER Configuration
 Build configuration; Release by default.
+
+.PARAMETER NoBuild
+Reuse the existing Release build output (restore/build first). CI builds the solution once, then tests.
 
 .EXAMPLE
 ./eng/Test-Offline.ps1
 #>
 [CmdletBinding()]
 param(
-    [string] $Configuration = 'Release'
+    [string] $Configuration = 'Release',
+    [switch] $NoBuild
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$resultsDirectory = Join-Path $root 'artifacts/test-results'
+$null = New-Item -ItemType Directory -Path $resultsDirectory -Force
 
 # Fixtures verified to need no server. Extend this list when a fixture stops touching the network.
 $offlineFilter = @(
@@ -56,7 +63,10 @@ foreach ($suite in $suites) {
     Write-Host "==> $($suite.Name)" -ForegroundColor Cyan
     $arguments = @('test', (Join-Path $root $suite.Project), '-c', $Configuration, '--nologo',
         # CI collects these, and each suite writes its own file because the assemblies differ.
-        '--logger', 'trx', '--results-directory', (Join-Path $root 'TestResults'))
+        '--logger', 'trx', '--results-directory', $resultsDirectory)
+    if ($NoBuild) {
+        $arguments += @('--no-build', '--no-restore')
+    }
     if ($suite.Filter) {
         $arguments += @('--filter', $suite.Filter)
     }

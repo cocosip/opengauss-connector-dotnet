@@ -272,14 +272,15 @@ the default thread-pool mode skips the two notification receive cases and the re
 
 | Trigger | What runs |
 | --- | --- |
-| Pull request to `master` | Restore, build, and the offline tests on both operating systems; on Windows also pack, inspect and consume the seven packages from `eng/Verify-Packages.ps1` |
-| Push to `master` | The same, plus pack, inspect and consume the seven packages from `eng/Verify-Packages.ps1` |
-| Push a version tag matching `<Version>` (`v*.*.*` or `*.*.*`) | The same, plus publish the packages to NuGet and create the GitHub release |
+| Pull request to `master` / manual dispatch | Restore, build, and the offline tests on both operating systems; no packaging |
+| Push to `master` | The same, plus pack, inspect and consume the seven packages from `eng/Verify-Packages.ps1` on Windows |
+| Push a version tag matching `<Version>` (`v*.*.*` or `*.*.*`) | The same as a `master` push, plus publish the packages to NuGet and create the GitHub release |
 
 `<Version>` in `Directory.Build.props` is the only version source, and a tag that disagrees with it fails the
-run before anything is packed. Publishing uses NuGet trusted publishing: the workflow exchanges a GitHub OIDC
-token for a short-lived key, so no long-lived API key is stored. The nuget.org profile name (`virtual`) is
-written directly in the workflow because it is public.
+run before anything is packed. Release notes are generated from `eng/New-ReleaseNotes.ps1` and `eng/release.json`
+into the package artifact. Publishing uses NuGet trusted publishing: the workflow exchanges a GitHub OIDC
+token for a short-lived key, so no long-lived API key is stored. See [docs/ci-cd.md](docs/ci-cd.md) for the
+full flow, shared scripts and release steps. CI uses the .NET 10 SDK line; no `global.json` pins a version.
 
 Tests that need a live server are not part of the pipeline because the runners have no openGauss instance;
 run them locally with `OPENGAUSS_TEST_DB` as shown above.

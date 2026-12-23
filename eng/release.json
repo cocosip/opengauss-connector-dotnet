@@ -1,0 +1,19 @@
+{
+  "product": "OpenGaussConnector",
+  "repository": "https://github.com/cocosip/opengauss-connector-dotnet",
+  "packages": [
+    "OpenGaussConnector",
+    "OpenGaussConnector.DependencyInjection",
+    "OpenGaussConnector.GeoJSON",
+    "OpenGaussConnector.Json.NET",
+    "OpenGaussConnector.NetTopologySuite",
+    "OpenGaussConnector.NodaTime",
+    "OpenGaussConnector.OpenTelemetry"
+  ],
+  "license": "MulanPSL-2.0",
+  "icon": "openGauss.png",
+  "documents": [],
+  "footer": [
+    "See [implementation progress]({repo}/blob/{tag}/docs/opengauss-connector-progress.md) and [compatibility scope]({repo}/blob/{tag}/README.md)."
+  ]
+}

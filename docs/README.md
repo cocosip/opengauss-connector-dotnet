@@ -40,6 +40,7 @@ in the documents below.
 | [Driver design](opengauss-connector-design.md) | Porting strategy, packages and frameworks, protocol, data types, acceptance and release |
 | [Import record](opengauss-connector-import.md) | Pinned upstream snapshot, path mapping, mechanical renames and recorded deviations from upstream |
 | [References](references.md) | Source snapshots, relative paths and versioned official material |
+| [CI/CD and package releases](ci-cd.md) | Workflow triggers, jobs, release notes generation, package verification and publishing |
 
 ## Package guides
 
