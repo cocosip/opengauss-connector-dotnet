@@ -1,14 +1,14 @@
 using System;
 using System.Transactions;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
-    [NonParallelizable]
+
     public class MultiplexingKeepAliveTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async System.Threading.Tasks.Task Idle_multiplexed_connector_survives_keepalive()
         {
             using var pool = CreatePool(out var connectionString);
@@ -18,11 +18,11 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync(
                 "CREATE TEMP TABLE keepalive_probe (value INT); INSERT INTO keepalive_probe VALUES (1)");
             await System.Threading.Tasks.Task.Delay(2200);
-            Assert.That(Convert.ToInt64(await conn.ExecuteScalarAsync("SELECT COUNT(*) FROM keepalive_probe")), Is.EqualTo(1L));
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1L, Convert.ToInt64(await conn.ExecuteScalarAsync("SELECT COUNT(*) FROM keepalive_probe")));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test]
+        [SkippableFact]
         public async System.Threading.Tasks.Task Keepalive_works_while_multiplexed_connection_is_enlisted()
         {
             using var pool = CreatePool(out var connectionString);
@@ -33,7 +33,7 @@ namespace OpenGaussConnector.Tests
             var table = "keepalive_probe_" + Guid.NewGuid().ToString("N");
             await conn.ExecuteNonQueryAsync($"CREATE TEMP TABLE {table} (value INT); INSERT INTO {table} VALUES (1)");
             await System.Threading.Tasks.Task.Delay(2200);
-            Assert.That(Convert.ToInt64(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}")), Is.EqualTo(1L));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1L, Convert.ToInt64(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}")));
             scope.Complete();
         }
 

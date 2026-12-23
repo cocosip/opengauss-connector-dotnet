@@ -9,7 +9,7 @@ using OpenGaussConnector.Internal;
 using OpenGaussConnector;
 using OpenGaussConnector.TypeMapping;
 using OpenGaussConnector.Util;
-using NUnit.Framework;
+using Xunit;
 using System.Transactions;
 using OpenGaussConnector.BackendMessages;
 using TransactionStatus = OpenGaussConnector.Internal.TransactionStatus;
@@ -129,8 +129,7 @@ namespace OpenGaussConnector.Tests.Support
 
             await _readBuffer.EnsureAsync(5);
             var actualCode = _readBuffer.ReadByte();
-            Assert.That(actualCode, Is.EqualTo(expectedCode),
-                $"Expected message of type '{(char)expectedCode}' but got '{(char)actualCode}'");
+            Assert.Equal(expectedCode, actualCode);
             var len = _readBuffer.ReadInt32();
             _readBuffer.Skip(len - 4);
         }
@@ -155,10 +154,10 @@ namespace OpenGaussConnector.Tests.Support
 
             await _readBuffer.EnsureAsync(5);
             var actualCode = _readBuffer.ReadByte();
-            Assert.That(actualCode, Is.EqualTo(FrontendMessageCode.Query), $"Expected message of type Query but got '{(char)actualCode}'");
+            Assert.Equal(FrontendMessageCode.Query, actualCode);
             _ = _readBuffer.ReadInt32();
             var actualSql = _readBuffer.ReadNullTerminatedString();
-            Assert.That(actualSql, Is.EqualTo(expectedSql));
+            Assert.Equal(expectedSql, actualSql);
         }
 
         internal Task WaitForData() => _readBuffer.EnsureAsync(1);

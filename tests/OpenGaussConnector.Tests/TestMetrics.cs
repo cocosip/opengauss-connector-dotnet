@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using Xunit;
 
 namespace OpenGaussConnector.Tests
 {
@@ -58,7 +59,7 @@ namespace OpenGaussConnector.Tests
         /// </summary>
         public void Stop()
         {
-            if (! running)
+            if (!running)
             {
                 return;
             }

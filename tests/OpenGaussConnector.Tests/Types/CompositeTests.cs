@@ -4,12 +4,12 @@ using System.Dynamic;
 using System.Linq;
 using OpenGaussConnector;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector.PostgresTypes;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    [NonParallelizable]
+
     public class CompositeTests : TestBase
     {
         #region Test Types
@@ -36,7 +36,8 @@ namespace OpenGaussConnector.Tests.Types
 
         #endregion
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1779")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1779")]
         public void Composite()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -53,22 +54,23 @@ namespace OpenGaussConnector.Tests.Types
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var comp2Type = (PostgresCompositeType)reader.GetPostgresType(0);
-            Assert.That(comp2Type.Name, Is.EqualTo("comp2"));
-            Assert.That(comp2Type.FullName, Does.StartWith("pg_temp_") & Does.EndWith(".comp2"));
-            Assert.That(comp2Type.Fields, Has.Count.EqualTo(2));
+            Assert.Equal("comp2", comp2Type.Name);
+            Assert.StartsWith("pg_temp_", comp2Type.FullName);
+            Assert.EndsWith(".comp2", comp2Type.FullName);
+            Assert.Equal(2, comp2Type.Fields.Count);
             var field1 = comp2Type.Fields[0];
             var field2 = comp2Type.Fields[1];
-            Assert.That(field1.Name, Is.EqualTo("comp"));
-            Assert.That(field2.Name, Is.EqualTo("comps"));
+            Assert.Equal("comp", field1.Name);
+            Assert.Equal("comps", field2.Name);
             var comp1Type = (PostgresCompositeType)field1.Type;
-            Assert.That(comp1Type.Name, Is.EqualTo("comp1"));
+            Assert.Equal("comp1", comp1Type.Name);
             var arrType = (PostgresArrayType)field2.Type;
-            Assert.That(arrType.Name, Is.EqualTo("comp1[]"));
+            Assert.Equal("comp1[]", arrType.Name);
             var elemType = arrType.Element;
-            Assert.That(elemType, Is.SameAs(comp1Type));
+            Assert.Same(comp1Type, elemType);
         }
 
-        [Test, Description("Resolves an enum type handler via the different pathways, with global mapping")]
+        [SkippableFact]
         public void Composite_type_resolution_with_global_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -96,8 +98,9 @@ namespace OpenGaussConnector.Tests.Types
                     using (var reader = cmd.ExecuteReader())
                     {
                         reader.Read();
-                        Assert.That(reader.GetDataTypeName(0), Does.StartWith("pg_temp").And.EndWith(".composite1"));
-                        Assert.That(reader.IsDBNull(0), Is.True);
+                        Assert.StartsWith("pg_temp", reader.GetDataTypeName(0));
+                        Assert.EndsWith(".composite1", reader.GetDataTypeName(0));
+                        Assert.True(reader.IsDBNull(0));
                     }
                 }
 
@@ -105,11 +108,12 @@ namespace OpenGaussConnector.Tests.Types
                 conn.ReloadTypes();
                 using (var cmd = new OpenGaussCommand("SELECT @p", conn))
                 {
-                    cmd.Parameters.Add(new OpenGaussParameter { ParameterName = "p", Value = new SomeComposite { X = 8, SomeText = "foo" }});
+                    cmd.Parameters.Add(new OpenGaussParameter { ParameterName = "p", Value = new SomeComposite { X = 8, SomeText = "foo" } });
                     using (var reader = cmd.ExecuteReader())
                     {
                         reader.Read();
-                        Assert.That(reader.GetDataTypeName(0), Does.StartWith("pg_temp").And.EndWith(".composite1"));
+                        Assert.StartsWith("pg_temp", reader.GetDataTypeName(0));
+                        Assert.EndsWith(".composite1", reader.GetDataTypeName(0));
                     }
                 }
 
@@ -119,8 +123,9 @@ namespace OpenGaussConnector.Tests.Types
                 using (var reader = cmd.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeName(0), Does.StartWith("pg_temp").And.EndWith(".composite1"));
-                    Assert.That(reader.GetFieldValue<SomeComposite>(0), Is.EqualTo(new SomeComposite { X = 1, SomeText = "foo" }));
+                    Assert.StartsWith("pg_temp", reader.GetDataTypeName(0));
+                    Assert.EndsWith(".composite1", reader.GetDataTypeName(0));
+                    Assert.Equal(new SomeComposite { X = 1, SomeText = "foo" }, reader.GetFieldValue<SomeComposite>(0));
                 }
             }
             finally
@@ -129,7 +134,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [Test, Description("Resolves a composite type handler via the different pathways, with late mapping")]
+        [SkippableFact]
         public void Composite_type_resolution_with_late_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -155,8 +160,9 @@ namespace OpenGaussConnector.Tests.Types
                 using (var reader = cmd.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeName(0), Does.StartWith("pg_temp").And.EndWith(".composite2"));
-                    Assert.That(reader.IsDBNull(0), Is.True);
+                    Assert.StartsWith("pg_temp", reader.GetDataTypeName(0));
+                    Assert.EndsWith(".composite2", reader.GetDataTypeName(0));
+                    Assert.True(reader.IsDBNull(0));
                 }
             }
 
@@ -169,7 +175,8 @@ namespace OpenGaussConnector.Tests.Types
                 using (var reader = cmd.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeName(0), Does.StartWith("pg_temp").And.EndWith(".composite2"));
+                    Assert.StartsWith("pg_temp", reader.GetDataTypeName(0));
+                    Assert.EndsWith(".composite2", reader.GetDataTypeName(0));
                 }
             }
 
@@ -180,11 +187,12 @@ namespace OpenGaussConnector.Tests.Types
             using (var reader = cmd.ExecuteReader())
             {
                 reader.Read();
-                Assert.That(reader.GetDataTypeName(0), Does.StartWith("pg_temp").And.EndWith(".composite2"));
+                Assert.StartsWith("pg_temp", reader.GetDataTypeName(0));
+                Assert.EndsWith(".composite2", reader.GetDataTypeName(0));
             }
         }
 
-        [Test, Parallelizable(ParallelScope.None)]
+        [SkippableFact]
         public void Late_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -197,7 +205,7 @@ namespace OpenGaussConnector.Tests.Types
             conn.ReloadTypes();
             conn.TypeMapper.MapComposite<SomeComposite>("composite3");
 
-            var expected = new SomeComposite {X = 8, SomeText = "foo"};
+            var expected = new SomeComposite { X = 8, SomeText = "foo" };
             using var cmd = new OpenGaussCommand("SELECT @p1::composite3, @p2::composite3", conn);
             cmd.Parameters.Add(new OpenGaussParameter
             {
@@ -211,12 +219,12 @@ namespace OpenGaussConnector.Tests.Types
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
                 var actual = reader.GetFieldValue<SomeComposite>(i);
-                Assert.That(actual.X, Is.EqualTo(8));
-                Assert.That(actual.SomeText, Is.EqualTo("foo"));
+                Assert.Equal(8, actual.X);
+                Assert.Equal("foo", actual.SomeText);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Global_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -241,8 +249,8 @@ namespace OpenGaussConnector.Tests.Types
                         {
                             reader.Read();
                             var actual = reader.GetFieldValue<SomeComposite>(0);
-                            Assert.That(actual.X, Is.EqualTo(8));
-                            Assert.That(actual.SomeText, Is.EqualTo("foo"));
+                            Assert.Equal(8, actual.X);
+                            Assert.Equal("foo", actual.SomeText);
                         }
                     }
                 }
@@ -252,7 +260,10 @@ namespace OpenGaussConnector.Tests.Types
 
                 using (var conn = OpenConnection(csb))
                 {
-                    Assert.That(() => conn.ExecuteScalar("SELECT '(8, \"foo\")'::composite4"), Throws.TypeOf<NotSupportedException>());
+                    {
+                        var __ex = Assert.Throws<NotSupportedException>(() => conn.ExecuteScalar("SELECT '(8, \"foo\")'::composite4"));
+                    }
+
                 }
             }
             finally
@@ -262,7 +273,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [Test, Description("Tests a composite within another composite")]
+        [SkippableFact]
         public void Recursive()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -278,9 +289,10 @@ namespace OpenGaussConnector.Tests.Types
             conn.TypeMapper.MapComposite<SomeCompositeContainer>("composite_container");
             conn.TypeMapper.MapComposite<SomeComposite>("composite_contained");
 
-            var expected = new SomeCompositeContainer {
+            var expected = new SomeCompositeContainer
+            {
                 A = 4,
-                Contained = new SomeComposite {X = 8, SomeText = "foo"}
+                Contained = new SomeComposite { X = 8, SomeText = "foo" }
             };
 
             using var cmd = new OpenGaussCommand("SELECT @p::composite_container", conn);
@@ -288,12 +300,12 @@ namespace OpenGaussConnector.Tests.Types
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var actual = reader.GetFieldValue<SomeCompositeContainer>(0);
-            Assert.That(actual.A, Is.EqualTo(4));
-            Assert.That(actual.Contained.X, Is.EqualTo(8));
-            Assert.That(actual.Contained.SomeText, Is.EqualTo("foo"));
+            Assert.Equal(4, actual.A);
+            Assert.Equal(8, actual.Contained.X);
+            Assert.Equal("foo", actual.Contained.SomeText);
         }
 
-        [Test]
+        [SkippableFact]
         public void Struct()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -306,17 +318,17 @@ namespace OpenGaussConnector.Tests.Types
             conn.ReloadTypes();
             conn.TypeMapper.MapComposite<CompositeStruct>("composite_struct");
 
-            var expected = new CompositeStruct {X = 8, SomeText = "foo"};
+            var expected = new CompositeStruct { X = 8, SomeText = "foo" };
             using var cmd = new OpenGaussCommand("SELECT @p::composite_struct", conn);
             cmd.Parameters.AddWithValue("p", expected);
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var actual = reader.GetFieldValue<CompositeStruct>(0);
-            Assert.That(actual.X, Is.EqualTo(8));
-            Assert.That(actual.SomeText, Is.EqualTo("foo"));
+            Assert.Equal(8, actual.X);
+            Assert.Equal("foo", actual.SomeText);
         }
 
-        [Test]
+        [SkippableFact]
         public void Array()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -347,14 +359,15 @@ namespace OpenGaussConnector.Tests.Types
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
                 var actual = reader.GetFieldValue<SomeComposite[]>(i);
-                Assert.That(actual[0].X, Is.EqualTo(expected[0].X));
-                Assert.That(actual[0].SomeText, Is.EqualTo(expected[0].SomeText));
-                Assert.That(actual[1].X, Is.EqualTo(expected[1].X));
-                Assert.That(actual[1].SomeText, Is.EqualTo(expected[1].SomeText));
+                Assert.Equal(expected[0].X, actual[0].X);
+                Assert.Equal(expected[0].SomeText, actual[0].SomeText);
+                Assert.Equal(expected[1].X, actual[1].X);
+                Assert.Equal(expected[1].SomeText, actual[1].SomeText);
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/859")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/859")]
         public void Name_translation()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -371,9 +384,9 @@ namespace OpenGaussConnector.Tests.Types
             using var cmd = new OpenGaussCommand("SELECT @p", conn);
             cmd.Parameters.AddWithValue("p", expected);
             var actual = (NameTranslationComposite)cmd.ExecuteScalar()!;
-            Assert.That(actual.Simple, Is.EqualTo(expected.Simple));
-            Assert.That(actual.TwoWords, Is.EqualTo(expected.TwoWords));
-            Assert.That(actual.SomeClrName, Is.EqualTo(expected.SomeClrName));
+            Assert.Equal(expected.Simple, actual.Simple);
+            Assert.Equal(expected.TwoWords, actual.TwoWords);
+            Assert.Equal(expected.SomeClrName, actual.SomeClrName);
         }
 
         class NameTranslationComposite
@@ -411,14 +424,14 @@ CREATE TYPE address AS
             conn.ReloadTypes();
             conn.TypeMapper.MapComposite<Address>();
 
-            var expected = new Address { PostalCode = "12345", Street = "Main St."};
+            var expected = new Address { PostalCode = "12345", Street = "Main St." };
             using var cmd = new OpenGaussCommand(@"SELECT @p", conn);
-            cmd.Parameters.Add(new OpenGaussParameter { ParameterName = "p", Value=expected });
+            cmd.Parameters.Add(new OpenGaussParameter { ParameterName = "p", Value = expected });
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var actual = reader.GetFieldValue<Address>(0);
-            Assert.That(actual.Street, Is.EqualTo(expected.Street));
-            Assert.That(actual.PostalCode, Is.EqualTo(expected.PostalCode));
+            Assert.Equal(expected.Street, actual.Street);
+            Assert.Equal(expected.PostalCode, actual.PostalCode);
         }
 
         public class Address
@@ -434,16 +447,21 @@ CREATE TYPE address AS
 
         #region Table as Composite
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/990")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/990")]
         public void Table_as_composite_not_supported_by_default()
         {
-            using var conn = OpenConnection();
+            using var conn = OpenConnection(csb => csb.Pooling = false);
             conn.ExecuteNonQuery("CREATE TEMP TABLE table_as_composite (foo int); INSERT INTO table_as_composite (foo) VALUES (8)");
             conn.ReloadTypes();
-            Assert.That(() => conn.TypeMapper.MapComposite<TableAsCompositeType>("table_as_composite"), Throws.Exception.TypeOf<ArgumentException>());
+            {
+                var __ex = Assert.Throws<ArgumentException>(() => conn.TypeMapper.MapComposite<TableAsCompositeType>("table_as_composite"));
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/990")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/990")]
         public void Table_as_composite()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -459,10 +477,11 @@ CREATE TYPE address AS
             conn.ReloadTypes();
             conn.TypeMapper.MapComposite<TableAsCompositeType>("table_as_composite");
             var value = (TableAsCompositeType)conn.ExecuteScalar(@"SELECT t.*::table_as_composite FROM table_as_composite AS t")!;
-            Assert.That(value.Foo, Is.EqualTo(8));
+            Assert.Equal(8, value.Foo);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1267")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1267")]
         public void Table_as_composite_with_delete_columns()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -480,10 +499,11 @@ CREATE TYPE address AS
             conn.ReloadTypes();
             conn.TypeMapper.MapComposite<TableAsCompositeType>("table_as_composite2");
             var value = (TableAsCompositeType)conn.ExecuteScalar(@"SELECT t.*::table_as_composite2 FROM table_as_composite2 AS t")!;
-            Assert.That(value.Foo, Is.EqualTo(8));
+            Assert.Equal(8, value.Foo);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2668")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2668")]
         public void Table_composites_not_loaded_if_not_requested()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -503,7 +523,8 @@ CREATE TYPE address AS
 
         #endregion Table as Composite
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1125")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1125")]
         public void Nullable_property_in_class_composite()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -524,11 +545,12 @@ CREATE TYPE address AS
 
             using var reader = cmd.ExecuteReader();
             reader.Read();
-            Assert.That(reader.GetFieldValue<ClassWithNullableProperty>(0).Foo, Is.EqualTo(8));
-            Assert.That(reader.GetFieldValue<ClassWithNullableProperty>(1).Foo, Is.Null);
+            Assert.Equal(8, reader.GetFieldValue<ClassWithNullableProperty>(0).Foo);
+            Assert.Null(reader.GetFieldValue<ClassWithNullableProperty>(1).Foo);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1125")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1125")]
         public void Nullable_property_in_struct_composite()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -549,8 +571,8 @@ CREATE TYPE address AS
 
             using var reader = cmd.ExecuteReader();
             reader.Read();
-            Assert.That(reader.GetFieldValue<StructWithNullableProperty>(0).Foo, Is.EqualTo(8));
-            Assert.That(reader.GetFieldValue<StructWithNullableProperty>(1).Foo, Is.Null);
+            Assert.Equal(8, reader.GetFieldValue<StructWithNullableProperty>(0).Foo);
+            Assert.Null(reader.GetFieldValue<StructWithNullableProperty>(1).Foo);
         }
 
         class ClassWithNullableProperty
@@ -563,7 +585,8 @@ CREATE TYPE address AS
             public int? Foo { get; set; }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1168")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1168")]
         public void With_schema()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -583,8 +606,8 @@ CREATE TYPE address AS
                 cmd.Parameters.AddWithValue("p", new Composite1 { Foo = 8 });
                 using var reader = cmd.ExecuteReader();
                 reader.Read();
-                Assert.That(reader.GetDataTypeName(0), Is.EqualTo("composite_schema.composite"));
-                Assert.That(reader.GetFieldValue<Composite1>(0).Foo, Is.EqualTo(8));
+                Assert.Equal("composite_schema.composite", reader.GetDataTypeName(0));
+                Assert.Equal(8, reader.GetFieldValue<Composite1>(0).Foo);
             }
             finally
             {
@@ -593,7 +616,8 @@ CREATE TYPE address AS
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1168")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1168")]
         public void In_different_schemas()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -611,9 +635,10 @@ CREATE TYPE address AS
                 conn.ExecuteNonQuery("CREATE TYPE composite_schema2.composite AS (bar int)");
                 conn.ReloadTypes();
                 // Attempting to map without a fully-qualified name should fail
-                Assert.That(() => conn.TypeMapper.MapComposite<Composite1>("composite"),
-                    Throws.Exception.TypeOf<ArgumentException>()
-                );
+                {
+                    var __ex = Assert.Throws<ArgumentException>(() => conn.TypeMapper.MapComposite<Composite1>("composite"));
+                }
+
                 conn.TypeMapper
                     .MapComposite<Composite1>("composite_schema1.composite")
                     .MapComposite<Composite2>("composite_schema2.composite");
@@ -622,10 +647,10 @@ CREATE TYPE address AS
                 cmd.Parameters.AddWithValue("p2", new Composite2 { Bar = 9 });
                 using var reader = cmd.ExecuteReader();
                 reader.Read();
-                Assert.That(reader.GetDataTypeName(0), Is.EqualTo("composite_schema1.composite"));
-                Assert.That(reader.GetFieldValue<Composite1>(0).Foo, Is.EqualTo(8));
-                Assert.That(reader.GetDataTypeName(1), Is.EqualTo("composite_schema2.composite"));
-                Assert.That(reader.GetFieldValue<Composite2>(1).Bar, Is.EqualTo(9));
+                Assert.Equal("composite_schema1.composite", reader.GetDataTypeName(0));
+                Assert.Equal(8, reader.GetFieldValue<Composite1>(0).Foo);
+                Assert.Equal("composite_schema2.composite", reader.GetDataTypeName(1));
+                Assert.Equal(9, reader.GetFieldValue<Composite2>(1).Bar);
             }
             finally
             {
@@ -642,7 +667,8 @@ CREATE TYPE address AS
         class Composite2 { public int Bar { get; set; } }
         class Composite3 { public int Bar { get; set; } }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1612")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1612")]
         public void Local_mapping_do_not_leak()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -657,12 +683,12 @@ CREATE TYPE address AS
                 {
                     conn.ExecuteNonQuery("CREATE TYPE composite AS (bar int)");
                     conn.ReloadTypes();
-                    Assert.That(conn.ExecuteScalar("SELECT '(8)'::composite"), Is.TypeOf<Composite2>());
+                    Assert.IsType<Composite2>(conn.ExecuteScalar("SELECT '(8)'::composite"));
                     conn.TypeMapper.MapComposite<Composite3>("composite");
-                    Assert.That(conn.ExecuteScalar("SELECT '(8)'::composite"), Is.TypeOf<Composite3>());
+                    Assert.IsType<Composite3>(conn.ExecuteScalar("SELECT '(8)'::composite"));
                 }
                 using (var conn = OpenConnection(csb))
-                    Assert.That(conn.ExecuteScalar("SELECT '(8)'::composite"), Is.TypeOf<Composite2>());
+                    Assert.IsType<Composite2>(conn.ExecuteScalar("SELECT '(8)'::composite"));
             }
             finally
             {

@@ -2,7 +2,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OpenGaussConnector.Tests;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using System;
 using System.Text;
 
@@ -14,12 +14,10 @@ namespace OpenGaussConnector.PluginTests
     /// <summary>
     /// Tests for the OpenGaussConnector.Json.NET mapping plugin
     /// </summary>
-    [NonParallelizable]
-    [TestFixture(OpenGaussDbType.Jsonb)]
-    [TestFixture(OpenGaussDbType.Json)]
-    public class JsonNetTests : TestBase
+
+    public abstract class JsonNetTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public void Roundtrip_object()
         {
             var expected = new Foo { Bar = 8 };
@@ -28,15 +26,17 @@ namespace OpenGaussConnector.PluginTests
             cmd.Parameters.Add(new OpenGaussParameter("p1", _opengaussDbType) { Value = expected });
             cmd.Parameters.Add(new OpenGaussParameter<Foo>
             {
-                ParameterName = "p2", OpenGaussDbType = _opengaussDbType, TypedValue = expected
+                ParameterName = "p2",
+                OpenGaussDbType = _opengaussDbType,
+                TypedValue = expected
             });
             using var reader = cmd.ExecuteReader();
             reader.Read();
-            Assert.That(reader.GetFieldValue<Foo>(0), Is.EqualTo(expected));
-            Assert.That(reader.GetFieldValue<Foo>(1), Is.EqualTo(expected));
+            Assert.Equal(expected, reader.GetFieldValue<Foo>(0));
+            Assert.Equal(expected, reader.GetFieldValue<Foo>(1));
         }
 
-        [Test]
+        [SkippableFact]
         public void Deserialize_failure()
         {
             using var conn = OpenConnection();
@@ -44,13 +44,17 @@ namespace OpenGaussConnector.PluginTests
             using var reader = cmd.ExecuteReader();
             reader.Read();
             // Attempt to deserialize JSON array into object
-            Assert.That(() => reader.GetFieldValue<Foo>(0), Throws.TypeOf<JsonSerializationException>());
+            {
+                var __ex = Assert.Throws<JsonSerializationException>(() => reader.GetFieldValue<Foo>(0));
+            }
+
             // State should still be OK to continue
             var actual = reader.GetFieldValue<JArray>(0);
-            Assert.That((int)actual[0], Is.EqualTo(1));
+            Assert.Equal(1, (int)actual[0]);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3085")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3085")]
         public void Roundtrip_string_types()
         {
             var expected = "{\"p\":1}";
@@ -67,12 +71,12 @@ namespace OpenGaussConnector.PluginTests
 
             using var reader = cmd.ExecuteReader();
             reader.Read();
-            Assert.That(reader.GetFieldValue<string>(0), Is.EqualTo(expectedString));
-            Assert.That(reader.GetFieldValue<char[]>(1), Is.EqualTo(expectedString.ToCharArray()));
-            Assert.That(reader.GetFieldValue<byte[]>(2), Is.EqualTo(Encoding.ASCII.GetBytes(expectedString)));
+            Assert.Equal(expectedString, reader.GetFieldValue<string>(0));
+            Assert.Equal(expectedString.ToCharArray(), reader.GetFieldValue<char[]>(1));
+            Assert.Equal(Encoding.ASCII.GetBytes(expectedString), reader.GetFieldValue<byte[]>(2));
         }
 
-        [Test]
+        [SkippableFact]
         public void Roundtrip_ArraySegment()
         {
             var expected = "{\"p\":1}";
@@ -87,7 +91,7 @@ namespace OpenGaussConnector.PluginTests
 
             using var reader = cmd.ExecuteReader();
             reader.Read();
-            Assert.That(reader.GetFieldValue<ArraySegment<char>>(0), Is.EqualTo(expectedString));
+            Assert.Equal(expectedString, reader.GetFieldValue<ArraySegment<char>>(0));
         }
 
         class Foo
@@ -102,7 +106,7 @@ namespace OpenGaussConnector.PluginTests
             public int A { get; set; }
         }
 
-        [Test]
+        [SkippableFact]
         public void Roundtrip_JObject()
         {
             var expected = new JObject { ["Bar"] = 8 };
@@ -113,10 +117,10 @@ namespace OpenGaussConnector.PluginTests
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var actual = reader.GetFieldValue<JObject>(0);
-            Assert.That((int)actual["Bar"]!, Is.EqualTo(8));
+            Assert.Equal(8, (int)actual["Bar"]!);
         }
 
-        [Test]
+        [SkippableFact]
         public void Roundtrip_JArray()
         {
             var expected = new JArray(new[] { 1, 2, 3 });
@@ -127,10 +131,10 @@ namespace OpenGaussConnector.PluginTests
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var jarray = reader.GetFieldValue<JArray>(0);
-            Assert.That(jarray.ToObject<int[]>(), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.Equal(new[] { 1, 2, 3 }, jarray.ToObject<int[]>());
         }
 
-        [Test]
+        [SkippableFact]
         public void Clr_type_mapping()
         {
             var expected = new Foo { Bar = 8 };
@@ -142,10 +146,10 @@ namespace OpenGaussConnector.PluginTests
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var actual = reader.GetFieldValue<Foo>(0);
-            Assert.That(actual.Bar, Is.EqualTo(8));
+            Assert.Equal(8, actual.Bar);
         }
 
-        [Test, Ignore("https://github.com/opengauss/opengauss/issues/2568")]
+        [SkippableFact(Skip = "https://github.com/opengauss/opengauss/issues/2568")]
         public void Clr_type_mapping_two_types()
         {
             var value1 = new Foo { Bar = 8 };
@@ -159,12 +163,12 @@ namespace OpenGaussConnector.PluginTests
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var actual1 = reader.GetFieldValue<Foo>(0);
-            Assert.That(actual1.Bar, Is.EqualTo(8));
+            Assert.Equal(8, actual1.Bar);
             var actual2 = reader.GetFieldValue<Bar>(1);
-            Assert.That(actual2.A, Is.EqualTo(8));
+            Assert.Equal(8, actual2.A);
         }
 
-        [Test]
+        [SkippableFact]
         public void Roundtrip_clr_array()
         {
             var expected = new[] { 1, 2, 3 };
@@ -177,7 +181,7 @@ namespace OpenGaussConnector.PluginTests
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var actual = reader.GetFieldValue<int[]>(0);
-            Assert.That(actual, Is.EqualTo(expected));
+            Assert.Equal(expected, actual);
         }
 
         class DateWrapper
@@ -203,11 +207,11 @@ namespace OpenGaussConnector.PluginTests
             using var conn = OpenConnection();
             if (asJsonb)
             {
-                conn.TypeMapper.UseJsonNet(jsonbClrTypes : new[] { typeof(DateWrapper) }, settings : settings);
+                conn.TypeMapper.UseJsonNet(jsonbClrTypes: new[] { typeof(DateWrapper) }, settings: settings);
             }
             else
             {
-                conn.TypeMapper.UseJsonNet(jsonClrTypes : new[] { typeof(DateWrapper) }, settings : settings);
+                conn.TypeMapper.UseJsonNet(jsonClrTypes: new[] { typeof(DateWrapper) }, settings: settings);
             }
 
             using var cmd = new OpenGaussCommand($@"SELECT @p::{_pgTypeName}, @p::text", conn);
@@ -216,17 +220,17 @@ namespace OpenGaussConnector.PluginTests
             reader.Read();
             var actual = reader.GetFieldValue<DateWrapper>(0);
             var actualString = reader.GetFieldValue<string>(1);
-            Assert.That(actual, Is.EqualTo(expected));
-            Assert.That(actualString, Is.EqualTo(expectedString));
+            Assert.Equal(expected, actual);
+            Assert.Equal(expectedString, actualString);
         }
 
-        [Test]
-        public void Roundtrip_jsonb_custom_serializer_settings() => RoundtripCustomSerializerSettings(asJsonb : true);
+        [SkippableFact]
+        public void Roundtrip_jsonb_custom_serializer_settings() => RoundtripCustomSerializerSettings(asJsonb: true);
 
-        [Test]
-        public void Roundtrip_json_custom_serializer_settings() => RoundtripCustomSerializerSettings(asJsonb : false);
+        [SkippableFact]
+        public void Roundtrip_json_custom_serializer_settings() => RoundtripCustomSerializerSettings(asJsonb: false);
 
-        [Test]
+        [SkippableFact]
         public void Bug3464()
         {
             var expected = new Bug3464Class { SomeString = new string('5', 8174) };
@@ -261,4 +265,14 @@ namespace OpenGaussConnector.PluginTests
             _pgTypeName = opengaussDbType.ToString().ToLower();
         }
     }
+    public class JsonNetTests_Case0 : JsonNetTests
+    {
+        public JsonNetTests_Case0() : base(OpenGaussDbType.Jsonb) { }
+    }
+
+    public class JsonNetTests_Case1 : JsonNetTests
+    {
+        public JsonNetTests_Case1() : base(OpenGaussDbType.Json) { }
+    }
+
 }

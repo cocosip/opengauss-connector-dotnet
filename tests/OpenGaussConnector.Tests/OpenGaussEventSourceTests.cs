@@ -1,15 +1,17 @@
+using System.Threading.Tasks;
 using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics.Tracing;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
-    [NonParallelizable]
+
     public class OpenGaussEventSourceTests : TestBase
+    , IAsyncLifetime
     {
-        [Test]
+        [SkippableFact]
         public void Command_start_stop()
         {
             using (var conn = OpenConnection())
@@ -20,27 +22,24 @@ namespace OpenGaussConnector.Tests
             }
 
             var commandStart = _events.Single(e => e.EventId == OpenGaussEventSource.CommandStartId);
-            Assert.That(commandStart.EventName, Is.EqualTo("CommandStart"));
+            Assert.Equal("CommandStart", commandStart.EventName);
 
             var commandStop = _events.Single(e => e.EventId == OpenGaussEventSource.CommandStopId);
-            Assert.That(commandStop.EventName, Is.EqualTo("CommandStop"));
+            Assert.Equal("CommandStop", commandStop.EventName);
         }
 
-        [OneTimeSetUp]
         public void EnableEventSource()
         {
             _listener = new TestEventListener(_events);
             _listener.EnableEvents(OpenGaussSqlEventSource.Log, EventLevel.Informational);
         }
 
-        [OneTimeTearDown]
         public void DisableEventSource()
         {
             _listener.DisableEvents(OpenGaussSqlEventSource.Log);
             _listener.Dispose();
         }
 
-        [SetUp]
         public void ClearEvents() => _events.Clear();
 
         TestEventListener _listener = null!;
@@ -52,6 +51,19 @@ namespace OpenGaussConnector.Tests
             readonly List<EventWrittenEventArgs> _events;
             public TestEventListener(List<EventWrittenEventArgs> events) => _events = events;
             protected override void OnEventWritten(EventWrittenEventArgs eventData) => _events.Add(eventData);
+        }
+
+        public Task InitializeAsync()
+        {
+            EnableEventSource();
+            ClearEvents();
+            return Task.CompletedTask;
+        }
+
+        public Task DisposeAsync()
+        {
+            DisableEventSource();
+            return Task.CompletedTask;
         }
     }
 }

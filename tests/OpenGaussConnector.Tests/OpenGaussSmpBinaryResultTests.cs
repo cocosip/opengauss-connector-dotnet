@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 
 namespace OpenGaussConnector.Tests
@@ -14,16 +14,15 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class OpenGaussSmpBinaryResultTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task OpenGauss_smp_stream_binary_integer_and_long_results_decode_correctly()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.OpenGaussVersion is null)
-                Assert.Ignore("openGauss-specific SMP binary result format workaround");
+                Skip.If(true, "openGauss-specific SMP binary result format workaround");
 
             var queryDop = (await conn.ExecuteScalarAsync("SHOW query_dop")) as string;
-            Assert.That(queryDop, Is.EqualTo("1"),
-                "The connector session must keep query_dop at 1 so SMP Streaming plans cannot emit text under binary RowDescription.");
+            Assert.Equal("1", queryDop);
 
             var suffix = Guid.NewGuid().ToString("N");
             var t1 = "smp_bin_t1_" + suffix;
@@ -48,7 +47,7 @@ namespace OpenGaussConnector.Tests
                     while (await reader.ReadAsync())
                         intRows.Add($"{reader.GetInt32(0)}/{reader.GetInt32(1)}");
                 }
-                Assert.That(intRows, Is.EqualTo(expected));
+                Assert.Equal(expected, intRows);
 
                 var longRows = new List<string>();
                 await using (var cmd = conn.CreateCommand())
@@ -58,7 +57,7 @@ namespace OpenGaussConnector.Tests
                     while (await reader.ReadAsync())
                         longRows.Add($"{reader.GetInt64(0)}/{reader.GetInt64(1)}");
                 }
-                Assert.That(longRows, Is.EqualTo(expected));
+                Assert.Equal(expected, longRows);
             }
             finally
             {
@@ -67,7 +66,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Pooled_connection_reset_keeps_the_smp_workaround()
         {
             var pooled = new OpenGaussConnectionStringBuilder(ConnectionString) { Pooling = true };
@@ -75,14 +74,13 @@ namespace OpenGaussConnector.Tests
             await using var pooledConn = new OpenGaussConnection(connectionString);
             await pooledConn.OpenAsync();
             if (pooledConn.OpenGaussVersion is null)
-                Assert.Ignore("openGauss-specific SMP binary result format workaround");
+                Skip.If(true, "openGauss-specific SMP binary result format workaround");
 
-            Assert.That(await pooledConn.ExecuteScalarAsync("SHOW query_dop"), Is.EqualTo("1"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("1", await pooledConn.ExecuteScalarAsync("SHOW query_dop"));
             await pooledConn.CloseAsync();
 
             await pooledConn.OpenAsync();
-            Assert.That(await pooledConn.ExecuteScalarAsync("SHOW query_dop"), Is.EqualTo("1"),
-                "RESET ALL on pool return must not restore SMP and re-enable the corrupted binary result path.");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("1", await pooledConn.ExecuteScalarAsync("SHOW query_dop"));
         }
     }
 }

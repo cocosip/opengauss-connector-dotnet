@@ -1,47 +1,47 @@
 using System;
 using System.Data;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
     public class OpenGaussDataSourceTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task DataSource_opens_connection_and_executes_query()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
 
             await using var connection = dataSource.CreateConnection();
-            Assert.That(connection, Is.TypeOf<OpenGaussConnection>());
-            Assert.That(connection.State, Is.EqualTo(ConnectionState.Closed));
+            Assert.IsType<OpenGaussConnection>(connection);
+            Assert.Equal(ConnectionState.Closed, connection.State);
 
             await connection.OpenAsync();
-            Assert.That(connection.State, Is.EqualTo(ConnectionState.Open));
+            Assert.Equal(ConnectionState.Open, connection.State);
 
             using var command = new OpenGaussCommand("SELECT 42", (OpenGaussConnection)connection);
-            Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo(42));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, await command.ExecuteScalarAsync());
 
             await connection.CloseAsync();
-            Assert.That(connection.State, Is.EqualTo(ConnectionState.Closed));
+            Assert.Equal(ConnectionState.Closed, connection.State);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataSource_command_opens_and_closes_its_connection()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
             using var command = (OpenGaussCommand)dataSource.CreateCommand("SELECT @p");
             command.Parameters.AddWithValue("p", 42);
 
-            Assert.That(command.Connection, Is.Null);
-            Assert.That(command.ExecuteScalar(), Is.EqualTo(42));
-            Assert.That(command.Connection, Is.Null);
-            Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo(42));
-            Assert.That(command.Connection, Is.Null);
+            Assert.Null(command.Connection);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, command.ExecuteScalar());
+            Assert.Null(command.Connection);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, await command.ExecuteScalarAsync());
+            Assert.Null(command.Connection);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataSource_command_reader_holds_connection_until_disposed()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -49,34 +49,37 @@ namespace OpenGaussConnector.Tests
 
             await using (var reader = await command.ExecuteReaderAsync())
             {
-                Assert.That(command.Connection, Is.Not.Null);
-                Assert.That(command.Connection!.State, Is.EqualTo(ConnectionState.Open));
-                Assert.That(await reader.ReadAsync(), Is.True);
-                Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-                Assert.That(await reader.ReadAsync(), Is.True);
-                Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+                Assert.NotNull(command.Connection);
+                Assert.Equal(ConnectionState.Open, command.Connection!.State);
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal(1, reader.GetInt32(0));
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal(2, reader.GetInt32(0));
             }
 
-            Assert.That(command.Connection, Is.Null);
-            Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo(1));
-            Assert.That(command.Connection, Is.Null);
+            Assert.Null(command.Connection);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await command.ExecuteScalarAsync());
+            Assert.Null(command.Connection);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataSource_command_recovers_after_failure()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
             using var command = (OpenGaussCommand)dataSource.CreateCommand("SELECT * FROM missing_data_source_command_table");
 
-            Assert.That(async () => await command.ExecuteReaderAsync(), Throws.InstanceOf<OpenGaussException>());
-            Assert.That(command.Connection, Is.Null);
+            {
+                var __ex = Assert.ThrowsAnyAsync<OpenGaussException>(async () => await command.ExecuteReaderAsync()).GetAwaiter().GetResult();
+            }
+
+            Assert.Null(command.Connection);
 
             command.CommandText = "SELECT 7";
-            Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo(7));
-            Assert.That(command.Connection, Is.Null);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(7, await command.ExecuteScalarAsync());
+            Assert.Null(command.Connection);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataSource_batch_opens_and_closes_its_connection()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -84,21 +87,21 @@ namespace OpenGaussConnector.Tests
             batch.BatchCommands.Add(new OpenGaussBatchCommand("SELECT 1"));
             batch.BatchCommands.Add(new OpenGaussBatchCommand("SELECT 2"));
 
-            Assert.That(batch.Connection, Is.Null);
+            Assert.Null(batch.Connection);
             await using (var reader = await batch.ExecuteReaderAsync())
             {
-                Assert.That(batch.Connection, Is.Not.Null);
-                Assert.That(await reader.ReadAsync(), Is.True);
-                Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-                Assert.That(await reader.NextResultAsync(), Is.True);
-                Assert.That(await reader.ReadAsync(), Is.True);
-                Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+                Assert.NotNull(batch.Connection);
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal(1, reader.GetInt32(0));
+                Assert.True(await reader.NextResultAsync());
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal(2, reader.GetInt32(0));
             }
 
-            Assert.That(batch.Connection, Is.Null);
+            Assert.Null(batch.Connection);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataSource_command_can_be_rebound_to_an_explicit_connection()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -107,18 +110,21 @@ namespace OpenGaussConnector.Tests
 
             command.Connection = connection;
             await connection.OpenAsync();
-            Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo(5));
-            Assert.That(command.Connection, Is.SameAs(connection));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5, await command.ExecuteScalarAsync());
+            Assert.Same(connection, command.Connection);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Disposed_DataSource_rejects_command_execution()
         {
             var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
             using var command = (OpenGaussCommand)dataSource.CreateCommand("SELECT 1");
             dataSource.Dispose();
 
-            Assert.That(async () => await command.ExecuteScalarAsync(), Throws.InstanceOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.ThrowsAnyAsync<ObjectDisposedException>(async () => await command.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
         }
     }
 }

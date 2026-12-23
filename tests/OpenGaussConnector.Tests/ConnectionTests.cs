@@ -13,16 +13,16 @@ using System.Threading.Tasks;
 using OpenGaussConnector;
 using OpenGaussConnector.PostgresTypes;
 using OpenGaussConnector.Tests.Support;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using static OpenGaussConnector.Util.Statics;
 using OpenGaussConnector.Internal;
 
 namespace OpenGaussConnector.Tests
 {
-    public class ConnectionTests : MultiplexingTestBase
+    public abstract class ConnectionTests : MultiplexingTestBase
     {
-        [Test, Description("Makes sure the connection goes through the proper state lifecycle")]
+        [SkippableFact]
         //[Timeout(5000)]
         public async Task Basic_lifecycle()
         {
@@ -42,36 +42,36 @@ namespace OpenGaussConnector.Tests
                     eventClosed = true;
             };
 
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
+            Assert.Equal(ConnectionState.Closed, conn.State);
+            Assert.Equal(ConnectionState.Closed, conn.FullState);
 
             await conn.OpenAsync();
 
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Open));
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
-            Assert.That(eventOpen, Is.True);
+            Assert.Equal(ConnectionState.Open, conn.State);
+            Assert.Equal(ConnectionState.Open, conn.FullState);
+            Assert.True(eventOpen);
 
             await using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             await using (var reader = await cmd.ExecuteReaderAsync())
             {
                 await reader.ReadAsync();
 
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open | ConnectionState.Fetching));
-                Assert.That(conn.State, Is.EqualTo(ConnectionState.Open));
+                Assert.Equal(ConnectionState.Open | ConnectionState.Fetching, conn.FullState);
+                Assert.Equal(ConnectionState.Open, conn.State);
             }
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Open));
+            Assert.Equal(ConnectionState.Open, conn.FullState);
+            Assert.Equal(ConnectionState.Open, conn.State);
 
             await conn.CloseAsync();
 
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
-            Assert.That(eventClosed, Is.True);
+            Assert.Equal(ConnectionState.Closed, conn.State);
+            Assert.Equal(ConnectionState.Closed, conn.FullState);
+            Assert.True(eventClosed);
         }
 
         //[Test, Description("Makes sure the connection goes through the proper state lifecycle")]
-        public async Task Broken_lifecycle([Values] bool openFromClose)
+        public async Task Broken_lifecycle(bool openFromClose)
         {
             if (IsMultiplexing)
                 return;
@@ -93,42 +93,42 @@ namespace OpenGaussConnector.Tests
                     eventClosed = true;
             };
 
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
+            Assert.Equal(ConnectionState.Closed, conn.State);
+            Assert.Equal(ConnectionState.Closed, conn.FullState);
 
             await conn.OpenAsync();
             await using var transaction = await conn.BeginTransactionAsync();
 
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Open));
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
-            Assert.That(eventOpen, Is.True);
+            Assert.Equal(ConnectionState.Open, conn.State);
+            Assert.Equal(ConnectionState.Open, conn.FullState);
+            Assert.True(eventOpen);
 
             var sleep = conn.ExecuteNonQueryAsync("SELECT pg_sleep(5)");
 
             await using (var killingConn = await OpenConnectionAsync())
                 killingConn.ExecuteNonQuery($"SELECT pg_terminate_backend({conn.ProcessID})");
 
-            Assert.ThrowsAsync<PostgresException>(() => sleep);
+            Assert.ThrowsAsync<PostgresException>(() => sleep).GetAwaiter().GetResult();
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
-            Assert.That(eventClosed, Is.True);
-            Assert.That(conn.Connector is null);
-            Assert.AreEqual(0, conn.Pool.Statistics.Total);
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
+            Assert.Equal(ConnectionState.Closed, conn.State);
+            Assert.True(eventClosed);
+            Assert.True(conn.Connector is null);
+            Assert.Equal(0, conn.Pool.Statistics.Total);
 
             if (openFromClose)
             {
                 await conn.CloseAsync();
 
-                Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
-                Assert.That(eventClosed, Is.True);
+                Assert.Equal(ConnectionState.Closed, conn.State);
+                Assert.Equal(ConnectionState.Closed, conn.FullState);
+                Assert.True(eventClosed);
             }
 
-            Assert.DoesNotThrowAsync(conn.OpenAsync);
-            Assert.AreEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
-            Assert.AreEqual(1, conn.Pool.Statistics.Total);
-            Assert.DoesNotThrowAsync(conn.CloseAsync);
+            Assert.Null(Record.ExceptionAsync(conn.OpenAsync).GetAwaiter().GetResult());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
+            Assert.Equal(1, conn.Pool.Statistics.Total);
+            Assert.Null(Record.ExceptionAsync(conn.CloseAsync).GetAwaiter().GetResult());
         }
 
         //[Test]
@@ -146,68 +146,68 @@ namespace OpenGaussConnector.Tests
 
             // Allow some time for the pg_terminate to kill our connection
             using (var cmd = CreateSleepCommand(conn, 10))
-                Assert.That(() => cmd.ExecuteNonQuery(), Throws.Exception
-                    .AssignableTo<OpenGaussException>()
-                );
+            {
+                var __ex = Assert.ThrowsAny<OpenGaussException>(() => cmd.ExecuteNonQuery());
+            }
 
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+
+            Assert.Equal(ConnectionState.Closed, conn.State);
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
         #region Connection Errors
 
 #if IGNORE
-        [Test]
-        [TestCase(true)]
-        [TestCase(false)]
+                [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
         public async Task Connection_refused(bool pooled)
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString) { Port = 44444, Pooling = pooled };
             using (var conn = new OpenGaussConnection(csb)) {
-                Assert.That(() => conn.Open(), Throws.Exception
-                    .TypeOf<SocketException>()
-                    // CoreCLR currently has an issue which causes the wrong SocketErrorCode to be set on Linux:
-                    // https://github.com/dotnet/corefx/issues/8464
-                    .With.Property(nameof(SocketException.SocketErrorCode)).EqualTo(SocketError.ConnectionRefused)
-                );
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
+                                {
+                    var __ex = Assert.Throws<SocketException>(() => conn.Open());
+                    Assert.Equal(SocketError.ConnectionRefused, __ex.SocketErrorCode);
+                }
+                Assert.Equal(ConnectionState.Closed, conn.FullState);
             }
         }
 
-        [Test]
-        [TestCase(true)]
-        [TestCase(false)]
+                [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
         public async Task Connection_refused_async(bool pooled)
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString) { Port = 44444, Pooling = pooled };
             using (var conn = new OpenGaussConnection(csb))
             {
-                Assert.That(async () => await conn.OpenAsync(), Throws.Exception
-                    .TypeOf<SocketException>()
-                    .With.Property(nameof(SocketException.SocketErrorCode)).EqualTo(SocketError.ConnectionRefused)
-                );
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
+                                {
+                    var __ex = Assert.Throws<SocketException>(async () => await conn.OpenAsync());
+                    Assert.Equal(SocketError.ConnectionRefused, __ex.SocketErrorCode);
+                }
+                Assert.Equal(ConnectionState.Closed, conn.FullState);
             }
         }
 #endif
 
-        [Test]
-        [Ignore("Fails in a non-determinstic manner and only on the build server... investigate...")]
+        [SkippableFact(Skip = "Fails in a non-determinstic manner and only on the build server... investigate...")]
         public void Invalid_Username()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
-                Username = "unknown", Pooling = false
+                Username = "unknown",
+                Pooling = false
             }.ToString();
             using var conn = new OpenGaussConnection(connString);
-            Assert.That(conn.Open, Throws.Exception
-                .TypeOf<PostgresException>()
-                .With.Property(nameof(PostgresException.SqlState)).EqualTo("28P01")
-            );
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
+            {
+                var __ex = Assert.Throws<PostgresException>(conn.Open);
+                Assert.Equal("28P01", __ex.SqlState);
+            }
+
+            Assert.Equal(ConnectionState.Closed, conn.FullState);
         }
 
-        [Test, Description("Connects with a bad password to ensure the proper error is thrown")]
+        [SkippableFact]
         public void Authentication_failure()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -217,17 +217,18 @@ namespace OpenGaussConnector.Tests
             using (CreateTempPool(builder, out var connectionString))
             using (var conn = new OpenGaussConnection(connectionString))
             {
-                Assert.That(() => conn.OpenAsync(), Throws.Exception
-                    .TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).StartsWith("28")
-                );
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Closed));
+                {
+                    var __ex = Assert.ThrowsAsync<PostgresException>(() => conn.OpenAsync()).GetAwaiter().GetResult();
+                    Assert.StartsWith("28", __ex.SqlState);
+                }
+
+                Assert.Equal(ConnectionState.Closed, conn.FullState);
             }
         }
 
         #region ProvidePasswordCallback Tests
 
-        [Test, Description("ProvidePasswordCallback is used when password is not supplied in connection string")]
+        [SkippableFact]
         public async Task ProvidePasswordCallback_is_used()
         {
             using var _ = CreateTempPool(ConnectionString, out var connString);
@@ -236,7 +237,7 @@ namespace OpenGaussConnector.Tests
             var getPasswordDelegateWasCalled = false;
             builder.Password = null;
 
-            Assume.That(goodPassword, Is.Not.Null);
+            Assert.NotNull(goodPassword);
 
             using (var conn = new OpenGaussConnection(builder.ConnectionString) { ProvidePasswordCallback = ProvidePasswordCallback })
             {
@@ -249,7 +250,7 @@ namespace OpenGaussConnector.Tests
                 conn.Close();
                 getPasswordDelegateWasCalled = false;
                 conn.Open();
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
                 Assert.True(getPasswordDelegateWasCalled, "ProvidePasswordCallback delegate not used");
             }
 
@@ -260,7 +261,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test, Description("ProvidePasswordCallback is not used when password is supplied in connection string")]
+        [SkippableFact]
         public void ProvidePasswordCallback_is_not_used()
         {
             using var _ = CreateTempPool(ConnectionString, out var connString);
@@ -282,7 +283,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test, Description("Exceptions thrown from client application are wrapped when using ProvidePasswordCallback Delegate")]
+        [SkippableFact]
         public void ProvidePasswordCallback_exceptions_are_wrapped()
         {
             using var _ = CreateTempPool(ConnectionString, out var connString);
@@ -293,10 +294,11 @@ namespace OpenGaussConnector.Tests
 
             using (var conn = new OpenGaussConnection(builder.ConnectionString) { ProvidePasswordCallback = ProvidePasswordCallback })
             {
-                Assert.That(() => conn.Open(), Throws.Exception
-                    .TypeOf<OpenGaussException>()
-                    .With.InnerException.Message.EqualTo("inner exception from ProvidePasswordCallback")
-                );
+                {
+                    var __ex = Assert.Throws<OpenGaussException>(() => conn.Open());
+                    Assert.Equal("inner exception from ProvidePasswordCallback", __ex.InnerException!.Message);
+                }
+
             }
 
             string ProvidePasswordCallback(string host, int port, string database, string username)
@@ -305,7 +307,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test, Description("Parameters passed to ProvidePasswordCallback delegate are correct")]
+        [SkippableFact]
         public void ProvidePasswordCallback_gets_correct_arguments()
         {
             using var _ = CreateTempPool(ConnectionString, out var connString);
@@ -313,7 +315,7 @@ namespace OpenGaussConnector.Tests
             var goodPassword = builder.Password;
             builder.Password = null;
 
-            Assume.That(goodPassword, Is.Not.Null);
+            Assert.NotNull(goodPassword);
 
             string? receivedHost = null;
             int? receivedPort = null;
@@ -323,10 +325,10 @@ namespace OpenGaussConnector.Tests
             using (var conn = new OpenGaussConnection(builder.ConnectionString) { ProvidePasswordCallback = ProvidePasswordCallback })
             {
                 conn.Open();
-                Assert.AreEqual(builder.Host, receivedHost);
-                Assert.AreEqual(builder.Port, receivedPort);
-                Assert.AreEqual(builder.Database, receivedDatabase);
-                Assert.AreEqual(builder.Username, receivedUsername);
+                Assert.Equal(builder.Host, receivedHost);
+                Assert.Equal(builder.Port, receivedPort);
+                Assert.Equal(builder.Database, receivedDatabase);
+                Assert.Equal(builder.Username, receivedUsername);
             }
 
             string ProvidePasswordCallback(string host, int port, string database, string username)
@@ -341,7 +343,7 @@ namespace OpenGaussConnector.Tests
         }
         #endregion
 
-        [Test]
+        [SkippableFact]
         public void Bad_database()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -350,23 +352,27 @@ namespace OpenGaussConnector.Tests
             };
             using (CreateTempPool(builder, out var connectionString))
             using (var conn = new OpenGaussConnection(connectionString))
-                Assert.That(() => conn.Open(),
-                    Throws.Exception.TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo("3D000")
-                );
+            {
+                var __ex = Assert.Throws<PostgresException>(() => conn.Open());
+                Assert.Equal("3D000", __ex.SqlState);
+            }
+
         }
 
-        [Test, Description("Tests that mandatory connection string parameters are indeed mandatory")]
+        [SkippableFact]
         public void Mandatory_connection_string_params()
         {
-            Assert.That(() => new OpenGaussConnection("User ID=opengauss_tests;Password=opengauss_tests;Database=opengauss_tests").Open(), Throws.Exception.TypeOf<ArgumentException>());
+            {
+                var __ex = Assert.Throws<ArgumentException>(() => new OpenGaussConnection("User ID=opengauss_tests;Password=opengauss_tests;Database=opengauss_tests").Open());
+            }
+
         }
 
-        [Test, Description("Reuses the same connection instance for a failed connection, then a successful one")]
+        [SkippableFact]
         public async Task Fail_connect_then_succeed()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: fails");
+                Skip.If(true, "Multiplexing: fails");
 
             var dbName = GetUniqueIdentifier(nameof(Fail_connect_then_succeed));
             using var conn1 = await OpenConnectionAsync();
@@ -380,11 +386,12 @@ namespace OpenGaussConnector.Tests
                 }.ToString();
 
                 using var conn2 = new OpenGaussConnection(connString);
-                Assert.That(() => conn2.Open(),
-                    Throws.Exception.TypeOf<PostgresException>()
-                        .With.Property(nameof(PostgresException.SqlState)).EqualTo("3D000") // database doesn't exist
-                );
-                Assert.That(conn2.FullState, Is.EqualTo(ConnectionState.Closed));
+                {
+                    var __ex = Assert.Throws<PostgresException>(() => conn2.Open());
+                    Assert.Equal("3D000", __ex.SqlState);
+                }
+
+                Assert.Equal(ConnectionState.Closed, conn2.FullState);
 
                 conn1.ExecuteNonQuery($"CREATE DATABASE \"{dbName}\" TEMPLATE template0");
 
@@ -397,14 +404,15 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test]
-        [Timeout(10000)]
-        public void Open_timeout_unknown_ip([Values(true, false)] bool async)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Open_timeout_unknown_ip(bool async)
         {
             var unknownIp = Environment.GetEnvironmentVariable("NPGSQL_UNKNOWN_IP");
             if (unknownIp is null)
             {
-                Assert.Ignore("NPGSQL_UNKNOWN_IP isn't defined and is required for connection timeout tests");
+                Skip.If(true, "NPGSQL_UNKNOWN_IP isn't defined and is required for connection timeout tests");
                 return;
             }
 
@@ -419,30 +427,32 @@ namespace OpenGaussConnector.Tests
             var sw = Stopwatch.StartNew();
             if (async)
             {
-                Assert.That(async () => await conn.OpenAsync(), Throws.Exception
-                    .TypeOf<OpenGaussException>()
-                    .With.InnerException.TypeOf<TimeoutException>());
+                {
+                    var __ex = Assert.ThrowsAsync<OpenGaussException>(async () => await conn.OpenAsync()).GetAwaiter().GetResult();
+                    Assert.IsType<TimeoutException>(__ex.InnerException);
+                }
+
             }
             else
             {
-                Assert.That(() => conn.Open(), Throws.Exception
-                    .TypeOf<OpenGaussException>()
-                    .With.InnerException.TypeOf<TimeoutException>());
+                {
+                    var __ex = Assert.Throws<OpenGaussException>(() => conn.Open());
+                    Assert.IsType<TimeoutException>(__ex.InnerException);
+                }
+
             }
 
-            Assert.That(sw.Elapsed.TotalMilliseconds, Is.GreaterThanOrEqualTo((csb.Timeout * 1000) - 100),
-                $"Timeout was supposed to happen after {csb.Timeout} seconds, but fired after {sw.Elapsed.TotalSeconds}");
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            Assert.True(sw.Elapsed.TotalMilliseconds >= (csb.Timeout * 1000) - 100);
+            Assert.Equal(ConnectionState.Closed, conn.State);
         }
 
-        [Test]
-        [Timeout(10000)]
+        [SkippableFact]
         public void Connect_timeout_cancel()
         {
             var unknownIp = Environment.GetEnvironmentVariable("NPGSQL_UNKNOWN_IP");
             if (unknownIp is null)
             {
-                Assert.Ignore("NPGSQL_UNKNOWN_IP isn't defined and is required for connection cancellation tests");
+                Skip.If(true, "NPGSQL_UNKNOWN_IP isn't defined and is required for connection cancellation tests");
                 return;
             }
 
@@ -454,27 +464,31 @@ namespace OpenGaussConnector.Tests
             }.ToString();
             using var conn = new OpenGaussConnection(connString);
             var cts = new CancellationTokenSource(1000);
-            Assert.That(async () => await conn.OpenAsync(cts.Token), Throws.Exception.TypeOf<OperationCanceledException>());
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            {
+                var __ex = Assert.ThrowsAsync<OperationCanceledException>(async () => await conn.OpenAsync(cts.Token)).GetAwaiter().GetResult();
+            }
+
+            Assert.Equal(ConnectionState.Closed, conn.State);
         }
 
         #endregion
 
         #region Client Encoding
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1065")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1065")]
         public async Task Client_encoding_is_UTF8_by_default()
         {
             using var conn = await OpenConnectionAsync();
-            Assert.That(await conn.ExecuteScalarAsync("SHOW client_encoding"), Is.EqualTo("UTF8"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("UTF8", await conn.ExecuteScalarAsync("SHOW client_encoding"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1065")]
-        [NonParallelizable]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1065")]
         public async Task Client_encoding_env_var()
         {
             using (var testConn = await OpenConnectionAsync())
-                Assert.That(await testConn.ExecuteScalarAsync("SHOW client_encoding"), Is.Not.EqualTo("SQL_ASCII"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueNotEqual("SQL_ASCII", await testConn.ExecuteScalarAsync("SHOW client_encoding"));
 
             // Note that the pool is unaware of the environment variable, so if a connection is
             // returned from the pool it may contain the wrong client_encoding
@@ -483,25 +497,26 @@ namespace OpenGaussConnector.Tests
 
             var connString = new OpenGaussConnectionStringBuilder(connectionString);
             using var conn = await OpenConnectionAsync(connString);
-            Assert.That(await conn.ExecuteScalarAsync("SHOW client_encoding"), Is.EqualTo("SQL_ASCII"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("SQL_ASCII", await conn.ExecuteScalarAsync("SHOW client_encoding"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1065")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1065")]
         public async Task Client_encoding_connection_param()
         {
             using (var conn = await OpenConnectionAsync())
-                Assert.That(await conn.ExecuteScalarAsync("SHOW client_encoding"), Is.Not.EqualTo("SQL_ASCII"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueNotEqual("SQL_ASCII", await conn.ExecuteScalarAsync("SHOW client_encoding"));
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString) { ClientEncoding = "SQL_ASCII" };
             using (var conn = await OpenConnectionAsync(connString))
-                Assert.That(await conn.ExecuteScalarAsync("SHOW client_encoding"), Is.EqualTo("SQL_ASCII"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("SQL_ASCII", await conn.ExecuteScalarAsync("SHOW client_encoding"));
         }
 
         #endregion Client Encoding
 
         #region Timezone
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1634")]
-        [NonParallelizable]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1634")]
         public async Task Timezone_env_var()
         {
             string newTimezone;
@@ -517,10 +532,11 @@ namespace OpenGaussConnector.Tests
             using var _ = SetEnvironmentVariable("PGTZ", newTimezone);
             using var __ = CreateTempPool(ConnectionString, out var connectionString);
             using var conn2 = await OpenConnectionAsync(connectionString);
-            Assert.That(await conn2.ExecuteScalarAsync("SHOW TIMEZONE"), Is.EqualTo(newTimezone));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(newTimezone, await conn2.ExecuteScalarAsync("SHOW TIMEZONE"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1634")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1634")]
         public async Task Timezone_connection_param()
         {
             string newTimezone;
@@ -537,39 +553,31 @@ namespace OpenGaussConnector.Tests
                 Timezone = newTimezone
             };
             using (var conn = await OpenConnectionAsync(builder.ConnectionString))
-                Assert.That(await conn.ExecuteScalarAsync("SHOW TIMEZONE"), Is.EqualTo(newTimezone));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(newTimezone, await conn.ExecuteScalarAsync("SHOW TIMEZONE"));
         }
 
         #endregion Timezone
 
         #region ConnectionString - Host
 
-        [TestCase("127.0.0.1", ExpectedResult = new []{"tcp://127.0.0.1:5432"})]
-        [TestCase("127.0.0.1:5432", ExpectedResult = new []{"tcp://127.0.0.1:5432"})]
-        [TestCase("::1", ExpectedResult = new []{"tcp://::1:5432"})]
-        [TestCase("[::1]", ExpectedResult = new []{"tcp://[::1]:5432"})]
-        [TestCase("[::1]:5432", ExpectedResult = new []{"tcp://[::1]:5432"})]
-        [TestCase("localhost", ExpectedResult = new []{"tcp://localhost:5432"})]
-        [TestCase("localhost:5432", ExpectedResult = new []{"tcp://localhost:5432"})]
-        [TestCase("127.0.0.1,127.0.0.1:5432,::1,[::1],[::1]:5432,localhost,localhost:5432",
-            ExpectedResult = new []
-            {
-                "tcp://127.0.0.1:5432",
-                "tcp://127.0.0.1:5432",
-                "tcp://::1:5432",
-                "tcp://[::1]:5432",
-                "tcp://[::1]:5432",
-                "tcp://localhost:5432",
-                "tcp://localhost:5432"
-            })]
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3802"), NonParallelizable, Ignore("Fails locally")]
-        public async Task<string[]> ConnectionString_Host(string host)
+        [SkippableTheory(Skip = "Fails locally")]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3802")]
+        [InlineData("127.0.0.1", new[] { "tcp://127.0.0.1:5432" })]
+        [InlineData("127.0.0.1:5432", new[] { "tcp://127.0.0.1:5432" })]
+        [InlineData("::1", new[] { "tcp://::1:5432" })]
+        [InlineData("[::1]", new[] { "tcp://[::1]:5432" })]
+        [InlineData("[::1]:5432", new[] { "tcp://[::1]:5432" })]
+        [InlineData("localhost", new[] { "tcp://localhost:5432" })]
+        [InlineData("localhost:5432", new[] { "tcp://localhost:5432" })]
+        [InlineData("127.0.0.1,127.0.0.1:5432,::1,[::1],[::1]:5432,localhost,localhost:5432",
+            new[] { "tcp://127.0.0.1:5432", "tcp://127.0.0.1:5432", "tcp://::1:5432", "tcp://[::1]:5432", "tcp://[::1]:5432", "tcp://localhost:5432", "tcp://localhost:5432" })]
+        public async Task ConnectionString_Host(string host, string[] expected)
         {
             var numberOfHosts = host.Split(',').Length;
             if (numberOfHosts > 1)
             {
                 if (IsMultiplexing)
-                    throw new SuccessException("Multiple hosts in connection string is ignored for Multiplexing");
+                    return;
                 // We reset the cluster's state for multiple hosts
                 // Because other tests might have marked some of the hosts as disabled
                 ClusterStateCache.Clear();
@@ -596,9 +604,9 @@ namespace OpenGaussConnector.Tests
                 // When multiplexing OpenGaussConnection.DataSource is not set so we succeed
                 // if we successfully connected and reached this point
                 if (IsMultiplexing)
-                    throw new SuccessException("DataSource is ignored for Multiplexing");
+                    return;
 
-                return returnValues;
+                Assert.Equal(expected, returnValues);
             }
             finally
             {
@@ -612,13 +620,13 @@ namespace OpenGaussConnector.Tests
 
         #endregion ConnectionString - Host
 
-        [Test]
+        [SkippableFact]
         public async Task Unix_domain_socket()
         {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 if (Environment.OSVersion.Version.Major < 10 || Environment.OSVersion.Version.Build < 17093)
-                    Assert.Ignore("Unix-domain sockets support was introduced in Windows build 17093");
+                    Skip.If(true, "Unix-domain sockets support was introduced in Windows build 17093");
 
                 // On Windows we first need a classic IP connection to make sure we're running against the
                 // right backend version
@@ -644,8 +652,8 @@ namespace OpenGaussConnector.Tests
             {
                 await using var conn = await OpenConnectionAsync(csb);
                 await using var tx = await conn.BeginTransactionAsync();
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1", tx), Is.EqualTo(1));
-                Assert.That(conn.DataSource, Is.EqualTo(Path.Combine(csb.Host, $".s.PGSQL.{port}")));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1", tx));
+                Assert.Equal(Path.Combine(csb.Host, $".s.PGSQL.{port}"), conn.DataSource);
             }
             catch (Exception ex)
             {
@@ -653,13 +661,12 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test]
-        [Platform(Exclude = "MacOsX", Reason = "Fails only on mac, needs to be investigated")]
+        [SkippableFact]
         public async Task Unix_abstract_domain_socket()
         {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
-                Assert.Ignore("Abstract unix-domain sockets are not supported on windows");
+                Skip.If(true, "Abstract unix-domain sockets are not supported on windows");
             }
 
             // We first need a classic IP connection to make sure we're running against the
@@ -676,8 +683,8 @@ namespace OpenGaussConnector.Tests
             {
                 await using var conn = await OpenConnectionAsync(csb);
                 await using var tx = await conn.BeginTransactionAsync();
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1", tx), Is.EqualTo(1));
-                Assert.That(conn.DataSource, Is.EqualTo(Path.Combine(csb.Host, $".s.PGSQL.{csb.Port}")));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1", tx));
+                Assert.Equal(Path.Combine(csb.Host, $".s.PGSQL.{csb.Port}"), conn.DataSource);
             }
             catch (Exception ex)
             {
@@ -685,62 +692,68 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/903")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/903")]
         public async Task DataSource()
         {
             using var conn = new OpenGaussConnection();
-            Assert.That(conn.DataSource, Is.EqualTo(string.Empty));
+            Assert.Equal(string.Empty, conn.DataSource);
 
             conn.ConnectionString = ConnectionString;
-            Assert.That(conn.DataSource, Is.EqualTo(string.Empty));
+            Assert.Equal(string.Empty, conn.DataSource);
 
             await conn.OpenAsync();
             await using var _ = await conn.BeginTransactionAsync();
-            Assert.That(conn.DataSource, Is.EqualTo($"tcp://{conn.Host}:{conn.Port}"));
+            Assert.Equal($"tcp://{conn.Host}:{conn.Port}", conn.DataSource);
         }
 
         #region Server version
 
-        [Test]
+        [SkippableFact]
         public async Task PostgreSqlVersion_ServerVersion()
         {
             await using var c = new OpenGaussConnection(ConnectionString);
 
-            Assert.That(() => c.PostgreSqlVersion, Throws.InvalidOperationException
-                .With.Message.EqualTo("Connection is not open"));
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => c.PostgreSqlVersion);
+                Assert.Equal("Connection is not open", __ex.Message);
+            }
 
-            Assert.That(() => c.ServerVersion, Throws.InvalidOperationException
-                .With.Message.EqualTo("Connection is not open"));
+
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => c.ServerVersion);
+                Assert.Equal("Connection is not open", __ex.Message);
+            }
+
 
             await c.OpenAsync();
             var backendVersionString = (string)(await c.ExecuteScalarAsync("SHOW server_version"))!;
 
-            Assert.That(backendVersionString, Is.EqualTo(c.ServerVersion));
+            Assert.Equal(c.ServerVersion, backendVersionString);
 
-            Assert.That(backendVersionString, Does.Contain(
-                new[] { "rc", "beta", "devel" }.Any(x => backendVersionString.Contains(x))
+            Assert.Contains(new[] { "rc", "beta", "devel" }.Any(x => backendVersionString.Contains(x))
                     ? c.PostgreSqlVersion.Major.ToString()
-                    : c.PostgreSqlVersion.ToString()));
+                    : c.PostgreSqlVersion.ToString(), backendVersionString);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task OpenGaussVersion_auto_identifies_product_and_mode()
         {
             await using var conn = await OpenConnectionAsync();
-            Assert.That(conn.OpenGaussVersion, Is.Not.Null);
-            Assert.That(conn.LongServerVersion, Does.Contain("openGauss"));
-            Assert.That(conn.CompatibilityMode, Is.Not.Null);
+            Assert.NotNull(conn.OpenGaussVersion);
+            Assert.Contains("openGauss", conn.LongServerVersion);
+            Assert.NotNull(conn.CompatibilityMode);
             var reported = (string)(await conn.ExecuteScalarAsync("SHOW sql_compatibility"))!;
-            Assert.That(conn.CompatibilityMode.ToString(), Is.EqualTo(reported));
+            Assert.Equal(reported, conn.CompatibilityMode.ToString());
         }
 
-        [Test]
+        [SkippableFact]
         public void ServerVersion_explicit_matching_version_connects()
         {
             using var probe = OpenConnection();
             var product = probe.OpenGaussVersion;
             if (product is null)
-                Assert.Ignore("Server did not identify an openGauss product version.");
+                Skip.If(true, "Server did not identify an openGauss product version.");
 
             var exact = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -751,8 +764,8 @@ namespace OpenGaussConnector.Tests
             using (var conn = new OpenGaussConnection(exact.ConnectionString))
             {
                 conn.Open();
-                Assert.That(conn.OpenGaussVersion, Is.EqualTo(product));
-                Assert.That(conn.ExecuteScalar("SELECT 42"), Is.EqualTo(42));
+                Assert.Equal(product, conn.OpenGaussVersion);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, conn.ExecuteScalar("SELECT 42"));
             }
 
             var majorMinor = new Version(product.Major, product.Minor).ToString();
@@ -765,17 +778,17 @@ namespace OpenGaussConnector.Tests
             using (var conn = new OpenGaussConnection(wildcard.ConnectionString))
             {
                 conn.Open();
-                Assert.That(conn.OpenGaussVersion, Is.EqualTo(product));
+                Assert.Equal(product, conn.OpenGaussVersion);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void ServerVersion_conflicting_version_fails_even_with_cached_info()
         {
             using var probe = OpenConnection();
             var product = probe.OpenGaussVersion;
             if (product is null)
-                Assert.Ignore("Server did not identify an openGauss product version.");
+                Skip.If(true, "Server did not identify an openGauss product version.");
 
             var conflicting = product.Major == 6 && product.Minor == 0 && product.Build == 6
                 ? new Version(7, 0, 0)
@@ -790,21 +803,20 @@ namespace OpenGaussConnector.Tests
             using (var conn = new OpenGaussConnection(csb.ConnectionString))
             {
                 var ex = Assert.Throws<OpenGaussException>(conn.Open)!;
-                Assert.That(ex.Message, Does.Contain(
-                    $"Server Version {conflicting} was configured, but the server reports openGauss {product}"));
+                Assert.Contains($"Server Version {conflicting} was configured, but the server reports openGauss {product}", ex.Message);
             }
 
             using var after = OpenConnection();
-            Assert.That(after.OpenGaussVersion, Is.EqualTo(product));
+            Assert.Equal(product, after.OpenGaussVersion);
         }
 
-        [Test]
+        [SkippableFact]
         public void CompatibilityMode_explicit_match_connects_and_conflict_fails()
         {
             using var probe = OpenConnection();
             var actual = probe.CompatibilityMode;
             if (actual is null)
-                Assert.Ignore("Server did not identify its compatibility mode.");
+                Skip.If(true, "Server did not identify its compatibility mode.");
 
             var matching = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -815,8 +827,8 @@ namespace OpenGaussConnector.Tests
             using (var conn = new OpenGaussConnection(matching.ConnectionString))
             {
                 conn.Open();
-                Assert.That(conn.CompatibilityMode, Is.EqualTo(actual));
-                Assert.That(conn.ExecuteScalar("SELECT 42"), Is.EqualTo(42));
+                Assert.Equal(actual, conn.CompatibilityMode);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, conn.ExecuteScalar("SELECT 42"));
             }
 
             var conflicting = actual.Value == OpenGaussCompatibilityMode.A
@@ -831,77 +843,81 @@ namespace OpenGaussConnector.Tests
             using (var conn = new OpenGaussConnection(mismatch.ConnectionString))
             {
                 var ex = Assert.Throws<OpenGaussException>(conn.Open)!;
-                Assert.That(ex.Message, Does.Contain($"CompatibilityMode {conflicting} was configured"));
-                Assert.That(ex.Message, Does.Contain(actual.Value.ToString()));
+                Assert.Contains($"CompatibilityMode {conflicting} was configured", ex.Message);
+                Assert.Contains(actual.Value.ToString(), ex.Message);
             }
 
             using var after = OpenConnection();
-            Assert.That(after.CompatibilityMode, Is.EqualTo(actual));
+            Assert.Equal(actual, after.CompatibilityMode);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task B_mode_question_mark_placeholders_use_parameter_order()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Assert.Ignore("Requires a B compatibility mode database.");
+                Skip.If(true, "Requires a B compatibility mode database.");
 
             await using var cmd = new OpenGaussCommand("SELECT ? + ?", conn);
             cmd.Parameters.AddWithValue("@second", 2);
             cmd.Parameters.AddWithValue("@first", 40);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(42));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, await cmd.ExecuteScalarAsync());
 
             // A B-mode statement without '?' keeps the existing named-parameter rewriting to $n.
             await using var named = new OpenGaussCommand("SELECT @p", conn);
             named.Parameters.AddWithValue("@p", 42);
-            Assert.That(await named.ExecuteScalarAsync(), Is.EqualTo(42));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, await named.ExecuteScalarAsync());
         }
 
-        [TestCase("X13.0")]
-        [TestCase("13.")]
-        [TestCase("13.1.")]
-        [TestCase("13.1.1.")]
-        [TestCase("13.1.1.1.")]
-        [TestCase("13.1.1.1.1")]
+        [SkippableTheory]
+        [InlineData("X13.0")]
+        [InlineData("13.")]
+        [InlineData("13.1.")]
+        [InlineData("13.1.1.")]
+        [InlineData("13.1.1.1.")]
+        [InlineData("13.1.1.1.1")]
         public void ParseVersion_fails(string versionString)
-            => Assert.That(() => TestDbInfo.ParseServerVersion(versionString), Throws.Exception);
+        {
+            var __ex = Assert.ThrowsAny<Exception>(() => TestDbInfo.ParseServerVersion(versionString));
+        }
 
-        [TestCase("13.3", ExpectedResult = "13.3")]
-        [TestCase("13.3X", ExpectedResult = "13.3")]
-        [TestCase("9.6.4", ExpectedResult = "9.6.4")]
-        [TestCase("9.6.4X", ExpectedResult = "9.6.4")]
-        [TestCase("9.5alpha2", ExpectedResult = "9.5")]
-        [TestCase("9.5alpha2X", ExpectedResult = "9.5")]
-        [TestCase("9.5devel", ExpectedResult = "9.5")]
-        [TestCase("9.5develX", ExpectedResult = "9.5")]
-        [TestCase("9.5deveX", ExpectedResult = "9.5")]
-        [TestCase("9.4beta3", ExpectedResult = "9.4")]
-        [TestCase("9.4rc1", ExpectedResult = "9.4")]
-        [TestCase("9.4rc1X", ExpectedResult = "9.4")]
-        [TestCase("13devel", ExpectedResult = "13.0")]
-        [TestCase("13beta1", ExpectedResult = "13.0")]
+        [SkippableTheory]
+        [InlineData("13.3", "13.3")]
+        [InlineData("13.3X", "13.3")]
+        [InlineData("9.6.4", "9.6.4")]
+        [InlineData("9.6.4X", "9.6.4")]
+        [InlineData("9.5alpha2", "9.5")]
+        [InlineData("9.5alpha2X", "9.5")]
+        [InlineData("9.5devel", "9.5")]
+        [InlineData("9.5develX", "9.5")]
+        [InlineData("9.5deveX", "9.5")]
+        [InlineData("9.4beta3", "9.4")]
+        [InlineData("9.4rc1", "9.4")]
+        [InlineData("9.4rc1X", "9.4")]
+        [InlineData("13devel", "13.0")]
+        [InlineData("13beta1", "13.0")]
         // The following should not occur as PostgreSQL version string in the wild these days but we support it.
-        [TestCase("13", ExpectedResult = "13.0")]
-        [TestCase("13X", ExpectedResult = "13.0")]
-        [TestCase("13alpha1", ExpectedResult = "13.0")]
-        [TestCase("13alpha", ExpectedResult = "13.0")]
-        [TestCase("13alphX", ExpectedResult = "13.0")]
-        [TestCase("13beta", ExpectedResult = "13.0")]
-        [TestCase("13betX", ExpectedResult = "13.0")]
-        [TestCase("13rc1", ExpectedResult = "13.0")]
-        [TestCase("13rc", ExpectedResult = "13.0")]
-        [TestCase("13rX", ExpectedResult = "13.0")]
-        [TestCase("99999.99999.99999.99999", ExpectedResult = "99999.99999.99999.99999")]
-        [TestCase("99999.99999.99999.99999X", ExpectedResult = "99999.99999.99999.99999")]
-        [TestCase("99999.99999.99999.99999devel", ExpectedResult = "99999.99999.99999.99999")]
-        [TestCase("99999.99999.99999.99999alpha99999", ExpectedResult = "99999.99999.99999.99999")]
-        [TestCase("99999.99999.99999alpha99999", ExpectedResult = "99999.99999.99999")]
-        [TestCase("99999.99999.99999.99999beta99999", ExpectedResult = "99999.99999.99999.99999")]
-        [TestCase("99999.99999.99999beta99999", ExpectedResult = "99999.99999.99999")]
-        [TestCase("99999.99999.99999.99999rc99999", ExpectedResult = "99999.99999.99999.99999")]
-        [TestCase("99999.99999.99999rc99999", ExpectedResult = "99999.99999.99999")]
-        public string ParseVersion_succeeds(string versionString)
-            => TestDbInfo.ParseServerVersion(versionString).ToString();
+        [InlineData("13", "13.0")]
+        [InlineData("13X", "13.0")]
+        [InlineData("13alpha1", "13.0")]
+        [InlineData("13alpha", "13.0")]
+        [InlineData("13alphX", "13.0")]
+        [InlineData("13beta", "13.0")]
+        [InlineData("13betX", "13.0")]
+        [InlineData("13rc1", "13.0")]
+        [InlineData("13rc", "13.0")]
+        [InlineData("13rX", "13.0")]
+        [InlineData("99999.99999.99999.99999", "99999.99999.99999.99999")]
+        [InlineData("99999.99999.99999.99999X", "99999.99999.99999.99999")]
+        [InlineData("99999.99999.99999.99999devel", "99999.99999.99999.99999")]
+        [InlineData("99999.99999.99999.99999alpha99999", "99999.99999.99999.99999")]
+        [InlineData("99999.99999.99999alpha99999", "99999.99999.99999")]
+        [InlineData("99999.99999.99999.99999beta99999", "99999.99999.99999.99999")]
+        [InlineData("99999.99999.99999beta99999", "99999.99999.99999")]
+        [InlineData("99999.99999.99999.99999rc99999", "99999.99999.99999.99999")]
+        [InlineData("99999.99999.99999rc99999", "99999.99999.99999")]
+        public void ParseVersion_succeeds(string versionString, string expected)
+            => Assert.Equal(expected, TestDbInfo.ParseServerVersion(versionString).ToString());
 
         class TestDbInfo : OpenGaussDatabaseInfo
         {
@@ -917,33 +933,40 @@ namespace OpenGaussConnector.Tests
 
         #endregion Server version
 
-        [Test]
+        [SkippableFact]
         public void Set_connection_string()
         {
             using var conn = new OpenGaussConnection();
             conn.ConnectionString = ConnectionString;
             conn.Open();
-            Assert.That(() => conn.ConnectionString = "", Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => conn.ConnectionString = "");
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Empty_constructor()
         {
             var conn = new OpenGaussConnection();
-            Assert.That(conn.ConnectionTimeout, Is.EqualTo(OpenGaussConnectionStringBuilder.DefaultTimeout));
-            Assert.That(conn.ConnectionString, Is.SameAs(string.Empty));
-            Assert.That(() => conn.Open(), Throws.Exception.TypeOf<InvalidOperationException>());
+            Assert.Equal(OpenGaussConnectionStringBuilder.DefaultTimeout, conn.ConnectionTimeout);
+            Assert.Same(string.Empty, conn.ConnectionString);
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => conn.Open());
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/703")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/703")]
         public async Task No_database_defaults_to_username()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString) { Database = "postgres" };
             using var conn = new OpenGaussConnection(csb.ToString());
-            Assert.That(conn.Database, Is.EqualTo(csb.Database));
+            Assert.Equal(csb.Database, conn.Database);
             conn.Open();
-            Assert.That(await conn.ExecuteScalarAsync("SELECT current_database()"), Is.EqualTo(csb.Database));
-            Assert.That(conn.Database, Is.EqualTo(csb.Database));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(csb.Database, await conn.ExecuteScalarAsync("SELECT current_database()"));
+            Assert.Equal(csb.Database, conn.Database);
         }
 
         //[Test, Description("Breaks a connector while it's in the pool, with a keepalive and without")]
@@ -953,7 +976,7 @@ namespace OpenGaussConnector.Tests
         public async Task Break_connector_in_pool(bool keepAlive)
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing, hanging");
+                Skip.If(true, "Multiplexing, hanging");
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString) { MaxPoolSize = 1 };
             if (keepAlive)
@@ -971,15 +994,15 @@ namespace OpenGaussConnector.Tests
             Thread.Sleep(2000);
 
             conn.Open();
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
+            Assert.Equal(ConnectionState.Open, conn.FullState);
             if (keepAlive)
             {
-                Assert.That(conn.ProcessID, Is.Not.EqualTo(connectorId));
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                Assert.NotEqual(connectorId, conn.ProcessID);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
             }
             else
             {
-                Assert.That(conn.ProcessID, Is.EqualTo(connectorId));
+                Assert.Equal(connectorId, conn.ProcessID);
                 //Assert.That(async () => await conn.ExecuteScalarAsync("SELECT 1"), Throws.Exception
                 //    .AssignableTo<OpenGaussException>());
             }
@@ -987,16 +1010,16 @@ namespace OpenGaussConnector.Tests
 
         #region ChangeDatabase
 
-        [Test]
+        [SkippableFact]
         public async Task ChangeDatabase()
         {
             using var conn = await OpenConnectionAsync();
             conn.ChangeDatabase("template1");
             using var cmd = new OpenGaussCommand("select current_database()", conn);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("template1"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("template1", await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ChangeDatabase_does_not_affect_other_connections()
         {
             using var conn1 = new OpenGaussConnection(ConnectionString);
@@ -1004,27 +1027,31 @@ namespace OpenGaussConnector.Tests
             // Connection 1 changes database
             conn1.Open();
             conn1.ChangeDatabase("template1");
-            Assert.That(await conn1.ExecuteScalarAsync("SELECT current_database()"), Is.EqualTo("template1"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("template1", await conn1.ExecuteScalarAsync("SELECT current_database()"));
 
             // Connection 2's database should not changed
             conn2.Open();
-            Assert.That(await conn2.ExecuteScalarAsync("SELECT current_database()"), Is.Not.EqualTo(conn1.Database));
+            OpenGaussConnector.Tests.TestUtil.AssertValueNotEqual(conn1.Database, await conn2.ExecuteScalarAsync("SELECT current_database()"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1331")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1331")]
         public void ChangeDatabase_connection_on_closed_connection_throws()
         {
             using var conn = new OpenGaussConnection(ConnectionString);
-            Assert.That(() => conn.ChangeDatabase("template1"), Throws.Exception
-                .TypeOf<InvalidOperationException>()
-                .With.Message.EqualTo("Connection is not open"));
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => conn.ChangeDatabase("template1"));
+                Assert.Equal("Connection is not open", __ex.Message);
+            }
+
         }
 
         #endregion
 
-        [Test, Description("Tests closing a connector while a reader is open")]
-        [Timeout(10000)]
-        public async Task Close_during_read([Values(PooledOrNot.Pooled, PooledOrNot.Unpooled)] PooledOrNot pooled)
+        [SkippableTheory(Timeout = 10000)]
+        [InlineData(PooledOrNot.Pooled)]
+        [InlineData(PooledOrNot.Unpooled)]
+        public async Task Close_during_read(PooledOrNot pooled)
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString);
             if (pooled == PooledOrNot.Unpooled)
@@ -1040,20 +1067,20 @@ namespace OpenGaussConnector.Tests
             {
                 reader.Read();
                 conn.Close();
-                Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
-                Assert.That(reader.IsClosed);
+                Assert.Equal(ConnectionState.Closed, conn.State);
+                Assert.True(reader.IsClosed);
             }
 
             conn.Open();
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            Assert.Equal(ConnectionState.Open, conn.FullState);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Search_path()
         {
             using var conn = await OpenConnectionAsync(new OpenGaussConnectionStringBuilder(ConnectionString) { SearchPath = "foo" });
-            Assert.That(await conn.ExecuteScalarAsync("SHOW search_path"), Contains.Substring("foo"));
+            Assert.Contains("foo", (string)(await conn.ExecuteScalarAsync("SHOW search_path"))!);
         }
 
         //[Test]
@@ -1066,12 +1093,12 @@ namespace OpenGaussConnector.Tests
 
             using var conn = await OpenConnectionAsync(connectionString);
 
-            Assert.That(await conn.ExecuteScalarAsync("SHOW default_transaction_isolation"), Is.EqualTo("serializable"));
-            Assert.That(await conn.ExecuteScalarAsync("SHOW default_transaction_deferrable"), Is.EqualTo("on"));
-            Assert.That(await conn.ExecuteScalarAsync("SHOW foo.bar"), Is.EqualTo("My Famous\\Thing"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("serializable", await conn.ExecuteScalarAsync("SHOW default_transaction_isolation"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("on", await conn.ExecuteScalarAsync("SHOW default_transaction_deferrable"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("My Famous\\Thing", await conn.ExecuteScalarAsync("SHOW foo.bar"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Connector_not_initialized_exception()
         {
             var command = new OpenGaussCommand();
@@ -1088,7 +1115,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Bug1011001()
         {
             //[#1011001] Bug in OpenGaussConnectionStringBuilder affects on cache and connection pool
@@ -1097,18 +1124,19 @@ namespace OpenGaussConnector.Tests
             var cs1 = csb1.ToString();
             var csb2 = new OpenGaussConnectionStringBuilder(cs1);
             var cs2 = csb2.ToString();
-            Assert.IsTrue(cs1 == cs2);
+            Assert.True(cs1 == cs2);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/pull/164")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/pull/164")]
         public void Connection_State_is_Closed_when_disposed()
         {
             var c = new OpenGaussConnection();
             c.Dispose();
-            Assert.AreEqual(ConnectionState.Closed, c.State);
+            Assert.Equal(ConnectionState.Closed, c.State);
         }
 
-        [Test]
+        [SkippableFact]
         public void Change_ApplicationName_with_connection_string_builder()
         {
             // Test for issue #165 on github.
@@ -1116,7 +1144,7 @@ namespace OpenGaussConnector.Tests
             builder.ApplicationName = "test";
         }
 
-        [Test, Description("Makes sure notices are probably received and emitted as events")]
+        [SkippableFact]
         public async Task Notice()
         {
             await using var conn = await OpenConnectionAsync(new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -1144,9 +1172,9 @@ LANGUAGE 'plpgsql'");
                     // See docs for CreateSleepCommand
                     await conn.ExecuteNonQueryAsync($"SELECT {function}()::TEXT");
                     mre.WaitOne(5000);
-                    Assert.That(notice, Is.Not.Null, "No notice was emitted");
-                    Assert.That(notice!.MessageText, Is.EqualTo("testnotice"));
-                    Assert.That(notice.Severity, Is.EqualTo("NOTICE"));
+                    Assert.NotNull(notice);
+                    Assert.Equal("testnotice", notice!.MessageText);
+                    Assert.Equal("NOTICE", notice.Severity);
                 }
                 finally
                 {
@@ -1155,30 +1183,36 @@ LANGUAGE 'plpgsql'");
             }
         }
 
-        [Test, Description("Makes sure that concurrent use of the connection throws an exception")]
+        [SkippableFact]
         public async Task Concurrent_use_throws()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: fails");
+                Skip.If(true, "Multiplexing: fails");
             using var conn = await OpenConnectionAsync();
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             using (await cmd.ExecuteReaderAsync())
-                Assert.That(async () => await conn.ExecuteScalarAsync("SELECT 2"),
-                    Throws.Exception.TypeOf<OpenGaussOperationInProgressException>()
-                        .With.Property(nameof(OpenGaussOperationInProgressException.CommandInProgress)).SameAs(cmd));
+            {
+                var __ex = Assert.ThrowsAsync<OpenGaussOperationInProgressException>(async () => await conn.ExecuteScalarAsync("SELECT 2")).GetAwaiter().GetResult();
+                Assert.Same(cmd, __ex.CommandInProgress);
+            }
+
 
             await conn.ExecuteNonQueryAsync("CREATE TEMP TABLE foo (bar INT)");
             using (conn.BeginBinaryImport("COPY foo (bar) FROM STDIN BINARY"))
             {
-                Assert.That(async () => await conn.ExecuteScalarAsync("SELECT 2"),
-                    Throws.Exception.TypeOf<OpenGaussOperationInProgressException>()
-                        .With.Message.Contains("Copy"));
+                {
+                    var __ex = Assert.ThrowsAsync<OpenGaussOperationInProgressException>(async () => await conn.ExecuteScalarAsync("SELECT 2")).GetAwaiter().GetResult();
+                    Assert.Contains("Copy", __ex.Message);
+                }
+
             }
         }
 
-        [Test]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/783")]
-        public void PersistSecurityInfo_is_true([Values(true, false)] bool pooling)
+        [InlineData(true)]
+        [InlineData(false)]
+        public void PersistSecurityInfo_is_true(bool pooling)
         {
             if (IsMultiplexing && !pooling)
                 return;
@@ -1190,14 +1224,16 @@ LANGUAGE 'plpgsql'");
             }.ToString();
             using var conn = new OpenGaussConnection(connString);
             var passwd = new OpenGaussConnectionStringBuilder(conn.ConnectionString).Password;
-            Assert.That(passwd, Is.Not.Null);
+            Assert.NotNull(passwd);
             conn.Open();
-            Assert.That(new OpenGaussConnectionStringBuilder(conn.ConnectionString).Password, Is.EqualTo(passwd));
+            Assert.Equal(passwd, new OpenGaussConnectionStringBuilder(conn.ConnectionString).Password);
         }
 
-        [Test]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/783")]
-        public void No_password_without_PersistSecurityInfo([Values(true, false)] bool pooling)
+        [InlineData(true)]
+        [InlineData(false)]
+        public void No_password_without_PersistSecurityInfo(bool pooling)
         {
             if (IsMultiplexing && !pooling)
                 return;
@@ -1208,13 +1244,14 @@ LANGUAGE 'plpgsql'");
             }.ToString();
             using var conn = new OpenGaussConnection(connString);
             var csb = new OpenGaussConnectionStringBuilder(conn.ConnectionString);
-            Assert.That(csb.PersistSecurityInfo, Is.False);
-            Assert.That(csb.Password, Is.Not.Null);
+            Assert.False(csb.PersistSecurityInfo);
+            Assert.NotNull(csb.Password);
             conn.Open();
-            Assert.That(new OpenGaussConnectionStringBuilder(conn.ConnectionString).Password, Is.Null);
+            Assert.Null(new OpenGaussConnectionStringBuilder(conn.ConnectionString).Password);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2725")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2725")]
         public void Clone_with_PersistSecurityInfo()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -1231,16 +1268,16 @@ LANGUAGE 'plpgsql'");
             using var clonedWithoutPersist = connWithPersist.CloneWith(connStringWithoutPersist);
             clonedWithoutPersist.Open();
 
-            Assert.That(clonedWithoutPersist.ConnectionString, Does.Not.Contain("Password="));
+            Assert.DoesNotContain("Password=", clonedWithoutPersist.ConnectionString);
 
             // Then attempt to re-persist, should not work
             using var clonedConn = clonedWithoutPersist.CloneWith(connStringWithPersist);
             clonedConn.Open();
 
-            Assert.That(clonedConn.ConnectionString, Does.Not.Contain("Password="));
+            Assert.DoesNotContain("Password=", clonedConn.ConnectionString);
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/743")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/783")]
         public void Clone()
@@ -1254,20 +1291,21 @@ LANGUAGE 'plpgsql'");
                 conn.UserCertificateValidationCallback = callback2;
 
                 conn.Open();
-                Assert.That(async () => await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalarAsync("SELECT 1").GetAwaiter().GetResult());
 
                 using (var conn2 = (OpenGaussConnection)((ICloneable)conn).Clone())
                 {
-                    Assert.That(conn2.ConnectionString, Is.EqualTo(conn.ConnectionString));
-                    Assert.That(conn2.ProvideClientCertificatesCallback, Is.SameAs(callback1));
-                    Assert.That(conn2.UserCertificateValidationCallback, Is.SameAs(callback2));
+                    Assert.Equal(conn.ConnectionString, conn2.ConnectionString);
+                    Assert.Same(callback1, conn2.ProvideClientCertificatesCallback);
+                    Assert.Same(callback2, conn2.UserCertificateValidationCallback);
                     conn2.Open();
-                    Assert.That(async () => await conn2.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                    OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn2.ExecuteScalarAsync("SELECT 1").GetAwaiter().GetResult());
                 }
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/824")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/824")]
         public async Task ReloadTypes()
         {
             if (IsMultiplexing)
@@ -1277,10 +1315,12 @@ LANGUAGE 'plpgsql'");
             using (var conn = await OpenConnectionAsync(connectionString))
             using (var conn2 = await OpenConnectionAsync(connectionString))
             {
-                Assert.That(await conn.ExecuteScalarAsync("SELECT EXISTS (SELECT * FROM pg_type WHERE typname='reload_types_enum')"),
-                    Is.False);
+                Assert.False((bool)(await conn.ExecuteScalarAsync("SELECT EXISTS (SELECT * FROM pg_type WHERE typname='reload_types_enum')"))!);
                 await conn.ExecuteNonQueryAsync("CREATE TYPE pg_temp.reload_types_enum AS ENUM ('First', 'Second')");
-                Assert.That(() => conn.TypeMapper.MapEnum<ReloadTypesEnum>(), Throws.Exception.TypeOf<ArgumentException>());
+                {
+                    var __ex = Assert.Throws<ArgumentException>(() => conn.TypeMapper.MapEnum<ReloadTypesEnum>());
+                }
+
                 conn.ReloadTypes();
                 conn.TypeMapper.MapEnum<ReloadTypesEnum>();
 
@@ -1288,23 +1328,24 @@ LANGUAGE 'plpgsql'");
                 var connId = conn2.ProcessID;
                 conn2.Close();
                 conn2.Open();
-                Assert.That(conn2.ProcessID, Is.EqualTo(connId), "Didn't get the same connector back");
+                Assert.Equal(connId, conn2.ProcessID);
                 conn2.TypeMapper.MapEnum<ReloadTypesEnum>();
             }
         }
         enum ReloadTypesEnum { First, Second };
 
-        [Test]
+        [SkippableFact]
         public async Task DatabaseInfo_is_shared()
         {
             if (IsMultiplexing)
                 return;
             using var conn1 = await OpenConnectionAsync();
             using var conn2 = await OpenConnectionAsync();
-            Assert.That(conn1.Connector!.DatabaseInfo, Is.SameAs(conn2.Connector!.DatabaseInfo));
+            Assert.Same(conn2.Connector!.DatabaseInfo, conn1.Connector!.DatabaseInfo);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/736")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/736")]
         public async Task ManyOpenClose()
         {
             // The connector's _sentRfqPrependedMessages is a byte, too many open/closes made it overflow
@@ -1320,11 +1361,12 @@ LANGUAGE 'plpgsql'");
             using (var conn = new OpenGaussConnection(ConnectionString))
             {
                 conn.Open();
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/736")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/736")]
         public async Task Many_open_close_with_transaction()
         {
             // The connector's _sentRfqPrependedMessages is a byte, too many open/closes made it overflow
@@ -1334,13 +1376,12 @@ LANGUAGE 'plpgsql'");
                 conn.BeginTransaction();
             }
             using (var conn = await OpenConnectionAsync())
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test]
+        [SkippableFact(Skip = "Fails when running the entire test suite but not on its own...")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/927")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/736")]
-        [Ignore("Fails when running the entire test suite but not on its own...")]
         public async Task Rollback_on_close()
         {
             // OpenGauss 3.0.0 to 3.0.4 prepended a rollback for the next time the connector is used, as an optimization.
@@ -1356,18 +1397,17 @@ LANGUAGE 'plpgsql'");
                 processId = conn.Connector!.BackendProcessId;
                 conn.BeginTransaction();
                 await conn.ExecuteNonQueryAsync("SELECT 1");
-                Assert.That(conn.Connector.TransactionStatus, Is.EqualTo(TransactionStatus.InTransactionBlock));
+                Assert.Equal(TransactionStatus.InTransactionBlock, conn.Connector.TransactionStatus);
             }
             using (var conn = await OpenConnectionAsync())
             {
-                Assert.That(conn.Connector!.BackendProcessId, Is.EqualTo(processId));
-                Assert.That(conn.Connector.TransactionStatus, Is.EqualTo(TransactionStatus.Idle));
+                Assert.Equal(processId, conn.Connector!.BackendProcessId);
+                Assert.Equal(TransactionStatus.Idle, conn.Connector.TransactionStatus);
             }
         }
 
-        [Test, Description("Tests an exception happening when sending the Terminate message while closing a ready connector")]
+        [SkippableFact(Skip = "Flaky")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/777")]
-        [Ignore("Flaky")]
         public async Task Exception_during_close()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString) { Pooling = false };
@@ -1380,7 +1420,8 @@ LANGUAGE 'plpgsql'");
             conn.Close();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1180")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1180")]
         public void Pool_by_password()
         {
             using var _ = CreateTempPool(ConnectionString, out var connectionString);
@@ -1392,10 +1433,13 @@ LANGUAGE 'plpgsql'");
                 Password = "badpasswd"
             }.ConnectionString;
             using (var conn = new OpenGaussConnection(badConnectionString))
-                Assert.That(conn.Open, Throws.Exception.TypeOf<PostgresException>());
+            {
+                var __ex = Assert.Throws<PostgresException>(conn.Open);
+            }
+
         }
 
-        [Test, Description("Some pseudo-PG database don't support pg_type loading, we have a minimal DatabaseInfo for this")]
+        [SkippableFact]
         public async Task NoTypeLoading()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -1406,20 +1450,22 @@ LANGUAGE 'plpgsql'");
             using var _ = CreateTempPool(builder, out var connectionString);
             using var conn = await OpenConnectionAsync(connectionString);
             // Arrays should not be supported in this mode
-            Assert.That(async () => await conn.ExecuteScalarAsync("SELECT '{1,2,3}'::INTEGER[]"),
-                Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.ThrowsAsync<NotSupportedException>(async () => await conn.ExecuteScalarAsync("SELECT '{1,2,3}'::INTEGER[]")).GetAwaiter().GetResult();
+            }
+
             // Test that some basic types do work
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 8"), Is.EqualTo(8));
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 'foo'"), Is.EqualTo("foo"));
-            Assert.That(await conn.ExecuteScalarAsync("SELECT TRUE"), Is.EqualTo(true));
-            Assert.That(await conn.ExecuteScalarAsync("SELECT INET '192.168.1.1'"), Is.EqualTo(IPAddress.Parse("192.168.1.1")));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await conn.ExecuteScalarAsync("SELECT 8"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", await conn.ExecuteScalarAsync("SELECT 'foo'"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(true, await conn.ExecuteScalarAsync("SELECT TRUE"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(IPAddress.Parse("192.168.1.1"), await conn.ExecuteScalarAsync("SELECT INET '192.168.1.1'"));
         }
 
         //[Test, IssueLink("https://github.com/opengauss/opengauss/issues/1158")]
         public async Task Table_named_record()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing, ReloadTypes");
+                Skip.If(true, "Multiplexing, ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             await conn.ExecuteNonQueryAsync(@"
@@ -1429,7 +1475,7 @@ CREATE TABLE record ()");
             try
             {
                 conn.ReloadTypes();
-                Assert.That(await conn.ExecuteScalarAsync("SELECT COUNT(*) FROM record"), Is.Zero);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync("SELECT COUNT(*) FROM record"));
             }
             finally
             {
@@ -1437,7 +1483,8 @@ CREATE TABLE record ()");
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/392")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/392")]
         public async Task Non_UTF8_Encoding()
         {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -1461,7 +1508,7 @@ CREATE TABLE record ()");
                 {
                     await conn.ExecuteNonQueryAsync("CREATE TABLE foo (bar TEXT)");
                     await conn.ExecuteNonQueryAsync("INSERT INTO foo (bar) VALUES ('éàç')");
-                    Assert.That(await conn.ExecuteScalarAsync("SELECT * FROM foo"), Is.EqualTo("éàç"));
+                    OpenGaussConnector.Tests.TestUtil.AssertValueEqual("éàç", await conn.ExecuteScalarAsync("SELECT * FROM foo"));
                 }
 
                 // A normal connection with the default UTF8 encoding and client_encoding should fail
@@ -1472,11 +1519,8 @@ CREATE TABLE record ()");
                 using var __ = CreateTempPool(badBuilder, out var badConnectionString);
                 await using (var conn = await OpenConnectionAsync(badConnectionString))
                 {
-                    Assert.That(async () => await conn.ExecuteScalarAsync("SELECT * FROM foo"),
-                        Throws.Exception.TypeOf<PostgresException>()
-                            .With.Property(nameof(PostgresException.SqlState)).EqualTo("22021")
-                            .Or.TypeOf<DecoderFallbackException>()
-                    );
+                    var ex = Record.ExceptionAsync(async () => await conn.ExecuteScalarAsync("SELECT * FROM foo")).GetAwaiter().GetResult();
+                    Assert.True(ex is PostgresException { SqlState: "22021" } or DecoderFallbackException);
                 }
             }
             finally
@@ -1485,7 +1529,7 @@ CREATE TABLE record ()");
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Oversize_buffer()
         {
             if (IsMultiplexing)
@@ -1496,7 +1540,7 @@ CREATE TABLE record ()");
             {
                 var csb = new OpenGaussConnectionStringBuilder(connectionString);
 
-                Assert.That(conn.Connector!.ReadBuffer.Size, Is.EqualTo(csb.ReadBufferSize));
+                Assert.Equal(csb.ReadBufferSize, conn.Connector!.ReadBuffer.Size);
 
                 // Read a big row, we should now be using an oversize buffer
                 var bigString1 = new string('x', conn.Connector.ReadBuffer.Size + 1);
@@ -1504,10 +1548,10 @@ CREATE TABLE record ()");
                 using (var reader = await cmd.ExecuteReaderAsync())
                 {
                     reader.Read();
-                    Assert.That(reader.GetString(0), Is.EqualTo(bigString1));
+                    Assert.Equal(bigString1, reader.GetString(0));
                 }
                 var size1 = conn.Connector.ReadBuffer.Size;
-                Assert.That(conn.Connector.ReadBuffer.Size, Is.GreaterThan(csb.ReadBufferSize));
+                Assert.True(conn.Connector.ReadBuffer.Size > csb.ReadBufferSize);
 
                 // Even bigger oversize buffer
                 var bigString2 = new string('x', conn.Connector.ReadBuffer.Size + 1);
@@ -1515,15 +1559,15 @@ CREATE TABLE record ()");
                 using (var reader = await cmd.ExecuteReaderAsync())
                 {
                     reader.Read();
-                    Assert.That(reader.GetString(0), Is.EqualTo(bigString2));
+                    Assert.Equal(bigString2, reader.GetString(0));
                 }
-                Assert.That(conn.Connector.ReadBuffer.Size, Is.GreaterThan(size1));
+                Assert.True(conn.Connector.ReadBuffer.Size > size1);
 
                 var processId = conn.ProcessID;
                 conn.Close();
                 conn.Open();
-                Assert.That(conn.ProcessID, Is.EqualTo(processId));
-                Assert.That(conn.Connector.ReadBuffer.Size, Is.EqualTo(csb.ReadBufferSize));
+                Assert.Equal(processId, conn.ProcessID);
+                Assert.Equal(csb.ReadBufferSize, conn.Connector.ReadBuffer.Size);
             }
         }
 
@@ -1549,7 +1593,8 @@ CREATE TABLE record ()");
                 Thread.Sleep(Timeout.Infinite);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3511")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3511")]
         public async Task Keepalive_with_failed_transaction()
         {
             if (IsMultiplexing)
@@ -1569,10 +1614,10 @@ CREATE TABLE record ()");
             await tx.RollbackAsync();
 
             // Confirm that the connection is still open and usable
-            Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar("SELECT 1"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Change_parameter()
         {
             if (IsMultiplexing)
@@ -1581,15 +1626,14 @@ CREATE TABLE record ()");
             using var conn = await OpenConnectionAsync();
             var defaultApplicationName = conn.PostgresParameters["application_name"];
             await conn.ExecuteNonQueryAsync("SET application_name = 'some_test_value'");
-            Assert.That(conn.PostgresParameters["application_name"], Is.EqualTo("some_test_value"));
+            Assert.Equal("some_test_value", conn.PostgresParameters["application_name"]);
             await conn.ExecuteNonQueryAsync("SET application_name = 'some_test_value2'");
-            Assert.That(conn.PostgresParameters["application_name"], Is.EqualTo("some_test_value2"));
+            Assert.Equal("some_test_value2", conn.PostgresParameters["application_name"]);
             await conn.ExecuteNonQueryAsync($"SET application_name = '{defaultApplicationName}'");
-            Assert.That(conn.PostgresParameters["application_name"], Is.EqualTo(defaultApplicationName));
+            Assert.Equal(defaultApplicationName, conn.PostgresParameters["application_name"]);
         }
 
-        [Test]
-        [NonParallelizable]
+        [SkippableFact]
         public async Task Connect_UserNameFromEnvironment_Succeeds()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString) { IntegratedSecurity = false };
@@ -1599,8 +1643,7 @@ CREATE TABLE record ()");
             using var ___ = await OpenConnectionAsync(connectionString);
         }
 
-        [Test]
-        [NonParallelizable]
+        [SkippableFact]
         public async Task Connect_PasswordFromEnvironment_Succeeds()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString) { IntegratedSecurity = false };
@@ -1618,15 +1661,16 @@ CREATE TABLE record ()");
             {
                 using var _ = CreateTempPool(ConnectionString, out var connectionString);
                 using var conn = await OpenConnectionAsync(connectionString);
-                Assert.That(await conn.ExecuteScalarAsync("SHOW default_transaction_isolation"), Is.EqualTo("serializable"));
-                Assert.That(await conn.ExecuteScalarAsync("SHOW default_transaction_deferrable"), Is.EqualTo("on"));
-                Assert.That(await conn.ExecuteScalarAsync("SHOW foo.bar"), Is.EqualTo("My Famous\\Thing"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("serializable", await conn.ExecuteScalarAsync("SHOW default_transaction_isolation"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("on", await conn.ExecuteScalarAsync("SHOW default_transaction_deferrable"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("My Famous\\Thing", await conn.ExecuteScalarAsync("SHOW foo.bar"));
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3030")]
-        [TestCase(true, TestName = "NoResetOnClose")]
-        [TestCase(false, TestName = "NoNoResetOnClose")]
+        [SkippableTheory]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3030")]
+        [InlineData(true)]
+        [InlineData(false)]
         public async Task NoResetOnClose(bool noResetOnClose)
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -1641,13 +1685,12 @@ CREATE TABLE record ()");
             await conn.ExecuteNonQueryAsync("SET application_name = 'modified'");
             await conn.CloseAsync();
             await conn.OpenAsync();
-            Assert.That(await conn.ExecuteScalarAsync("SHOW application_name"), Is.EqualTo(
-                noResetOnClose || IsMultiplexing
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(noResetOnClose || IsMultiplexing
                     ? "modified"
-                    : original));
+                    : original, await conn.ExecuteScalarAsync("SHOW application_name"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Use_pgpass_from_connection_string()
         {
             using var resetPassword = SetEnvironmentVariable("PGPASSWORD", null);
@@ -1671,8 +1714,7 @@ CREATE TABLE record ()");
             }
         }
 
-        [Test]
-        [NonParallelizable]
+        [SkippableFact]
         public async Task Use_pgpass_from_environment_variable()
         {
             using var resetPassword = SetEnvironmentVariable("PGPASSWORD", null);
@@ -1696,8 +1738,7 @@ CREATE TABLE record ()");
             }
         }
 
-        [Test]
-        [NonParallelizable]
+        [SkippableFact]
         public async Task Use_pgpass_from_homedir()
         {
             using var resetPassword = SetEnvironmentVariable("PGPASSWORD", null);
@@ -1738,9 +1779,8 @@ CREATE TABLE record ()");
             }
         }
 
-        [Test]
-        [NonParallelizable]
-        public void Password_source_precedence()
+        [SkippableFact]
+        public async Task Password_source_precedence()
         {
             using var resetPassword = SetEnvironmentVariable("PGPASSWORD", null);
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString);
@@ -1761,19 +1801,19 @@ CREATE TABLE record ()");
             {
                 // Password from the connection string goes first
                 using (var passwordVariable = SetEnvironmentVariable("PGPASSWORD", passwordBad))
-                    Assert.That(OpenConnection(password, passFileBad), Throws.Nothing);
+                    await OpenConnection(password, passFileBad)();
 
                 // Password from the environment variable goes second
                 using (var passwordVariable = SetEnvironmentVariable("PGPASSWORD", password))
-                    Assert.That(OpenConnection(password: null, passFileBad), Throws.Nothing);
+                    await OpenConnection(password: null, passFileBad)();
 
                 // Passfile from the connection string goes third
-                Assert.That(OpenConnection(password: null, passFile: passFile), Throws.Nothing);
+                await OpenConnection(password: null, passFile: passFile)();
             }
 
             // Passfile from the environment variable goes fourth
             using (var passFileVariable = SetEnvironmentVariable("PGPASSFILE", passFile))
-                Assert.That(OpenConnection(password: null, passFile: null), Throws.Nothing);
+                await OpenConnection(password: null, passFile: null)();
 
             Func<ValueTask> OpenConnection(string? password, string? passFile) => async () =>
             {
@@ -1787,9 +1827,8 @@ CREATE TABLE record ()");
             };
         }
 
-        [Test, Description("Simulates a timeout during the authentication phase")]
+        [SkippableFact(Timeout = 10000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3227")]
-        [Timeout(10000)]
         public async Task Timeout_during_authentication()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString) { Timeout = 1 };
@@ -1800,12 +1839,14 @@ CREATE TABLE record ()");
 
             // The server will accept a connection from the client, but will not respond to the client's authentication
             // request. This should trigger a timeout
-            Assert.That(async () => await OpenConnectionAsync(connectionString),
-                Throws.Exception.TypeOf<OpenGaussException>()
-                    .With.InnerException.TypeOf<TimeoutException>());
+            {
+                var __ex = Assert.ThrowsAsync<OpenGaussException>(async () => await OpenConnectionAsync(connectionString)).GetAwaiter().GetResult();
+                Assert.IsType<TimeoutException>(__ex.InnerException);
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Physical_open_callback_sync()
         {
             await using var defaultConn = await OpenConnectionAsync();
@@ -1820,13 +1861,13 @@ CREATE TABLE record ()");
             };
             conn.PhysicalOpenAsyncCallback = _ => throw new NotImplementedException();
 
-            Assert.DoesNotThrow(conn.Open);
+            Assert.Null(Record.Exception(conn.Open));
 
             var rowsCount = (long)(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM \"{table}\""))!;
-            Assert.AreEqual(1, rowsCount);
+            Assert.Equal(1, rowsCount);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Physical_open_async_callback()
         {
             await using var defaultConn = await OpenConnectionAsync();
@@ -1841,13 +1882,13 @@ CREATE TABLE record ()");
             };
             conn.PhysicalOpenCallback = _ => throw new NotImplementedException();
 
-            Assert.DoesNotThrowAsync(conn.OpenAsync);
+            Assert.Null(Record.ExceptionAsync(conn.OpenAsync).GetAwaiter().GetResult());
 
             var rowsCount = (long)(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM \"{table}\""))!;
-            Assert.AreEqual(1, rowsCount);
+            Assert.Equal(1, rowsCount);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Physical_open_callback_throws()
         {
             using var _ = CreateTempPool(ConnectionString, out var connectionString);
@@ -1857,7 +1898,7 @@ CREATE TABLE record ()");
             Assert.Throws<NotImplementedException>(conn.Open);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Physical_open_async_callback_throws()
         {
             PhysicalOpenAsyncCallback callback = _ => throw new NotImplementedException();
@@ -1866,7 +1907,7 @@ CREATE TABLE record ()");
             await using var conn = new OpenGaussConnection(connectionString);
             conn.PhysicalOpenAsyncCallback = callback;
 
-            Assert.ThrowsAsync<NotImplementedException>(conn.OpenAsync);
+            Assert.ThrowsAsync<NotImplementedException>(conn.OpenAsync).GetAwaiter().GetResult();
 
             if (IsMultiplexing)
             {
@@ -1875,16 +1916,16 @@ CREATE TABLE record ()");
                 // We've already tested the first case above, testing the second one below.
                 conn.PhysicalOpenAsyncCallback = null;
                 // Allow the bootstrap to complete
-                Assert.DoesNotThrowAsync(conn.OpenAsync);
+                Assert.Null(Record.ExceptionAsync(conn.OpenAsync).GetAwaiter().GetResult());
 
                 OpenGaussConnection.ClearPool(conn);
 
                 conn.PhysicalOpenAsyncCallback = callback;
-                Assert.ThrowsAsync<NotImplementedException>(() => conn.ExecuteNonQueryAsync("SELECT 1"));
+                Assert.ThrowsAsync<NotImplementedException>(() => conn.ExecuteNonQueryAsync("SELECT 1")).GetAwaiter().GetResult();
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Physical_open_callback_idle_connection()
         {
             if (IsMultiplexing)
@@ -1893,30 +1934,40 @@ CREATE TABLE record ()");
             using var _ = CreateTempPool(ConnectionString, out var connectionString);
             await using var conn = new OpenGaussConnection(connectionString);
 
-            Assert.DoesNotThrow(conn.Open);
+            Assert.Null(Record.Exception(conn.Open));
             conn.Close();
 
             conn.PhysicalOpenCallback = _ => throw new NotImplementedException();
 
-            Assert.DoesNotThrow(conn.Open);
-            Assert.DoesNotThrow(() => conn.ExecuteNonQuery("SELECT 1"));
+            Assert.Null(Record.Exception(conn.Open));
+            Assert.Null(Record.Exception(() => conn.ExecuteNonQuery("SELECT 1")));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Physical_open_async_callback_idle_connection()
         {
             using var _ = CreateTempPool(ConnectionString, out var connectionString);
             await using var conn = new OpenGaussConnection(connectionString);
 
-            Assert.DoesNotThrowAsync(conn.OpenAsync);
+            Assert.Null(Record.ExceptionAsync(conn.OpenAsync).GetAwaiter().GetResult());
             await conn.CloseAsync();
 
             conn.PhysicalOpenAsyncCallback = _ => throw new NotImplementedException();
 
-            Assert.DoesNotThrowAsync(conn.OpenAsync);
-            Assert.DoesNotThrowAsync(() => conn.ExecuteNonQueryAsync("SELECT 1"));
+            Assert.Null(Record.ExceptionAsync(conn.OpenAsync).GetAwaiter().GetResult());
+            Assert.Null(Record.ExceptionAsync(() => conn.ExecuteNonQueryAsync("SELECT 1")).GetAwaiter().GetResult());
         }
 
-        public ConnectionTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public ConnectionTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class ConnectionTests_Case0 : ConnectionTests
+    {
+        public ConnectionTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class ConnectionTests_Case1 : ConnectionTests
+    {
+        public ConnectionTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

@@ -6,8 +6,7 @@ using System.Globalization;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using NUnit.Framework;
-using NUnit.Framework.Interfaces;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
@@ -25,8 +24,49 @@ namespace OpenGaussConnector.Tests
             Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null ||
             Environment.GetEnvironmentVariable("CI") != null;
 
+        public static void AssertUlpsEqual(double expected, double actual, int ulps)
+            => Assert.True(
+                Math.Abs(BitConverter.DoubleToInt64Bits(actual) - BitConverter.DoubleToInt64Bits(expected)) <= ulps,
+                $"Expected {expected} within {ulps} ULPs but got {actual}");
+
         /// <summary>
-        /// Calls Assert.Ignore() unless we're on the build server, in which case calls
+        /// Compares values that came from an untyped source (ExecuteScalar, DataReader indexer, ...). xUnit's object
+        /// equality compares boxed types, so normalize numeric values across CLR types before falling back to regular
+        /// equality.
+        /// </summary>
+        public static void AssertValueEqual(object? expected, object? actual)
+        {
+            if (IsNumeric(expected) && IsNumeric(actual))
+            {
+                if (expected is float or double || actual is float or double)
+                    Assert.Equal(Convert.ToDouble(expected), Convert.ToDouble(actual));
+                else
+                    Assert.Equal(Convert.ToDecimal(expected), Convert.ToDecimal(actual));
+                return;
+            }
+
+            Assert.Equal(expected, actual);
+        }
+
+        public static void AssertValueNotEqual(object? expected, object? actual)
+        {
+            if (IsNumeric(expected) && IsNumeric(actual))
+            {
+                if (expected is float or double || actual is float or double)
+                    Assert.NotEqual(Convert.ToDouble(expected), Convert.ToDouble(actual));
+                else
+                    Assert.NotEqual(Convert.ToDecimal(expected), Convert.ToDecimal(actual));
+                return;
+            }
+
+            Assert.NotEqual(expected, actual);
+        }
+
+        static bool IsNumeric(object? value)
+            => value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal;
+
+        /// <summary>
+        /// Skips the test unless we're on the build server, in which case it calls
         /// Assert.Fail(). We don't to miss any regressions just because something was misconfigured
         /// at the build server and caused a test to be inconclusive.
         /// </summary>
@@ -36,7 +76,7 @@ namespace OpenGaussConnector.Tests
             if (IsOnBuildServer)
                 Assert.Fail(message);
             else
-                Assert.Ignore(message);
+                Skip.If(true, message);
 
             throw new Exception("Should not occur");
         }
@@ -52,7 +92,7 @@ namespace OpenGaussConnector.Tests
                 var msg = $"Postgresql backend version {conn.PostgreSqlVersion} is less than the required {min}";
                 if (ignoreText != null)
                     msg += ": " + ignoreText;
-                Assert.Ignore(msg);
+                Skip.If(true, msg);
             }
         }
 
@@ -64,7 +104,7 @@ namespace OpenGaussConnector.Tests
                 var msg = $"Postgresql backend version {conn.PostgreSqlVersion} is greater than or equal to the required (exclusive) maximum of {maxVersion}";
                 if (ignoreText != null)
                     msg += ": " + ignoreText;
-                Assert.Ignore(msg);
+                Skip.If(true, msg);
             }
         }
 
@@ -85,7 +125,7 @@ namespace OpenGaussConnector.Tests
                 MinimumPgVersion(conn, minVersion, $"The extension '{extension}' only works for PostgreSQL {minVersion} and higher.");
 
             if (conn.PostgreSqlVersion < MinCreateExtensionVersion)
-                Assert.Ignore($"The 'CREATE EXTENSION' command only works for PostgreSQL {MinCreateExtensionVersion} and higher.");
+                Skip.If(true, $"The 'CREATE EXTENSION' command only works for PostgreSQL {MinCreateExtensionVersion} and higher.");
 
             if (async)
                 await conn.ExecuteNonQueryAsync($"CREATE EXTENSION IF NOT EXISTS {extension}");
@@ -128,7 +168,7 @@ namespace OpenGaussConnector.Tests
             }
             catch (PostgresException e) when (e.SqlState == "0A000"/*feature_not_supported*/)
             {
-                Assert.Ignore(e.Message);
+                Skip.If(true, e.Message);
             }
         }
 
@@ -140,7 +180,7 @@ namespace OpenGaussConnector.Tests
             }
             catch (PostgresException e) when (e.SqlState == "58P01")
             {
-                Assert.Ignore($"PostGIS extension is not available ({e.MessageText}); ignoring test suite.");
+                Skip.If(true, $"PostGIS extension is not available ({e.MessageText}); ignoring test suite.");
             }
         }
 
@@ -336,7 +376,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussCommand.EnableSqlRewriting = false;
             return new DeferredExecutionDisposable(() => OpenGaussCommand.EnableSqlRewriting = true);
 #else
-            Assert.Ignore("Cannot disable SQL rewriting in RELEASE builds");
+            Skip.If(true, "Cannot disable SQL rewriting in RELEASE builds");
             throw new NotSupportedException("Cannot disable SQL rewriting in RELEASE builds");
 #endif
         }
@@ -412,31 +452,6 @@ namespace OpenGaussConnector.Tests
         {
             LinkAddress = linkAddress;
         }
-    }
-
-    /// <summary>
-    /// Causes the test to be ignored on mono
-    /// </summary>
-    [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class | AttributeTargets.Assembly, AllowMultiple = false)]
-    public class MonoIgnore : Attribute, ITestAction
-    {
-        readonly string? _ignoreText;
-
-        public MonoIgnore(string? ignoreText = null) { _ignoreText = ignoreText; }
-
-        public void BeforeTest(ITest test)
-        {
-            if (Type.GetType("Mono.Runtime") != null)
-            {
-                var msg = "Ignored on mono";
-                if (_ignoreText != null)
-                    msg += ": " + _ignoreText;
-                Assert.Ignore(msg);
-            }
-        }
-
-        public void AfterTest(ITest test) { }
-        public ActionTargets Targets => ActionTargets.Test;
     }
 
     public enum PrepareOrNot

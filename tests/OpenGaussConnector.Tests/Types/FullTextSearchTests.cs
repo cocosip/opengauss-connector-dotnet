@@ -1,16 +1,16 @@
 using System;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    public class FullTextSearchTests : MultiplexingTestBase
+    public abstract class FullTextSearchTests : MultiplexingTestBase
     {
         public FullTextSearchTests(MultiplexingMode multiplexingMode)
             : base(multiplexingMode) { }
 
-        [Test]
+        [SkippableFact]
         public async Task TsVector()
         {
             using var conn = await OpenConnectionAsync();
@@ -20,7 +20,17 @@ namespace OpenGaussConnector.Tests.Types
             cmd.CommandText = "Select :p";
             cmd.Parameters.AddWithValue("p", inputVec);
             var outputVec = await cmd.ExecuteScalarAsync();
-            Assert.AreEqual(inputVec.ToString(), outputVec!.ToString());
+            Assert.Equal(inputVec.ToString(), outputVec!.ToString());
         }
     }
+    public class FullTextSearchTests_Case0 : FullTextSearchTests
+    {
+        public FullTextSearchTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class FullTextSearchTests_Case1 : FullTextSearchTests
+    {
+        public FullTextSearchTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

@@ -3,6 +3,8 @@
 
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Existing public API XML docs are incomplete; keep CS1591 non-fatal after .editorconfig was removed. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!--
       Every packable product project ships five assets. Package validation compares the API surface
       of compatible target frameworks while packing so a member cannot silently exist on one asset

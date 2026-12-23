@@ -1,18 +1,18 @@
 using System;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using static OpenGaussConnector.Tests.TestUtil;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    public class DomainTests : MultiplexingTestBase
+    public abstract class DomainTests : MultiplexingTestBase
     {
-        [Test, Description("Resolves a domain type handler via the different pathways")]
+        [SkippableFact]
         public async Task Domain_resolution()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing, ReloadTypes");
+                Skip.If(true, "Multiplexing, ReloadTypes");
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -28,11 +28,11 @@ namespace OpenGaussConnector.Tests.Types
             conn.ReloadTypes();
             using (var cmd = new OpenGaussCommand("SELECT @p", conn))
             {
-                cmd.Parameters.Add(new OpenGaussParameter { ParameterName="p", DataTypeName = type, Value = DBNull.Value });
+                cmd.Parameters.Add(new OpenGaussParameter { ParameterName = "p", DataTypeName = type, Value = DBNull.Value });
                 using (var reader = await cmd.ExecuteReaderAsync())
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeName(0), Is.EqualTo("text"));
+                    Assert.Equal("text", reader.GetDataTypeName(0));
                 }
             }
 
@@ -43,25 +43,25 @@ namespace OpenGaussConnector.Tests.Types
             using (var reader = await cmd.ExecuteReaderAsync())
             {
                 reader.Read();
-                Assert.That(reader.GetDataTypeName(0), Is.EqualTo("text"));
-                Assert.That(reader.GetString(0), Is.EqualTo("foo"));
+                Assert.Equal("text", reader.GetDataTypeName(0));
+                Assert.Equal("foo", reader.GetString(0));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Domain()
         {
             using var conn = await OpenConnectionAsync();
             await using var _ = await GetTempTypeName(conn, out var type);
             await conn.ExecuteNonQueryAsync($"CREATE DOMAIN {type} AS text");
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT 'foo'::{type}"), Is.EqualTo("foo"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", await conn.ExecuteScalarAsync($"SELECT 'foo'::{type}"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Domain_in_composite()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing, ReloadTypes");
+                Skip.If(true, "Multiplexing, ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             await using var t1 = await GetTempTypeName(conn, out var domainType);
@@ -74,7 +74,7 @@ CREATE TYPE {compositeType} AS (value {domainType});");
             conn.TypeMapper.MapComposite<SomeComposite>(compositeType);
 
             var result = (SomeComposite)(await conn.ExecuteScalarAsync($"SELECT ROW('foo')::{compositeType}"))!;
-            Assert.That(result.Value, Is.EqualTo("foo"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", result.Value);
         }
 
         class SomeComposite
@@ -82,6 +82,16 @@ CREATE TYPE {compositeType} AS (value {domainType});");
             public string? Value { get; set; }
         }
 
-        public DomainTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public DomainTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class DomainTests_Case0 : DomainTests
+    {
+        public DomainTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class DomainTests_Case1 : DomainTests
+    {
+        public DomainTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

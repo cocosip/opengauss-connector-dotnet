@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 #pragma warning disable 618  // For OpenGaussInet
@@ -16,9 +16,9 @@ namespace OpenGaussConnector.Tests.Types
     /// <remarks>
     /// https://www.postgresql.org/docs/current/static/datatype-net-types.html
     /// </remarks>
-    class NetworkTypeTests : MultiplexingTestBase
+    abstract public class NetworkTypeTests : MultiplexingTestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Inet_v4()
         {
             using var conn = await OpenConnectionAsync();
@@ -40,36 +40,36 @@ namespace OpenGaussConnector.Tests.Types
             for (var i = 0; i < 2; i++)
             {
                 // Regular type (IPAddress)
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
-                Assert.That(reader.GetFieldValue<IPAddress>(i), Is.EqualTo(expectedIp));
-                Assert.That(reader[i], Is.EqualTo(expectedIp));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expectedIp));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
+                Assert.Equal(expectedIp, reader.GetFieldValue<IPAddress>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader[i]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader.GetValue(i));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
 
                 // Provider-specific type (ValueTuple<IPAddress, int>)
-                Assert.That(reader.GetProviderSpecificFieldType(i), Is.EqualTo(typeof((IPAddress, int))));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo((expectedIp, 32)));
-                Assert.That(reader.GetFieldValue<OpenGaussInet>(i), Is.EqualTo(new OpenGaussInet(expectedIp)));
+                Assert.Equal(typeof((IPAddress, int)), reader.GetProviderSpecificFieldType(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual((expectedIp, 32), reader.GetProviderSpecificValue(i));
+                Assert.Equal(new OpenGaussInet(expectedIp), reader.GetFieldValue<OpenGaussInet>(i));
             }
 
             // Address and subnet
             for (var i = 2; i < 6; i++)
             {
                 // Regular type (IPAddress)
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
-                Assert.That(reader.GetFieldValue<IPAddress>(i), Is.EqualTo(expectedIp));
-                Assert.That(reader[i], Is.EqualTo(expectedIp));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expectedIp));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
+                Assert.Equal(expectedIp, reader.GetFieldValue<IPAddress>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader[i]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader.GetValue(i));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
 
                 // Provider-specific type (OpenGaussInet)
-                Assert.That(reader.GetProviderSpecificFieldType(i), Is.EqualTo(typeof((IPAddress, int))));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo(expectedTuple));
-                Assert.That(reader.GetFieldValue<OpenGaussInet>(i), Is.EqualTo(expectedOpenGaussInet));
+                Assert.Equal(typeof((IPAddress, int)), reader.GetProviderSpecificFieldType(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedTuple, reader.GetProviderSpecificValue(i));
+                Assert.Equal(expectedOpenGaussInet, reader.GetFieldValue<OpenGaussInet>(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Inet_v6()
         {
             using var conn = await OpenConnectionAsync();
@@ -92,36 +92,36 @@ namespace OpenGaussConnector.Tests.Types
             for (var i = 0; i < 2; i++)
             {
                 // Regular type (IPAddress)
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
-                Assert.That(reader.GetFieldValue<IPAddress>(i), Is.EqualTo(expectedIp));
-                Assert.That(reader[i], Is.EqualTo(expectedIp));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expectedIp));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
+                Assert.Equal(expectedIp, reader.GetFieldValue<IPAddress>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader[i]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader.GetValue(i));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
 
                 // Provider-specific type (ValueTuple<IPAddress, int>)
-                Assert.That(reader.GetProviderSpecificFieldType(i), Is.EqualTo(typeof((IPAddress, int))));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo((expectedIp, 128)));
-                Assert.That(reader.GetFieldValue<OpenGaussInet>(i), Is.EqualTo(new OpenGaussInet(expectedIp)));
+                Assert.Equal(typeof((IPAddress, int)), reader.GetProviderSpecificFieldType(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual((expectedIp, 128), reader.GetProviderSpecificValue(i));
+                Assert.Equal(new OpenGaussInet(expectedIp), reader.GetFieldValue<OpenGaussInet>(i));
             }
 
             // Address and subnet
             for (var i = 2; i < 6; i++)
             {
                 // Regular type (IPAddress)
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
-                Assert.That(reader.GetFieldValue<IPAddress>(i), Is.EqualTo(expectedIp));
-                Assert.That(reader[i], Is.EqualTo(expectedIp));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expectedIp));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(IPAddress)));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
+                Assert.Equal(expectedIp, reader.GetFieldValue<IPAddress>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader[i]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedIp, reader.GetValue(i));
+                Assert.Equal(typeof(IPAddress), reader.GetFieldType(i));
 
                 // Provider-specific type (OpenGaussInet)
-                Assert.That(reader.GetProviderSpecificFieldType(i), Is.EqualTo(typeof((IPAddress, int))));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo(expectedTuple));
-                Assert.That(reader.GetFieldValue<OpenGaussInet>(i), Is.EqualTo(expectedOpenGaussInet));
+                Assert.Equal(typeof((IPAddress, int)), reader.GetProviderSpecificFieldType(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedTuple, reader.GetProviderSpecificValue(i));
+                Assert.Equal(expectedOpenGaussInet, reader.GetFieldValue<OpenGaussInet>(i));
             }
         }
 
-        [Test, Description("Tests support for ReadOnlyIPAddress, see https://github.com/dotnet/corefx/issues/33373")]
+        [SkippableFact]
         public async Task IPAddress_Any()
         {
             using var conn = await OpenConnectionAsync();
@@ -132,10 +132,10 @@ namespace OpenGaussConnector.Tests.Types
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
             for (var i = 0; i < reader.FieldCount; i++)
-                Assert.That(reader.GetFieldValue<IPAddress>(i), Is.EqualTo(IPAddress.Any));
+                Assert.Equal(IPAddress.Any, reader.GetFieldValue<IPAddress>(i));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Cidr()
         {
             var expected = (Address: IPAddress.Parse("192.168.1.0"), Subnet: 24);
@@ -146,14 +146,14 @@ namespace OpenGaussConnector.Tests.Types
             reader.Read();
 
             // Regular type (IPAddress)
-            Assert.That(reader.GetFieldType(0), Is.EqualTo(typeof((IPAddress, int))));
-            Assert.That(reader.GetFieldValue<(IPAddress, int)>(0), Is.EqualTo(expected));
-            Assert.That(reader.GetFieldValue<OpenGaussInet>(0), Is.EqualTo(new OpenGaussInet(expected.Address, expected.Subnet)));
-            Assert.That(reader[0], Is.EqualTo(expected));
-            Assert.That(reader.GetValue(0), Is.EqualTo(expected));
+            Assert.Equal(typeof((IPAddress, int)), reader.GetFieldType(0));
+            Assert.Equal(expected, reader.GetFieldValue<(IPAddress, int)>(0));
+            Assert.Equal(new OpenGaussInet(expected.Address, expected.Subnet), reader.GetFieldValue<OpenGaussInet>(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Macaddr()
         {
             using var conn = await OpenConnectionAsync();
@@ -168,18 +168,18 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldValue<PhysicalAddress>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(PhysicalAddress)));
+                Assert.Equal(expected, reader.GetFieldValue<PhysicalAddress>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(i));
+                Assert.Equal(typeof(PhysicalAddress), reader.GetFieldType(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Macaddr8()
         {
             using var conn = await OpenConnectionAsync();
             if (conn.PostgreSqlVersion < new Version(10, 0))
-                Assert.Ignore("macaddr8 only supported on PostgreSQL 10 and above");
+                Skip.If(true, "macaddr8 only supported on PostgreSQL 10 and above");
 
             using var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
             var send6 = PhysicalAddress.Parse("08-00-2B-01-02-03");
@@ -190,16 +190,17 @@ namespace OpenGaussConnector.Tests.Types
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
 
-            Assert.That(reader.GetFieldValue<PhysicalAddress>(0), Is.EqualTo(expected6));
-            Assert.That(reader.GetValue(0), Is.EqualTo(expected6));
-            Assert.That(reader.GetFieldType(0), Is.EqualTo(typeof(PhysicalAddress)));
+            Assert.Equal(expected6, reader.GetFieldValue<PhysicalAddress>(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected6, reader.GetValue(0));
+            Assert.Equal(typeof(PhysicalAddress), reader.GetFieldType(0));
 
-            Assert.That(reader.GetFieldValue<PhysicalAddress>(1), Is.EqualTo(expected8));
-            Assert.That(reader.GetValue(1), Is.EqualTo(expected8));
-            Assert.That(reader.GetFieldType(1), Is.EqualTo(typeof(PhysicalAddress)));
+            Assert.Equal(expected8, reader.GetFieldValue<PhysicalAddress>(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected8, reader.GetValue(1));
+            Assert.Equal(typeof(PhysicalAddress), reader.GetFieldType(1));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/835")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/835")]
         public async Task Macaddr_multiple()
         {
             using var conn = await OpenConnectionAsync();
@@ -209,26 +210,37 @@ namespace OpenGaussConnector.Tests.Types
             var p1 = (PhysicalAddress)r[0];
             r.Read();
             var p2 = (PhysicalAddress)r[0];
-            Assert.That(p1, Is.EqualTo(PhysicalAddress.Parse("08-00-2B-01-02-03")));
-            Assert.That(p2, Is.EqualTo(PhysicalAddress.Parse("08-00-2B-01-02-04")));
+            Assert.Equal(PhysicalAddress.Parse("08-00-2B-01-02-03"), p1);
+            Assert.Equal(PhysicalAddress.Parse("08-00-2B-01-02-04"), p2);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Macaddr_validation()
         {
             using var conn = await OpenConnectionAsync();
             if (conn.PostgreSqlVersion < new Version(10, 0))
-                Assert.Ignore("macaddr8 only supported on PostgreSQL 10 and above");
+                Skip.If(true, "macaddr8 only supported on PostgreSQL 10 and above");
 
             using var cmd = new OpenGaussCommand("SELECT @p1", conn);
             // 6-byte macaddr8 gets FF and FE inserted in the middle
             var send8 = PhysicalAddress.Parse("08-00-2B-01-02-03-04-05");
             cmd.Parameters.Add(new OpenGaussParameter("p1", OpenGaussDbType.MacAddr) { Value = send8 });
 
-            var exception = Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteReaderAsync())!;
-            Assert.That(exception.Message, Does.StartWith("22P03:").And.Contain("1"));
+            var exception = Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteReaderAsync()).GetAwaiter().GetResult()!;
+            Assert.StartsWith("22P03:", exception.Message);
+            Assert.Contains("1", exception.Message);
         }
 
-        public NetworkTypeTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public NetworkTypeTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class NetworkTypeTests_Case0 : NetworkTypeTests
+    {
+        public NetworkTypeTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class NetworkTypeTests_Case1 : NetworkTypeTests
+    {
+        public NetworkTypeTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

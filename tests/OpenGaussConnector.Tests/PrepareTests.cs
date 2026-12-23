@@ -6,87 +6,88 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
-    public class PrepareTests: TestBase
+    public class PrepareTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public void Basic()
         {
             using var conn = OpenConnectionAndUnprepare();
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             {
                 AssertNumPreparedStatements(conn, 0);
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
-                Assert.That(cmd.IsPrepared, Is.False);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
+                Assert.False(cmd.IsPrepared);
 
                 cmd.Prepare();
                 AssertNumPreparedStatements(conn, 1);
-                Assert.That(cmd.IsPrepared, Is.True);
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+                Assert.True(cmd.IsPrepared);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             }
             AssertNumPreparedStatements(conn, 1);
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Async()
         {
             using var conn = OpenConnectionAndUnprepare();
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             {
                 AssertNumPreparedStatements(conn, 0);
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
-                Assert.That(cmd.IsPrepared, Is.False);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
+                Assert.False(cmd.IsPrepared);
 
                 await cmd.PrepareAsync();
                 AssertNumPreparedStatements(conn, 1);
-                Assert.That(cmd.IsPrepared, Is.True);
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+                Assert.True(cmd.IsPrepared);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             }
             AssertNumPreparedStatements(conn, 1);
             conn.UnprepareAll();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3443")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3443")]
         public void Bug3443()
         {
             using var conn = OpenConnectionAndUnprepare();
             using var cmd = new OpenGaussCommand("SELECT 1", conn);
             AssertNumPreparedStatements(conn, 0);
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
-            Assert.That(cmd.IsPrepared, Is.False);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
+            Assert.False(cmd.IsPrepared);
 
             using var cts = new CancellationTokenSource();
             cts.Cancel();
-            Assert.ThrowsAsync<OperationCanceledException>(() => cmd.PrepareAsync(cts.Token));
+            Assert.ThrowsAsync<OperationCanceledException>(() => cmd.PrepareAsync(cts.Token)).GetAwaiter().GetResult();
             AssertNumPreparedStatements(conn, 0);
-            Assert.That(cmd.IsPrepared, Is.False);
+            Assert.False(cmd.IsPrepared);
 
             using var cmd2 = new OpenGaussCommand("SELECT 1", conn);
             cmd2.Prepare();
-            Assert.That(cmd2.ExecuteScalar(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd2.ExecuteScalar());
             AssertNumPreparedStatements(conn, 1);
-            Assert.That(cmd2.IsPrepared, Is.True);
+            Assert.True(cmd2.IsPrepared);
         }
 
-        [Test]
+        [SkippableFact]
         public void Unprepare()
-            => Unprepare(false).GetAwaiter().GetResult();
+    => UnprepareCore(false).GetAwaiter().GetResult();
 
-        [Test]
+        [SkippableFact]
         public Task UnprepareAsync()
-            => Unprepare(true);
+    => UnprepareCore(true);
 
-        private async Task Unprepare(bool async)
+        private async Task UnprepareCore(bool async)
         {
             using var conn = OpenConnectionAndUnprepare();
             AssertNumPreparedStatements(conn, 0);
             using var cmd = new OpenGaussCommand("SELECT 1", conn);
-            if(async)
+            if (async)
                 await cmd.PrepareAsync();
             else
                 cmd.Prepare();
@@ -99,11 +100,11 @@ namespace OpenGaussConnector.Tests
                 cmd.Unprepare();
 
             AssertNumPreparedStatements(conn, 0);
-            Assert.That(cmd.IsPrepared, Is.False);
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+            Assert.False(cmd.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
         }
 
-        [Test]
+        [SkippableFact]
         public void Named_parameters()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -119,16 +120,16 @@ namespace OpenGaussConnector.Tests
 
                 using (var reader = command.ExecuteReader())
                 {
-                    Assert.That(reader.Read(), Is.True);
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(3));
-                    Assert.That(reader.GetInt64(1), Is.EqualTo(5));
+                    Assert.True(reader.Read());
+                    Assert.Equal(3, reader.GetInt32(0));
+                    Assert.Equal(5, reader.GetInt64(1));
                 }
 
                 command.Unprepare();
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Positional_parameters()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -144,16 +145,17 @@ namespace OpenGaussConnector.Tests
 
                 using (var reader = command.ExecuteReader())
                 {
-                    Assert.That(reader.Read(), Is.True);
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(3));
-                    Assert.That(reader.GetInt64(1), Is.EqualTo(5));
+                    Assert.True(reader.Read());
+                    Assert.Equal(3, reader.GetInt32(0));
+                    Assert.Equal(5, reader.GetInt64(1));
                 }
 
                 command.Unprepare();
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1207")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1207")]
         public void Double_prepare_same_sql()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -165,7 +167,7 @@ namespace OpenGaussConnector.Tests
             AssertNumPreparedStatements(conn, 0);
         }
 
-        [Test]
+        [SkippableFact]
         public void Double_prepare_different_sql()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -184,7 +186,8 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/395")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/395")]
         public void Across_close_open_same_connector()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -194,19 +197,19 @@ namespace OpenGaussConnector.Tests
             using var conn = OpenConnectionAndUnprepare(csb);
             using var cmd = new OpenGaussCommand("SELECT 1", conn);
             cmd.Prepare();
-            Assert.That(cmd.IsPrepared, Is.True);
+            Assert.True(cmd.IsPrepared);
             var processId = conn.ProcessID;
             conn.Close();
             conn.Open();
-            Assert.That(processId, Is.EqualTo(conn.ProcessID));
-            Assert.That(cmd.IsPrepared, Is.True);
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+            Assert.Equal(conn.ProcessID, processId);
+            Assert.True(cmd.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             cmd.Prepare();
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             OpenGaussConnection.ClearPool(conn);
         }
 
-        [Test]
+        [SkippableFact]
         public void Across_close_open_different_connector()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -218,20 +221,20 @@ namespace OpenGaussConnector.Tests
             using var cmd = new OpenGaussCommand("SELECT 1", conn1);
             conn1.Open();
             cmd.Prepare();
-            Assert.That(cmd.IsPrepared, Is.True);
+            Assert.True(cmd.IsPrepared);
             var processId = conn1.ProcessID;
             conn1.Close();
             conn2.Open();
             conn1.Open();
-            Assert.That(conn1.ProcessID, Is.Not.EqualTo(processId));
-            Assert.That(cmd.IsPrepared, Is.False);
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));  // Execute unprepared
+            Assert.NotEqual(processId, conn1.ProcessID);
+            Assert.False(cmd.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());  // Execute unprepared
             cmd.Prepare();
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             OpenGaussConnection.ClearPool(conn1);
         }
 
-        [Test]
+        [SkippableFact]
         public void Reuse_prepared_statement()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -244,8 +247,8 @@ namespace OpenGaussConnector.Tests
             {
                 cmd1.Parameters.AddWithValue("p", 8);
                 cmd1.Prepare();
-                Assert.That(cmd1.IsPrepared, Is.True);
-                Assert.That(cmd1.ExecuteScalar(), Is.EqualTo(8));
+                Assert.True(cmd1.IsPrepared);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, cmd1.ExecuteScalar());
                 preparedStatement = cmd1.InternalBatchCommands[0].PreparedStatement!.Name!;
             }
 
@@ -253,14 +256,14 @@ namespace OpenGaussConnector.Tests
             {
                 cmd2.Parameters.AddWithValue("p", 8);
                 cmd2.Prepare();
-                Assert.That(cmd2.IsPrepared, Is.True);
-                Assert.That(cmd2.InternalBatchCommands[0].PreparedStatement!.Name, Is.EqualTo(preparedStatement));
-                Assert.That(cmd2.ExecuteScalar(), Is.EqualTo(8));
+                Assert.True(cmd2.IsPrepared);
+                Assert.Equal(preparedStatement, cmd2.InternalBatchCommands[0].PreparedStatement!.Name);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, cmd2.ExecuteScalar());
             }
             OpenGaussConnection.ClearPool(conn1);
         }
 
-        [Test]
+        [SkippableFact]
         public void Legacy_batching()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -270,10 +273,10 @@ namespace OpenGaussConnector.Tests
                 using (var reader = cmd.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                    Assert.Equal(1, reader.GetInt32(0));
                     reader.NextResult();
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+                    Assert.Equal(2, reader.GetInt32(0));
                 }
             }
 
@@ -285,10 +288,10 @@ namespace OpenGaussConnector.Tests
                 using (var reader = cmd.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                    Assert.Equal(1, reader.GetInt32(0));
                     reader.NextResult();
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+                    Assert.Equal(2, reader.GetInt32(0));
                 }
             }
 
@@ -296,7 +299,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void Batch()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -306,10 +309,10 @@ namespace OpenGaussConnector.Tests
                 using (var reader = batch.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                    Assert.Equal(1, reader.GetInt32(0));
                     reader.NextResult();
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+                    Assert.Equal(2, reader.GetInt32(0));
                 }
             }
 
@@ -319,10 +322,10 @@ namespace OpenGaussConnector.Tests
                 using (var reader = cmd.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                    Assert.Equal(1, reader.GetInt32(0));
                     reader.NextResult();
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+                    Assert.Equal(2, reader.GetInt32(0));
                 }
             }
 
@@ -334,10 +337,10 @@ namespace OpenGaussConnector.Tests
                 using (var reader = cmd.ExecuteReader())
                 {
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                    Assert.Equal(1, reader.GetInt32(0));
                     reader.NextResult();
                     reader.Read();
-                    Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+                    Assert.Equal(2, reader.GetInt32(0));
                 }
             }
 
@@ -345,7 +348,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void One_command_same_sql_twice()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -356,7 +359,7 @@ namespace OpenGaussConnector.Tests
             cmd.Unprepare();
         }
 
-        [Test]
+        [SkippableFact]
         public void One_command_same_sql_auto_prepare()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -373,7 +376,7 @@ namespace OpenGaussConnector.Tests
             AssertNumPreparedStatements(conn, 1);
         }
 
-        [Test]
+        [SkippableFact]
         public void One_command_same_sql_twice_with_params()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -387,18 +390,18 @@ namespace OpenGaussConnector.Tests
             cmd.Parameters[1].Value = 9;
             using (var reader = cmd.ExecuteReader())
             {
-                Assert.That(reader.Read(), Is.True);
-                Assert.That(reader.GetInt32(0), Is.EqualTo(8));
-                Assert.That(reader.NextResult(), Is.True);
-                Assert.That(reader.Read(), Is.True);
-                Assert.That(reader.GetInt32(0), Is.EqualTo(9));
-                Assert.That(reader.NextResult(), Is.False);
+                Assert.True(reader.Read());
+                Assert.Equal(8, reader.GetInt32(0));
+                Assert.True(reader.NextResult());
+                Assert.True(reader.Read());
+                Assert.Equal(9, reader.GetInt32(0));
+                Assert.False(reader.NextResult());
             }
 
             cmd.Unprepare();
         }
 
-        [Test]
+        [SkippableFact]
         public void Unprepare_via_different_command()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -410,17 +413,17 @@ namespace OpenGaussConnector.Tests
             AssertNumPreparedStatements(conn, 3);
             cmd2.Unprepare();
             AssertNumPreparedStatements(conn, 1);
-            Assert.That(cmd1.IsPrepared, Is.False);  // Only partially prepared, so no
+            Assert.False(cmd1.IsPrepared);  // Only partially prepared, so no
             cmd1.ExecuteNonQuery();
             cmd1.Unprepare();
             AssertNumPreparedStatements(conn, 0);
-            Assert.That(cmd1.IsPrepared, Is.False);
+            Assert.False(cmd1.IsPrepared);
             cmd1.ExecuteNonQuery();
 
             conn.UnprepareAll();
         }
 
-        [Test, Description("Prepares the same SQL with different parameters (overloading)")]
+        [SkippableFact]
         public void Overloaded_sql()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -428,14 +431,14 @@ namespace OpenGaussConnector.Tests
             {
                 cmd.Parameters.Add("p", OpenGaussDbType.Integer);
                 cmd.Prepare();
-                Assert.That(cmd.IsPrepared, Is.True);
+                Assert.True(cmd.IsPrepared);
             }
             using (var cmd = new OpenGaussCommand("SELECT @p", conn))
             {
                 cmd.Parameters.AddWithValue("p", OpenGaussDbType.Text, "foo");
                 cmd.Prepare();
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo("foo"));
-                Assert.That(cmd.IsPrepared, Is.False);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", cmd.ExecuteScalar());
+                Assert.False(cmd.IsPrepared);
             }
 
             // SQL overloading is a pretty rare/exotic scenario. Handling it properly would involve keying
@@ -445,7 +448,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void Many_statements_on_unprepare()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -459,7 +462,7 @@ namespace OpenGaussConnector.Tests
             cmd.Unprepare();
         }
 
-        [Test]
+        [SkippableFact]
         public void IsPrepared_is_false_after_changing_CommandText()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -467,14 +470,14 @@ namespace OpenGaussConnector.Tests
             cmd.Prepare();
             AssertNumPreparedStatements(conn, 1);
             cmd.CommandText = "SELECT 2";
-            Assert.That(cmd.IsPrepared, Is.False);
+            Assert.False(cmd.IsPrepared);
             cmd.ExecuteNonQuery();
-            Assert.That(cmd.IsPrepared, Is.False);
+            Assert.False(cmd.IsPrepared);
             AssertNumPreparedStatements(conn, 1);
             cmd.Unprepare();
         }
 
-        [Test, Description("Basic persistent prepared system scenario. Checks that statement is not deallocated in the backend after command dispose.")]
+        [SkippableFact]
         public void Persistent_across_commands()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -484,7 +487,7 @@ namespace OpenGaussConnector.Tests
             {
                 cmd.Prepare();
                 AssertNumPreparedStatements(conn, 1);
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             }
             AssertNumPreparedStatements(conn, 1);
 
@@ -494,16 +497,16 @@ namespace OpenGaussConnector.Tests
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             {
                 cmd.Prepare();
-                Assert.That(cmd.IsPrepared, Is.True);
+                Assert.True(cmd.IsPrepared);
                 AssertNumPreparedStatements(conn, 1);
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             }
             AssertNumPreparedStatements(conn, 1);
-            Assert.That(GetPreparedStatements(conn).Single(), Is.EqualTo(stmtName));
+            Assert.Equal(stmtName, GetPreparedStatements(conn).Single());
             conn.UnprepareAll();
         }
 
-        [Test, Description("Basic persistent prepared system scenario. Checks that statement is not deallocated in the backend after connection close.")]
+        [SkippableFact]
         public void Persistent_across_connections()
         {
             var connSettings = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -522,24 +525,24 @@ namespace OpenGaussConnector.Tests
             conn.Close();
 
             conn.Open();
-            Assert.That(conn.ProcessID, Is.EqualTo(processId), "Unexpected connection received from the pool");
+            Assert.Equal(processId, conn.ProcessID);
 
             AssertNumPreparedStatements(conn, 1, "Prepared statement deallocated");
-            Assert.That(GetPreparedStatements(conn).Single(), Is.EqualTo(stmtName), "Prepared statement name changed unexpectedly");
+            Assert.Equal(stmtName, GetPreparedStatements(conn).Single());
 
             // Rerun the test using the persistent prepared statement
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             {
                 cmd.Prepare();
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             }
             AssertNumPreparedStatements(conn, 1, "Prepared statement deallocated");
-            Assert.That(GetPreparedStatements(conn).Single(), Is.EqualTo(stmtName), "Prepared statement name changed unexpectedly");
+            Assert.Equal(stmtName, GetPreparedStatements(conn).Single());
 
             OpenGaussConnection.ClearPool(conn);
         }
 
-        [Test, Description("Makes sure that calling Prepare() twice on a command does not deallocate or make a new one after the first prepared statement when command does not change")]
+        [SkippableFact]
         public void Persistent_double_prepare_command_unchanged()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -551,13 +554,13 @@ namespace OpenGaussConnector.Tests
                 cmd.Prepare();
                 cmd.ExecuteNonQuery();
                 AssertNumPreparedStatements(conn, 1, "Unexpected count of prepared statements");
-                Assert.That(GetPreparedStatements(conn).Single(), Is.EqualTo(stmtName), "Persistent prepared statement name changed unexpectedly");
+                Assert.Equal(stmtName, GetPreparedStatements(conn).Single());
             }
             AssertNumPreparedStatements(conn, 1, "Persistent prepared statement deallocated");
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void Persistent_double_prepare_command_changed()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -575,7 +578,8 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2665")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2665")]
         public void Prepared_command_failure()
         {
             using var conn = OpenConnection();
@@ -669,15 +673,18 @@ namespace OpenGaussConnector.Tests
         }
         */
 
-        [Test]
+        [SkippableFact]
         public void Invalid_statement()
         {
             using var conn = OpenConnection();
             var cmd = new OpenGaussCommand("sele", conn);
-            Assert.That(() => cmd.Prepare(), Throws.Exception.TypeOf<PostgresException>());
+            {
+                var __ex = Assert.Throws<PostgresException>(() => cmd.Prepare());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Prepare_multiple_commands_with_parameters()
         {
             using var conn = OpenConnection();
@@ -696,28 +703,34 @@ namespace OpenGaussConnector.Tests
             p22.Value = "bar";
             using (var reader1 = cmd1.ExecuteReader())
             {
-                Assert.That(reader1.Read(), Is.True);
-                Assert.That(reader1.GetInt32(0), Is.EqualTo(8));
+                Assert.True(reader1.Read());
+                Assert.Equal(8, reader1.GetInt32(0));
             }
             using (var reader2 = cmd2.ExecuteReader())
             {
-                Assert.That(reader2.Read(), Is.True);
-                Assert.That(reader2.GetString(0), Is.EqualTo("foo"));
-                Assert.That(reader2.NextResult(), Is.True);
-                Assert.That(reader2.Read(), Is.True);
-                Assert.That(reader2.GetString(0), Is.EqualTo("bar"));
+                Assert.True(reader2.Read());
+                Assert.Equal("foo", reader2.GetString(0));
+                Assert.True(reader2.NextResult());
+                Assert.True(reader2.Read());
+                Assert.Equal("bar", reader2.GetString(0));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Multiplexing_not_supported()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString) { Multiplexing = true };
             using var conn = OpenConnection(builder);
             using var cmd = new OpenGaussCommand("SELECT 1", conn);
 
-            Assert.That(() => cmd.Prepare(), Throws.Exception.TypeOf<NotSupportedException>());
-            Assert.That(() => conn.UnprepareAll(), Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.Throws<NotSupportedException>(() => cmd.Prepare());
+            }
+
+            {
+                var __ex = Assert.Throws<NotSupportedException>(() => conn.UnprepareAll());
+            }
+
         }
 
         OpenGaussConnection OpenConnectionAndUnprepare(string? connectionString = null)
@@ -731,10 +744,10 @@ namespace OpenGaussConnector.Tests
             => OpenConnectionAndUnprepare(csb.ToString());
 
         void AssertNumPreparedStatements(OpenGaussConnection conn, int expected)
-            => Assert.That(conn.ExecuteScalar("SELECT COUNT(*) FROM pg_prepared_statements WHERE statement NOT LIKE '%FROM pg_prepared_statements%'"), Is.EqualTo(expected));
+            => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, conn.ExecuteScalar("SELECT COUNT(*) FROM pg_prepared_statements WHERE statement NOT LIKE '%FROM pg_prepared_statements%'"));
 
         void AssertNumPreparedStatements(OpenGaussConnection conn, int expected, string message)
-            => Assert.That(conn.ExecuteScalar("SELECT COUNT(*) FROM pg_prepared_statements WHERE statement NOT LIKE '%FROM pg_prepared_statements%'"), Is.EqualTo(expected), message);
+            => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, conn.ExecuteScalar("SELECT COUNT(*) FROM pg_prepared_statements WHERE statement NOT LIKE '%FROM pg_prepared_statements%'"));
 
         List<string> GetPreparedStatements(OpenGaussConnection conn)
         {

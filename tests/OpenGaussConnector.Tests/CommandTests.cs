@@ -9,24 +9,24 @@ using OpenGaussConnector;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.Tests.Support;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector.TypeMapping;
 using OpenGaussConnector.BackendMessages;
 
 namespace OpenGaussConnector.Tests
 {
-    public class CommandTests : MultiplexingTestBase
+    public abstract class CommandTests : MultiplexingTestBase
     {
         #region Legacy batching
 
-        [Test]
-        [TestCase(new[] { true }, TestName = "SingleQuery")]
-        [TestCase(new[] { false }, TestName = "SingleNonQuery")]
-        [TestCase(new[] { true, true }, TestName = "TwoQueries")]
-        [TestCase(new[] { false, false }, TestName = "TwoNonQueries")]
-        [TestCase(new[] { false, true }, TestName = "NonQueryQuery")]
-        [TestCase(new[] { true, false }, TestName = "QueryNonQuery")]
+        [SkippableTheory]
+        [InlineData(new[] { true })]
+        [InlineData(new[] { false })]
+        [InlineData(new[] { true, true })]
+        [InlineData(new[] { false, false })]
+        [InlineData(new[] { false, true })]
+        [InlineData(new[] { true, false })]
         public async Task Multiple_statements(bool[] queries)
         {
             using var conn = await OpenConnectionAsync();
@@ -44,15 +44,17 @@ namespace OpenGaussConnector.Tests
                 var numResultSets = queries.Count(q => q);
                 for (var i = 0; i < numResultSets; i++)
                 {
-                    Assert.That(reader.Read(), Is.True);
-                    Assert.That(reader[0], Is.EqualTo(1));
-                    Assert.That(reader.NextResult(), Is.EqualTo(i != numResultSets - 1));
+                    Assert.True(reader.Read());
+                    OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, reader[0]);
+                    Assert.Equal(i != numResultSets - 1, reader.NextResult());
                 }
             }
         }
 
-        [Test]
-        public async Task Multiple_statements_with_parameters([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task Multiple_statements_with_parameters(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -68,16 +70,18 @@ namespace OpenGaussConnector.Tests
             p1.Value = 8;
             p2.Value = "foo";
             using var reader = await cmd.ExecuteReaderAsync();
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(8));
-            Assert.That(reader.NextResult(), Is.True);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetString(0), Is.EqualTo("foo"));
-            Assert.That(reader.NextResult(), Is.False);
+            Assert.True(reader.Read());
+            Assert.Equal(8, reader.GetInt32(0));
+            Assert.True(reader.NextResult());
+            Assert.True(reader.Read());
+            Assert.Equal("foo", reader.GetString(0));
+            Assert.False(reader.NextResult());
         }
 
-        [Test]
-        public async Task SingleRow_legacy_batching([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task SingleRow_legacy_batching(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -87,13 +91,13 @@ namespace OpenGaussConnector.Tests
             if (prepare == PrepareOrNot.Prepared)
                 cmd.Prepare();
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleRow);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(reader.Read(), Is.False);
-            Assert.That(reader.NextResult(), Is.False);
+            Assert.True(reader.Read());
+            Assert.Equal(1, reader.GetInt32(0));
+            Assert.False(reader.Read());
+            Assert.False(reader.NextResult());
         }
 
-        [Test, Description("Makes sure a later command can depend on an earlier one")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/641")]
         public async Task Multiple_statements_with_dependencies()
         {
@@ -101,10 +105,10 @@ namespace OpenGaussConnector.Tests
             await using var _ = await CreateTempTable(conn, "a INT", out var table);
 
             await conn.ExecuteNonQueryAsync($"ALTER TABLE {table} ADD COLUMN b INT; INSERT INTO {table} (b) VALUES (8)");
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT b FROM {table}"), Is.EqualTo(8));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await conn.ExecuteScalarAsync($"SELECT b FROM {table}"));
         }
 
-        [Test, Description("Forces async write mode when the first statement in a multi-statement command is big")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/641")]
         public async Task Multiple_statements_large_first_command()
         {
@@ -115,30 +119,32 @@ namespace OpenGaussConnector.Tests
             cmd.Parameters.AddWithValue("p", expected2);
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetString(0), Is.EqualTo(expected1));
+            Assert.Equal(expected1, reader.GetString(0));
             reader.NextResult();
             reader.Read();
-            Assert.That(reader.GetString(0), Is.EqualTo(expected2));
+            Assert.Equal(expected2, reader.GetString(0));
         }
 
-        [Test, NonParallelizable]
+        [SkippableFact]
         public async Task Legacy_batching_is_not_supported_when_EnableSqlParsing_is_disabled()
         {
             using var _ = DisableSqlRewriting();
 
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT 1; SELECT 2", conn);
-            Assert.That(async () => await cmd.ExecuteReaderAsync(), Throws.Exception.TypeOf<PostgresException>()
-                .With.Property(nameof(PostgresException.SqlState)).EqualTo("42601"));
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await cmd.ExecuteReaderAsync()).GetAwaiter().GetResult();
+                Assert.Equal("42601", __ex.SqlState);
+            }
+
         }
 
         #endregion
 
         #region Timeout
 
-        [Test, Description("Checks that CommandTimeout gets enforced as a socket timeout")]
+        [SkippableFact(Timeout = 10000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/327")]
-        [Timeout(10000)]
         public async Task Timeout()
         {
             if (IsMultiplexing)
@@ -148,16 +154,16 @@ namespace OpenGaussConnector.Tests
             var isMono = Type.GetType("Mono.Runtime") != null;
             using var conn = await OpenConnectionAsync(ConnectionString + ";CommandTimeout=1");
             using var cmd = CreateSleepCommand(conn, 10);
-            Assert.That(() => cmd.ExecuteNonQuery(), Throws.Exception
-                .TypeOf<OpenGaussException>()
-                .With.InnerException.TypeOf<TimeoutException>()
-                );
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
+            {
+                var __ex = Assert.Throws<OpenGaussException>(() => cmd.ExecuteNonQuery());
+                Assert.IsType<TimeoutException>(__ex.InnerException);
+            }
+
+            Assert.Equal(ConnectionState.Open, conn.FullState);
         }
 
-        [Test, Description("Times out an async operation, testing that cancellation occurs successfully")]
+        [SkippableFact(Timeout = 10000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/607")]
-        [Timeout(10000)]
         public async Task Timeout_async_soft()
         {
             if (IsMultiplexing)
@@ -165,16 +171,16 @@ namespace OpenGaussConnector.Tests
 
             using var conn = await OpenConnectionAsync(builder => builder.CommandTimeout = 1);
             using var cmd = CreateSleepCommand(conn, 10);
-            Assert.That(async () => await cmd.ExecuteNonQueryAsync(),
-                Throws.Exception
-                    .TypeOf<OpenGaussException>()
-                    .With.InnerException.TypeOf<TimeoutException>());
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
+            {
+                var __ex = Assert.ThrowsAsync<OpenGaussException>(async () => await cmd.ExecuteNonQueryAsync()).GetAwaiter().GetResult();
+                Assert.IsType<TimeoutException>(__ex.InnerException);
+            }
+
+            Assert.Equal(ConnectionState.Open, conn.FullState);
         }
 
-        [Test, Description("Times out an async operation, with unsuccessful cancellation (socket break)")]
+        [SkippableFact(Timeout = 10000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/607")]
-        [Timeout(10000)]
         public async Task Timeout_async_hard()
         {
             if (IsMultiplexing)
@@ -188,20 +194,20 @@ namespace OpenGaussConnector.Tests
 
             var processId = conn.ProcessID;
 
-            Assert.That(async () => await conn.ExecuteScalarAsync("SELECT 1"),
-                Throws.Exception
-                    .TypeOf<OpenGaussException>()
-                    .With.InnerException.TypeOf<TimeoutException>());
+            {
+                var __ex = Assert.ThrowsAsync<OpenGaussException>(async () => await conn.ExecuteScalarAsync("SELECT 1")).GetAwaiter().GetResult();
+                Assert.IsType<TimeoutException>(__ex.InnerException);
+            }
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
-            Assert.That((await postmasterMock.WaitForCancellationRequest()).ProcessId,
-                Is.EqualTo(processId));
+
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
+            Assert.Equal(processId, (await postmasterMock.WaitForCancellationRequest()).ProcessId);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timeout_from_connection_string()
         {
-            Assert.That(PhysicalConnector.MinimumInternalCommandTimeout, Is.Not.EqualTo(OpenGaussCommand.DefaultTimeout));
+            Assert.NotEqual(OpenGaussCommand.DefaultTimeout, PhysicalConnector.MinimumInternalCommandTimeout);
             var timeout = PhysicalConnector.MinimumInternalCommandTimeout;
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -210,13 +216,14 @@ namespace OpenGaussConnector.Tests
             using var conn = new OpenGaussConnection(connString);
             var command = new OpenGaussCommand("SELECT 1", conn);
             conn.Open();
-            Assert.That(command.CommandTimeout, Is.EqualTo(timeout));
+            Assert.Equal(timeout, command.CommandTimeout);
             command.CommandTimeout = 10;
             await command.ExecuteScalarAsync();
-            Assert.That(command.CommandTimeout, Is.EqualTo(10));
+            Assert.Equal(10, command.CommandTimeout);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/395")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/395")]
         public async Task Timeout_switch_connection()
         {
             using (var conn = new OpenGaussConnection(ConnectionString))
@@ -229,25 +236,26 @@ namespace OpenGaussConnector.Tests
             {
                 using (var cmd = c1.CreateCommand())
                 {
-                    Assert.That(cmd.CommandTimeout, Is.EqualTo(100));
+                    Assert.Equal(100, cmd.CommandTimeout);
                     using (var c2 = new OpenGaussConnection(ConnectionString + ";CommandTimeout=101"))
                     {
                         cmd.Connection = c2;
-                        Assert.That(cmd.CommandTimeout, Is.EqualTo(101));
+                        Assert.Equal(101, cmd.CommandTimeout);
                     }
                     cmd.CommandTimeout = 102;
                     using (var c2 = new OpenGaussConnection(ConnectionString + ";CommandTimeout=101"))
                     {
                         cmd.Connection = c2;
-                        Assert.That(cmd.CommandTimeout, Is.EqualTo(102));
+                        Assert.Equal(102, cmd.CommandTimeout);
                     }
                 }
             }
         }
 
-        [Test]
-        [Timeout(10000)]
-        public async Task Prepare_timeout_hard([Values] SyncOrAsync async)
+        [SkippableTheory(Timeout = 10000)]
+        [InlineData(SyncOrAsync.Sync)]
+        [InlineData(SyncOrAsync.Async)]
+        public async Task Prepare_timeout_hard(SyncOrAsync async)
         {
             if (IsMultiplexing)
                 return; // Multiplexing, Timeout
@@ -261,28 +269,27 @@ namespace OpenGaussConnector.Tests
             var processId = conn.ProcessID;
 
             var cmd = new OpenGaussCommand("SELECT 1", conn);
-            Assert.That(async () =>
+            {
+                var __ex = Assert.ThrowsAsync<OpenGaussException>(async () =>
                 {
                     if (async == SyncOrAsync.Sync)
                         cmd.Prepare();
                     else
                         await cmd.PrepareAsync();
-                },
-                Throws.Exception
-                    .TypeOf<OpenGaussException>()
-                    .With.InnerException.TypeOf<TimeoutException>());
+                }).GetAwaiter().GetResult();
+                Assert.IsType<TimeoutException>(__ex.InnerException);
+            }
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
-            Assert.That((await postmasterMock.WaitForCancellationRequest()).ProcessId,
-                Is.EqualTo(processId));
+
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
+            Assert.Equal(processId, (await postmasterMock.WaitForCancellationRequest()).ProcessId);
         }
 
         #endregion
 
         #region Cancel
 
-        [Test, Description("Basic cancellation scenario")]
-        [Timeout(6000)]
+        [SkippableFact(Timeout = 6000)]
         public async Task Cancel()
         {
             if (IsMultiplexing)
@@ -295,14 +302,15 @@ namespace OpenGaussConnector.Tests
             // We have to be sure the command's state is InProgress, otherwise the cancellation request will never be sent
             cmd.WaitUntilCommandIsInProgress();
             cmd.Cancel();
-            Assert.That(async () => await queryTask, Throws
-                .TypeOf<OperationCanceledException>()
-                .With.InnerException.TypeOf<PostgresException>()
-                .With.InnerException.Property(nameof(PostgresException.SqlState)).EqualTo(PostgresErrorCodes.QueryCanceled)
-            );
+            {
+                var __ex = Assert.ThrowsAsync<OperationCanceledException>(async () => await queryTask).GetAwaiter().GetResult();
+                Assert.IsType<PostgresException>(__ex.InnerException);
+                Assert.Equal(PostgresErrorCodes.QueryCanceled, ((PostgresException)__ex.InnerException!).SqlState);
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Cancel_async_immediately()
         {
             if (IsMultiplexing)
@@ -316,15 +324,15 @@ namespace OpenGaussConnector.Tests
             cmd.CommandText = "SELECT 1";
 
             var t = cmd.ExecuteScalarAsync(cts.Token);
-            Assert.That(t.IsCompleted, Is.True); // checks, if a query has completed synchronously
-            Assert.That(t.Status, Is.EqualTo(TaskStatus.Canceled));
-            Assert.ThrowsAsync<OperationCanceledException>(async () => await t);
+            Assert.True(t.IsCompleted); // checks, if a query has completed synchronously
+            Assert.Equal(TaskStatus.Canceled, t.Status);
+            Assert.ThrowsAsync<OperationCanceledException>(async () => await t).GetAwaiter().GetResult();
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            Assert.Equal(ConnectionState.Open, conn.FullState);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test, Description("Cancels an async query with the cancellation token, with successful PG cancellation")]
+        [SkippableFact]
         public async Task Cancel_async_soft()
         {
             if (IsMultiplexing)
@@ -336,16 +344,19 @@ namespace OpenGaussConnector.Tests
             var t = cmd.ExecuteNonQueryAsync(cancellationSource.Token);
             cancellationSource.Cancel();
 
-            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await t)!;
-            Assert.That(exception.InnerException,
-                Is.TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo(PostgresErrorCodes.QueryCanceled));
-            Assert.That(exception.CancellationToken, Is.EqualTo(cancellationSource.Token));
+            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await t).GetAwaiter().GetResult()!;
+            {
+                var __ex = Assert.IsType<PostgresException>(exception.InnerException);
+                Assert.Equal(PostgresErrorCodes.QueryCanceled, __ex.SqlState);
+            }
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            Assert.Equal(cancellationSource.Token, exception.CancellationToken);
+
+            Assert.Equal(ConnectionState.Open, conn.FullState);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test, Description("Cancels an async query with the cancellation token, with unsuccessful PG cancellation (socket break)")]
+        [SkippableFact]
         public async Task Cancel_async_hard()
         {
             if (IsMultiplexing)
@@ -363,18 +374,19 @@ namespace OpenGaussConnector.Tests
             var t = cmd.ExecuteScalarAsync(cancellationSource.Token);
             cancellationSource.Cancel();
 
-            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await t)!;
-            Assert.That(exception.InnerException, Is.TypeOf<TimeoutException>());
-            Assert.That(exception.CancellationToken, Is.EqualTo(cancellationSource.Token));
+            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await t).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(exception.InnerException);
+            Assert.Equal(cancellationSource.Token, exception.CancellationToken);
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
-            Assert.That((await postmasterMock.WaitForCancellationRequest()).ProcessId,
-                Is.EqualTo(processId));
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
+            Assert.Equal(processId, (await postmasterMock.WaitForCancellationRequest()).ProcessId);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3466")]
-        [Timeout(6000)]
-        public async Task Bug3466([Values(false, true)] bool isBroken)
+        [SkippableTheory(Timeout = 6000)]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3466")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Bug3466(bool isBroken)
         {
             if (IsMultiplexing)
                 return; // Multiplexing, cancellation
@@ -406,8 +418,8 @@ namespace OpenGaussConnector.Tests
 
             if (isBroken)
             {
-                Assert.ThrowsAsync<OperationCanceledException>(async () => await t);
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+                Assert.ThrowsAsync<OperationCanceledException>(async () => await t).GetAwaiter().GetResult();
+                Assert.Equal(ConnectionState.Broken, conn.FullState);
             }
             else
             {
@@ -419,19 +431,17 @@ namespace OpenGaussConnector.Tests
                     .WriteCommandComplete()
                     .WriteReadyForQuery()
                     .FlushAsync();
-                Assert.DoesNotThrowAsync(async () => await t);
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
+                Assert.Null(Record.ExceptionAsync(async () => await t).GetAwaiter().GetResult());
+                Assert.Equal(ConnectionState.Open, conn.FullState);
                 await conn.CloseAsync();
             }
 
             // Release the cancellation at the server side, and make sure it completes without an exception
             cancellationRequest.Complete();
-            Assert.DoesNotThrowAsync(async () => await cancelTask);
+            Assert.Null(Record.ExceptionAsync(async () => await cancelTask).GetAwaiter().GetResult());
         }
 
-        [Test, Description("Check that cancel only affects the command on which its was invoked")]
-        [Explicit("Timing-sensitive")]
-        [Timeout(3000)]
+        [SkippableFact(Timeout = 3000, Skip = "Explicit: Timing-sensitive")]
         public async Task Cancel_cross_command()
         {
             using var conn = await OpenConnectionAsync();
@@ -442,7 +452,7 @@ namespace OpenGaussConnector.Tests
                 Thread.Sleep(300);
                 cmd2.Cancel();
             });
-            Assert.That(() => cmd1.ExecuteNonQueryAsync(), Throws.Nothing);
+            Assert.Null(Record.ExceptionAsync(() => cmd1.ExecuteNonQueryAsync()).GetAwaiter().GetResult());
             cancelTask.Wait();
         }
 
@@ -450,7 +460,7 @@ namespace OpenGaussConnector.Tests
 
         #region Cursors
 
-        [Test]
+        [SkippableFact]
         public async Task Cursor_statement()
         {
             using var conn = await OpenConnectionAsync();
@@ -468,7 +478,7 @@ namespace OpenGaussConnector.Tests
 
             while (dr.Read())
                 i++;
-            Assert.AreEqual(3, i);
+            Assert.Equal(3, i);
             dr.Close();
 
             i = 0;
@@ -476,14 +486,14 @@ namespace OpenGaussConnector.Tests
             var dr2 = command.ExecuteReader();
             while (dr2.Read())
                 i++;
-            Assert.AreEqual(1, i);
+            Assert.Equal(1, i);
             dr2.Close();
 
             command.CommandText = "close te;";
             command.ExecuteNonQuery();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Cursor_move_RecordsAffected()
         {
             using var connection = await OpenConnectionAsync();
@@ -492,24 +502,26 @@ namespace OpenGaussConnector.Tests
             command.ExecuteNonQuery();
             command.CommandText = "MOVE FORWARD ALL IN curs";
             var count = command.ExecuteNonQuery();
-            Assert.AreEqual(3, count);
+            Assert.Equal(3, count);
         }
 
         #endregion
 
         #region CommandBehavior.CloseConnection
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/693")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/693")]
         public async Task CloseConnection()
         {
             using var conn = await OpenConnectionAsync();
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             using (var reader = await cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection))
-                while (reader.Read()) {}
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+                while (reader.Read()) { }
+            Assert.Equal(ConnectionState.Closed, conn.State);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1194")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1194")]
         public async Task CloseConnection_with_open_reader_with_CloseConnection()
         {
             using var conn = await OpenConnectionAsync();
@@ -518,22 +530,27 @@ namespace OpenGaussConnector.Tests
             var wasClosed = false;
             reader.ReaderClosed += (sender, args) => { wasClosed = true; };
             conn.Close();
-            Assert.That(wasClosed, Is.True);
+            Assert.True(wasClosed);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task CloseConnection_with_exception()
         {
             using var conn = await OpenConnectionAsync();
             using (var cmd = new OpenGaussCommand("SE", conn))
-                Assert.That(() => cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection), Throws.Exception.TypeOf<PostgresException>());
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteReaderAsync(CommandBehavior.CloseConnection)).GetAwaiter().GetResult();
+            }
+
+            Assert.Equal(ConnectionState.Closed, conn.State);
         }
 
         #endregion
 
-        [Test]
-        public async Task SingleRow([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task SingleRow(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -544,34 +561,40 @@ namespace OpenGaussConnector.Tests
                 cmd.Prepare();
 
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleRow);
-            Assert.That(() => reader.GetInt32(0), Throws.Exception.TypeOf<InvalidOperationException>());
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(reader.Read(), Is.False);
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetInt32(0));
+            }
+
+            Assert.True(reader.Read());
+            Assert.Equal(1, reader.GetInt32(0));
+            Assert.False(reader.Read());
         }
 
         #region Parameters
 
-        [Test]
+        [SkippableFact]
         public async Task Positional_parameter()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand("SELECT $1", conn);
             cmd.Parameters.Add(new OpenGaussParameter { OpenGaussDbType = OpenGaussDbType.Integer, Value = 8 });
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(8));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Positional_parameters_are_not_supported_with_legacy_batching()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand("SELECT $1; SELECT $1", conn);
             cmd.Parameters.Add(new OpenGaussParameter { OpenGaussDbType = OpenGaussDbType.Integer, Value = 8 });
-            Assert.That(async () => await cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<PostgresException>()
-                .With.Property(nameof(PostgresException.SqlState)).EqualTo(PostgresErrorCodes.SyntaxError));
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+                Assert.Equal(PostgresErrorCodes.SyntaxError, __ex.SqlState);
+            }
+
         }
 
-        [Test, NonParallelizable]
+        [SkippableFact]
         public async Task Positional_parameters_are_supported_when_EnableSqlParsing_is_disabled()
         {
             using var _ = DisableSqlRewriting();
@@ -579,10 +602,10 @@ namespace OpenGaussConnector.Tests
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT $1", conn);
             cmd.Parameters.Add(new OpenGaussParameter { OpenGaussDbType = OpenGaussDbType.Integer, Value = 8 });
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(8));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await cmd.ExecuteScalarAsync());
         }
 
-        [Test, NonParallelizable]
+        [SkippableFact]
         public async Task Named_parameters_are_not_supported_when_EnableSqlParsing_is_disabled()
         {
             using var _ = DisableSqlRewriting();
@@ -590,47 +613,56 @@ namespace OpenGaussConnector.Tests
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT @p", conn);
             cmd.Parameters.Add(new OpenGaussParameter("p", 8));
-            Assert.That(async () => await cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.ThrowsAsync<NotSupportedException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test, Description("Makes sure writing an unset parameter isn't allowed")]
+        [SkippableFact]
         public async Task Parameter_without_Value()
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT @p", conn);
             cmd.Parameters.Add(new OpenGaussParameter("@p", OpenGaussDbType.Integer));
-            Assert.That(() => cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.ThrowsAsync<InvalidCastException>(() => cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Unreferenced_named_parameter_works()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand("SELECT 1", conn);
             cmd.Parameters.AddWithValue("not_used", 8);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Unreferenced_positional_parameter_works()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand("SELECT 1", conn);
             cmd.Parameters.Add(new OpenGaussParameter { Value = 8 });
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Mixing_positional_and_named_parameters_is_not_supported()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand("SELECT $1, @p", conn);
             cmd.Parameters.Add(new OpenGaussParameter { Value = 8 });
             cmd.Parameters.Add(new OpenGaussParameter { ParameterName = "p", Value = 9 });
-            Assert.That(() => cmd.ExecuteNonQueryAsync(), Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.ThrowsAsync<NotSupportedException>(() => cmd.ExecuteNonQueryAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4171")]
         public async Task Cached_command_clears_parameters_placeholder_type()
         {
@@ -642,7 +674,7 @@ namespace OpenGaussConnector.Tests
                 cmd1.Parameters.AddWithValue("@p1", 8);
                 await using var reader1 = await cmd1.ExecuteReaderAsync();
                 reader1.Read();
-                Assert.That(reader1[0], Is.EqualTo(8));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader1[0]);
             }
 
             await using (var cmd2 = conn.CreateCommand())
@@ -651,11 +683,11 @@ namespace OpenGaussConnector.Tests
                 cmd2.Parameters.AddWithValue(8);
                 await using var reader2 = await cmd2.ExecuteReaderAsync();
                 reader2.Read();
-                Assert.That(reader2[0], Is.EqualTo(8));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader2[0]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4171")]
         public async Task Reuse_command_with_different_parameter_placeholder_types()
         {
@@ -671,16 +703,19 @@ namespace OpenGaussConnector.Tests
             _ = await cmd.ExecuteScalarAsync();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Positional_output_parameters_are_not_supported()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand("SELECT $1", conn);
             cmd.Parameters.Add(new OpenGaussParameter { Value = 8, Direction = ParameterDirection.InputOutput });
-            Assert.That(() => cmd.ExecuteNonQueryAsync(), Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.ThrowsAsync<NotSupportedException>(() => cmd.ExecuteNonQueryAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Parameters_get_name()
         {
             var command = new OpenGaussCommand();
@@ -692,23 +727,23 @@ namespace OpenGaussConnector.Tests
             command.Parameters.Add(new OpenGaussParameter("Parameter4", DbType.DateTime));
 
             var idbPrmtr = command.Parameters["Parameter1"];
-            Assert.IsNotNull(idbPrmtr);
+            Assert.NotNull(idbPrmtr);
             command.Parameters[0].Value = 1;
 
             // Get by indexers.
 
-            Assert.AreEqual(":Parameter1", command.Parameters["Parameter1"].ParameterName);
-            Assert.AreEqual(":Parameter2", command.Parameters["Parameter2"].ParameterName);
-            Assert.AreEqual(":Parameter3", command.Parameters["Parameter3"].ParameterName);
-            Assert.AreEqual("Parameter4", command.Parameters["Parameter4"].ParameterName); //Should this work?
+            Assert.Equal(":Parameter1", command.Parameters["Parameter1"].ParameterName);
+            Assert.Equal(":Parameter2", command.Parameters["Parameter2"].ParameterName);
+            Assert.Equal(":Parameter3", command.Parameters["Parameter3"].ParameterName);
+            Assert.Equal("Parameter4", command.Parameters["Parameter4"].ParameterName); //Should this work?
 
-            Assert.AreEqual(":Parameter1", command.Parameters[0].ParameterName);
-            Assert.AreEqual(":Parameter2", command.Parameters[1].ParameterName);
-            Assert.AreEqual(":Parameter3", command.Parameters[2].ParameterName);
-            Assert.AreEqual("Parameter4", command.Parameters[3].ParameterName);
+            Assert.Equal(":Parameter1", command.Parameters[0].ParameterName);
+            Assert.Equal(":Parameter2", command.Parameters[1].ParameterName);
+            Assert.Equal(":Parameter3", command.Parameters[2].ParameterName);
+            Assert.Equal("Parameter4", command.Parameters[3].ParameterName);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Same_param_multiple_times()
         {
             using var conn = await OpenConnectionAsync();
@@ -716,11 +751,11 @@ namespace OpenGaussConnector.Tests
             cmd.Parameters.AddWithValue("@p1", 8);
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader[0], Is.EqualTo(8));
-            Assert.That(reader[1], Is.EqualTo(8));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader[1]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Generic_parameter()
         {
             using var conn = await OpenConnectionAsync();
@@ -731,49 +766,58 @@ namespace OpenGaussConnector.Tests
             cmd.Parameters.Add(new OpenGaussParameter<char[]>("p4", new[] { 'f', 'o', 'o' }));
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetInt32(0), Is.EqualTo(8));
-            Assert.That(reader.GetInt32(1), Is.EqualTo(8));
-            Assert.That(reader.GetString(2), Is.EqualTo("hello"));
-            Assert.That(reader.GetString(3), Is.EqualTo("foo"));
+            Assert.Equal(8, reader.GetInt32(0));
+            Assert.Equal(8, reader.GetInt32(1));
+            Assert.Equal("hello", reader.GetString(2));
+            Assert.Equal("foo", reader.GetString(3));
         }
 
         #endregion Parameters
 
-        [Test]
+        [SkippableFact]
         public async Task CommandText_not_set()
         {
             using var conn = await OpenConnectionAsync();
             using (var cmd = new OpenGaussCommand())
             {
                 cmd.Connection = conn;
-                Assert.That(cmd.ExecuteNonQueryAsync, Throws.Exception.TypeOf<InvalidOperationException>());
+                {
+                    var __ex = Assert.ThrowsAsync<InvalidOperationException>(cmd.ExecuteNonQueryAsync).GetAwaiter().GetResult();
+                }
+
                 cmd.CommandText = null;
-                Assert.That(cmd.ExecuteNonQueryAsync, Throws.Exception.TypeOf<InvalidOperationException>());
+                {
+                    var __ex = Assert.ThrowsAsync<InvalidOperationException>(cmd.ExecuteNonQueryAsync).GetAwaiter().GetResult();
+                }
+
                 cmd.CommandText = "";
             }
 
             using (var cmd = conn.CreateCommand())
-                Assert.That(cmd.ExecuteNonQueryAsync, Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.ThrowsAsync<InvalidOperationException>(cmd.ExecuteNonQueryAsync).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ExecuteScalar()
         {
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
             using var command = new OpenGaussCommand($"SELECT name FROM {table}", conn);
-            Assert.That(command.ExecuteScalarAsync, Is.Null);
+            Assert.Null(command.ExecuteScalarAsync().GetAwaiter().GetResult());
 
             await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES (NULL)");
-            Assert.That(command.ExecuteScalarAsync, Is.EqualTo(DBNull.Value));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, command.ExecuteScalarAsync().GetAwaiter().GetResult());
 
             await conn.ExecuteNonQueryAsync($"TRUNCATE {table}");
             for (var i = 0; i < 2; i++)
                 await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')");
-            Assert.That(command.ExecuteScalarAsync, Is.EqualTo("X"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("X", command.ExecuteScalarAsync().GetAwaiter().GetResult());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ExecuteNonQuery()
         {
             using var conn = await OpenConnectionAsync();
@@ -781,28 +825,40 @@ namespace OpenGaussConnector.Tests
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
 
             cmd.CommandText = $"INSERT INTO {table} (name) VALUES ('John')";
-            Assert.That(cmd.ExecuteNonQueryAsync, Is.EqualTo(1));
+            Assert.Equal(1, cmd.ExecuteNonQueryAsync().GetAwaiter().GetResult());
 
             cmd.CommandText = $"INSERT INTO {table} (name) VALUES ('John'); INSERT INTO {table} (name) VALUES ('John')";
-            Assert.That(cmd.ExecuteNonQueryAsync, Is.EqualTo(2));
+            Assert.Equal(2, cmd.ExecuteNonQueryAsync().GetAwaiter().GetResult());
 
             cmd.CommandText = $"INSERT INTO {table} (name) VALUES ('{new string('x', conn.Settings.WriteBufferSize)}')";
-            Assert.That(cmd.ExecuteNonQueryAsync, Is.EqualTo(1));
+            Assert.Equal(1, cmd.ExecuteNonQueryAsync().GetAwaiter().GetResult());
         }
 
-        [Test, Description("Makes sure a command is unusable after it is disposed")]
+        [SkippableFact]
         public async Task Dispose()
         {
             using var conn = await OpenConnectionAsync();
             var cmd = new OpenGaussCommand("SELECT 1", conn);
             cmd.Dispose();
-            Assert.That(() => cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<ObjectDisposedException>());
-            Assert.That(() => cmd.ExecuteNonQueryAsync(), Throws.Exception.TypeOf<ObjectDisposedException>());
-            Assert.That(() => cmd.ExecuteReaderAsync(), Throws.Exception.TypeOf<ObjectDisposedException>());
-            Assert.That(() => cmd.PrepareAsync(), Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.ThrowsAsync<ObjectDisposedException>(() => cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
+            {
+                var __ex = Assert.ThrowsAsync<ObjectDisposedException>(() => cmd.ExecuteNonQueryAsync()).GetAwaiter().GetResult();
+            }
+
+            {
+                var __ex = Assert.ThrowsAsync<ObjectDisposedException>(() => cmd.ExecuteReaderAsync()).GetAwaiter().GetResult();
+            }
+
+            {
+                var __ex = Assert.ThrowsAsync<ObjectDisposedException>(() => cmd.PrepareAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test, Description("Disposing a command with an open reader does not close the reader. This is the SqlClient behavior.")]
+        [SkippableFact]
         public async Task Command_Dispose_does_not_close_reader()
         {
             using var conn = await OpenConnectionAsync();
@@ -810,43 +866,48 @@ namespace OpenGaussConnector.Tests
             await cmd.ExecuteReaderAsync();
             cmd.Dispose();
             cmd = new OpenGaussCommand("SELECT 3", conn);
-            Assert.That(() => cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<OpenGaussOperationInProgressException>());
+            {
+                var __ex = Assert.ThrowsAsync<OpenGaussOperationInProgressException>(() => cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Non_standards_conforming_strings()
         {
             using var conn = await OpenConnectionAsync();
 
             if (IsMultiplexing)
             {
-                Assert.That(() => conn.ExecuteNonQueryAsync("set standard_conforming_strings=off"),
-                    Throws.Exception.TypeOf<NotSupportedException>());
+                {
+                    var __ex = Assert.ThrowsAsync<NotSupportedException>(() => conn.ExecuteNonQueryAsync("set standard_conforming_strings=off")).GetAwaiter().GetResult();
+                }
+
             }
             else
             {
                 await conn.ExecuteNonQueryAsync("set standard_conforming_strings=off");
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
                 await conn.ExecuteNonQueryAsync("set standard_conforming_strings=on");
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Parameter_and_operator_unclear()
         {
             using var conn = await OpenConnectionAsync();
             //Without parenthesis the meaning of [, . and potentially other characters is
             //a syntax error. See comment in OpenGaussCommand.GetClearCommandText() on "usually-redundant parenthesis".
             using var command = new OpenGaussCommand("select :arr[2]", conn);
-            command.Parameters.AddWithValue(":arr", new int[] {5, 4, 3, 2, 1});
+            command.Parameters.AddWithValue(":arr", new int[] { 5, 4, 3, 2, 1 });
             using var rdr = await command.ExecuteReaderAsync();
             rdr.Read();
-            Assert.AreEqual(rdr.GetInt32(0), 4);
+            Assert.Equal(4, rdr.GetInt32(0));
         }
 
-        [Test]
-        [TestCase(CommandBehavior.Default)]
-        [TestCase(CommandBehavior.SequentialAccess)]
+        [SkippableTheory]
+        [InlineData(CommandBehavior.Default)]
+        [InlineData(CommandBehavior.SequentialAccess)]
         public async Task Statement_mapped_output_parameters(CommandBehavior behavior)
         {
             using var conn = await OpenConnectionAsync();
@@ -869,18 +930,18 @@ namespace OpenGaussConnector.Tests
 
             using var reader = await command.ExecuteReaderAsync(behavior);
 
-            Assert.AreEqual(4, command.Parameters["param1"].Value);
-            Assert.AreEqual(5, command.Parameters["param2"].Value);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, command.Parameters["param1"].Value);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5, command.Parameters["param2"].Value);
 
             reader.Read();
 
-            Assert.AreEqual(3, reader.GetInt32(0));
-            Assert.AreEqual(4, reader.GetInt32(1));
-            Assert.AreEqual(5, reader.GetInt32(2));
-            Assert.AreEqual(6, reader.GetInt32(3));
+            Assert.Equal(3, reader.GetInt32(0));
+            Assert.Equal(4, reader.GetInt32(1));
+            Assert.Equal(5, reader.GetInt32(2));
+            Assert.Equal(6, reader.GetInt32(3));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Bug1006158_output_parameters()
         {
             using var conn = await OpenConnectionAsync();
@@ -908,12 +969,12 @@ LANGUAGE 'plpgsql' VOLATILE;";
 
                 var result = await command.ExecuteScalarAsync();
 
-                Assert.AreEqual(3, command.Parameters[0].Value);
-                Assert.AreEqual(true, command.Parameters[1].Value);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(3, command.Parameters[0].Value);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(true, command.Parameters[1].Value);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Bug1010788_UpdateRowSource()
         {
             if (IsMultiplexing)
@@ -923,19 +984,19 @@ LANGUAGE 'plpgsql' VOLATILE;";
             await using var _ = await CreateTempTable(conn, "id SERIAL PRIMARY KEY, name TEXT", out var table);
 
             var command = new OpenGaussCommand($"SELECT * FROM {table}", conn);
-            Assert.AreEqual(UpdateRowSource.Both, command.UpdatedRowSource);
+            Assert.Equal(UpdateRowSource.Both, command.UpdatedRowSource);
 
             var cmdBuilder = new OpenGaussCommandBuilder();
             var da = new OpenGaussDataAdapter(command);
             cmdBuilder.DataAdapter = da;
-            Assert.IsNotNull(da.SelectCommand);
-            Assert.IsNotNull(cmdBuilder.DataAdapter);
+            Assert.NotNull(da.SelectCommand);
+            Assert.NotNull(cmdBuilder.DataAdapter);
 
             var updateCommand = cmdBuilder.GetUpdateCommand();
-            Assert.AreEqual(UpdateRowSource.None, updateCommand.UpdatedRowSource);
+            Assert.Equal(UpdateRowSource.None, updateCommand.UpdatedRowSource);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task TableDirect()
         {
             using var conn = await OpenConnectionAsync();
@@ -944,13 +1005,13 @@ LANGUAGE 'plpgsql' VOLATILE;";
             await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('foo')");
             using var cmd = new OpenGaussCommand(table, conn) { CommandType = CommandType.TableDirect };
             using var rdr = await cmd.ExecuteReaderAsync();
-            Assert.That(rdr.Read(), Is.True);
-            Assert.That(rdr["name"], Is.EqualTo("foo"));
+            Assert.True(rdr.Read());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", rdr["name"]);
         }
 
-        [Test]
-        [TestCase(CommandBehavior.Default)]
-        [TestCase(CommandBehavior.SequentialAccess)]
+        [SkippableTheory]
+        [InlineData(CommandBehavior.Default)]
+        [InlineData(CommandBehavior.SequentialAccess)]
         public async Task Input_and_output_parameters(CommandBehavior behavior)
         {
             using var conn = await OpenConnectionAsync();
@@ -962,13 +1023,15 @@ LANGUAGE 'plpgsql' VOLATILE;";
             cmd.Parameters.Add(c);
             using (await cmd.ExecuteReaderAsync(behavior))
             {
-                Assert.AreEqual(5, b.Value);
-                Assert.AreEqual(3, c.Value);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5, b.Value);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(3, c.Value);
             }
         }
 
-        [Test]
-        public async Task Send_OpenGaussDbType_Unknown([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task Send_OpenGaussDbType_Unknown(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -981,19 +1044,26 @@ LANGUAGE 'plpgsql' VOLATILE;";
                 cmd.Prepare();
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetValue(0), Is.EqualTo(new DateTime(2008, 1, 1)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new DateTime(2008, 1, 1), reader.GetValue(0));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/503")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/503")]
         public async Task Invalid_UTF8()
         {
             const string badString = "SELECT 'abc\uD801\uD802d'";
             using var conn = await OpenConnectionAsync();
-            Assert.That(() => conn.ExecuteScalarAsync(badString), Throws.Exception.TypeOf<EncoderFallbackException>());
+            {
+                var __ex = Assert.ThrowsAsync<EncoderFallbackException>(() => conn.ExecuteScalarAsync(badString)).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/395")]
-        public async Task Use_across_connection_change([Values(PrepareOrNot.Prepared, PrepareOrNot.NotPrepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/395")]
+        [InlineData(PrepareOrNot.Prepared)]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        public async Task Use_across_connection_change(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -1004,38 +1074,44 @@ LANGUAGE 'plpgsql' VOLATILE;";
             if (prepare == PrepareOrNot.Prepared)
                 cmd.Prepare();
             cmd.Connection = conn2;
-            Assert.That(cmd.IsPrepared, Is.False);
+            Assert.False(cmd.IsPrepared);
             if (prepare == PrepareOrNot.Prepared)
                 cmd.Prepare();
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd.ExecuteScalarAsync());
         }
 
-        [Test, Description("CreateCommand before connection open")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/565")]
         public async Task Create_command_before_connection_open()
         {
             using var conn = new OpenGaussConnection(ConnectionString);
             var cmd = new OpenGaussCommand("SELECT 1", conn);
             conn.Open();
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public void Connection_not_set_throws()
         {
             var cmd = new OpenGaussCommand("SELECT 1");
-            Assert.That(() => cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.ThrowsAsync<InvalidOperationException>(() => cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Connection_not_open_throws()
         {
             using var conn = CreateConnection();
             var cmd = new OpenGaussCommand("SELECT 1", conn);
-            Assert.That(() => cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.ThrowsAsync<InvalidOperationException>(() => cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Command_is_recycled()
         {
             using var conn = OpenConnection();
@@ -1048,16 +1124,16 @@ LANGUAGE 'plpgsql' VOLATILE;";
             cmd1.Dispose();
 
             var cmd2 = conn.CreateCommand();
-            Assert.That(cmd2, Is.SameAs(cmd1));
-            Assert.That(cmd2.CommandText, Is.Empty);
-            Assert.That(cmd2.CommandType, Is.EqualTo(CommandType.Text));
-            Assert.That(cmd2.Transaction, Is.Null);
-            Assert.That(cmd2.Parameters, Is.Empty);
+            Assert.Same(cmd1, cmd2);
+            Assert.Empty(cmd2.CommandText);
+            Assert.Equal(CommandType.Text, cmd2.CommandType);
+            Assert.Null(cmd2.Transaction);
+            Assert.Empty(cmd2.Parameters);
             // TODO: Leaving this for now, since it'll be replaced by the new batching API
             // Assert.That(cmd2.Statements, Is.Empty);
         }
 
-        [Test]
+        [SkippableFact]
         public void Command_recycled_resets_CommandType()
         {
             using var conn = CreateConnection();
@@ -1066,14 +1142,15 @@ LANGUAGE 'plpgsql' VOLATILE;";
             cmd1.Dispose();
 
             var cmd2 = conn.CreateCommand();
-            Assert.That(cmd2.CommandType, Is.EqualTo(CommandType.Text));
+            Assert.Equal(CommandType.Text, cmd2.CommandType);
         }
 
-        [Test]
+        [SkippableTheory(Timeout = 10000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/831")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2795")]
-        [Timeout(10000)]
-        public async Task Many_parameters([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task Many_parameters(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -1099,11 +1176,13 @@ LANGUAGE 'plpgsql' VOLATILE;";
             await cmd.ExecuteNonQueryAsync();
         }
 
-        [Test, Description("Bypasses PostgreSQL's uint16 limitation on the number of parameters")]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/831")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/858")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2703")]
-        public async Task Too_many_parameters_throws([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task Too_many_parameters_throws(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -1124,19 +1203,23 @@ LANGUAGE 'plpgsql' VOLATILE;";
 
             if (prepare == PrepareOrNot.Prepared)
             {
-                Assert.That(() => cmd.Prepare(), Throws.Exception
-                    .InstanceOf<OpenGaussException>()
-                    .With.Message.EqualTo("A statement cannot have more than 65535 parameters"));
+                {
+                    var __ex = Assert.ThrowsAny<OpenGaussException>(() => cmd.Prepare());
+                    Assert.Equal("A statement cannot have more than 65535 parameters", __ex.Message);
+                }
+
             }
             else
             {
-                Assert.That(() => cmd.ExecuteNonQueryAsync(), Throws.Exception
-                    .InstanceOf<OpenGaussException>()
-                    .With.Message.EqualTo("A statement cannot have more than 65535 parameters"));
+                {
+                    var __ex = Assert.ThrowsAnyAsync<OpenGaussException>(() => cmd.ExecuteNonQueryAsync()).GetAwaiter().GetResult();
+                    Assert.Equal("A statement cannot have more than 65535 parameters", __ex.Message);
+                }
+
             }
         }
 
-        [Test, Description("An individual statement cannot have more than 65535 parameters, but a command can (across multiple statements).")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1199")]
         public async Task Many_parameters_across_statements()
         {
@@ -1167,7 +1250,7 @@ LANGUAGE 'plpgsql' VOLATILE;";
             await cmd.ExecuteNonQueryAsync();
         }
 
-        [Test, Description("Makes sure that OpenGauss doesn't attempt to send all data before the user can start reading. That would cause a deadlock.")]
+        [SkippableFact]
         public async Task Batched_big_statements_do_not_deadlock()
         {
             // We're going to send a large multistatement query that would exhaust both the client's and server's
@@ -1183,12 +1266,12 @@ LANGUAGE 'plpgsql' VOLATILE;";
             for (var i = 0; i < 500; i++)
             {
                 reader.Read();
-                Assert.That(reader.GetString(0), Is.EqualTo(data));
+                Assert.Equal(data, reader.GetString(0));
                 reader.NextResult();
             }
         }
 
-        [Test, Timeout(10000)]
+        [SkippableFact]
         public void Batched_small_then_big_statements_do_not_deadlock_in_sync_io()
         {
             if (IsMultiplexing)
@@ -1204,7 +1287,8 @@ LANGUAGE 'plpgsql' VOLATILE;";
             cmd.ExecuteNonQuery();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1429")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1429")]
         public async Task Same_command_different_param_values()
         {
             using var conn = await OpenConnectionAsync();
@@ -1213,10 +1297,11 @@ LANGUAGE 'plpgsql' VOLATILE;";
             await cmd.ExecuteNonQueryAsync();
 
             cmd.Parameters[0].Value = 9;
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(9));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, await cmd.ExecuteScalarAsync());
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1429")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1429")]
         public async Task Same_command_different_param_instances()
         {
             using var conn = await OpenConnectionAsync();
@@ -1226,10 +1311,11 @@ LANGUAGE 'plpgsql' VOLATILE;";
 
             cmd.Parameters.RemoveAt(0);
             cmd.Parameters.AddWithValue("p", 9);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(9));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, await cmd.ExecuteScalarAsync());
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3509"), Timeout(5000)]
+        [SkippableFact(Timeout = 5000)]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3509")]
         public async Task Bug3509()
         {
             if (IsMultiplexing)
@@ -1257,12 +1343,16 @@ LANGUAGE 'plpgsql' VOLATILE;";
             await serverMock
                 .WriteScalarResponseAndFlush(1);
 
-            var ex = Assert.ThrowsAsync<OpenGaussException>(async () => await queryTask)!;
-            Assert.That(ex.InnerException, Is.TypeOf<OpenGaussException>()
-                .With.InnerException.TypeOf<PostgresException>());
+            var ex = Assert.ThrowsAsync<OpenGaussException>(async () => await queryTask).GetAwaiter().GetResult()!;
+            {
+                var __ex = Assert.IsType<OpenGaussException>(ex.InnerException);
+                Assert.IsType<PostgresException>(__ex.InnerException);
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/4134")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/4134")]
         public async Task Cached_command_double_dispose()
         {
             await using var conn = await OpenConnectionAsync();
@@ -1272,12 +1362,22 @@ LANGUAGE 'plpgsql' VOLATILE;";
             cmd1.Dispose();
 
             var cmd2 = conn.CreateCommand();
-            Assert.That(cmd2, Is.SameAs(cmd1));
+            Assert.Same(cmd1, cmd2);
 
             cmd2.CommandText = "SELECT 1";
-            Assert.That(await cmd2.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd2.ExecuteScalarAsync());
         }
 
-        public CommandTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public CommandTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class CommandTests_Case0 : CommandTests
+    {
+        public CommandTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class CommandTests_Case1 : CommandTests
+    {
+        public CommandTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

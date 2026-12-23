@@ -4,13 +4,13 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using OpenGaussConnector.Replication;
 
 namespace OpenGaussConnector.Tests.Replication
 {
-    public abstract class SafeReplicationTestBase<TConnection> : TestBase
+    public abstract class SafeReplicationTestBase<TConnection> : TestBase, IAsyncLifetime
         where TConnection : ReplicationConnection, new()
     {
         protected abstract string Postfix { get; }
@@ -18,7 +18,6 @@ namespace OpenGaussConnector.Tests.Replication
         int _maxIdentifierLength;
         static Version CurrentServerVersion = null!;
 
-        [OneTimeSetUp]
         public async Task OneTimeSetUp()
         {
             await using var conn = await OpenConnectionAsync();
@@ -26,7 +25,6 @@ namespace OpenGaussConnector.Tests.Replication
             _maxIdentifierLength = int.Parse((string)(await conn.ExecuteScalarAsync("SHOW max_identifier_length"))!);
         }
 
-        [SetUp]
         public async Task Setup()
         {
             await using var conn = await OpenConnectionAsync();
@@ -60,13 +58,16 @@ namespace OpenGaussConnector.Tests.Replication
             }
             catch (Exception e)
             {
-                Assert.That(e, streamingStarted && CurrentServerVersion >= Pg10Version
-                    ? Is.AssignableTo<OperationCanceledException>()
-                        .With.InnerException.InstanceOf<PostgresException>()
-                        .And.InnerException.Property(nameof(PostgresException.SqlState))
-                        .EqualTo(PostgresErrorCodes.QueryCanceled)
-                    : Is.AssignableTo<OperationCanceledException>()
-                        .With.InnerException.Null);
+                Assert.IsAssignableFrom<OperationCanceledException>(e);
+                if (streamingStarted && CurrentServerVersion >= Pg10Version)
+                {
+                    Assert.IsAssignableFrom<PostgresException>(e.InnerException);
+                    Assert.Equal(PostgresErrorCodes.QueryCanceled, ((PostgresException)e.InnerException!).SqlState);
+                }
+                else
+                {
+                    Assert.Null(e.InnerException);
+                }
             }
         }
 
@@ -157,6 +158,17 @@ namespace OpenGaussConnector.Tests.Replication
             var cts = new CancellationTokenSource();
             cts.Cancel();
             return cts;
+        }
+
+        public virtual async Task InitializeAsync()
+        {
+            await OneTimeSetUp();
+            await Setup();
+        }
+
+        public virtual Task DisposeAsync()
+        {
+            return Task.CompletedTask;
         }
     }
 }

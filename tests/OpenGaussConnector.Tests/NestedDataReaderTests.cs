@@ -1,4 +1,4 @@
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using System;
 using System.Threading.Tasks;
@@ -7,7 +7,7 @@ namespace OpenGaussConnector.Tests
 {
     public class NestedDataReaderTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Basic()
         {
             await using var conn = await OpenConnectionAsync();
@@ -19,57 +19,57 @@ namespace OpenGaussConnector.Tests
             {
                 await reader.ReadAsync();
                 using var nestedReader = reader.GetData(0);
-                Assert.That(nestedReader.HasRows, Is.True);
+                Assert.True(nestedReader.HasRows);
 
                 for (var j = 0; j < 2; j++)
                 {
-                    Assert.That(nestedReader.Read(), Is.True);
-                    Assert.That(nestedReader.FieldCount, Is.EqualTo(3));
-                    Assert.That(nestedReader.GetFieldType(0), Is.EqualTo(typeof(int)));
-                    Assert.That(nestedReader.GetDataTypeName(0), Is.EqualTo("integer"));
-                    Assert.That(nestedReader.GetName(0), Is.EqualTo("?column?"));
+                    Assert.True(nestedReader.Read());
+                    Assert.Equal(3, nestedReader.FieldCount);
+                    Assert.Equal(typeof(int), nestedReader.GetFieldType(0));
+                    Assert.Equal("integer", nestedReader.GetDataTypeName(0));
+                    Assert.Equal("?column?", nestedReader.GetName(0));
                     Assert.Throws<NotSupportedException>(() => nestedReader.GetOrdinal("c0"));
                     for (var k = 0; k < 3; k++)
                     {
-                        Assert.That(nestedReader.GetInt32(k), Is.EqualTo(1 + 6 * i + j * 3 + k));
-                        Assert.That(nestedReader.GetValue(k), Is.EqualTo(1 + 6 * i + j * 3 + k));
+                        Assert.Equal(1 + 6 * i + j * 3 + k, nestedReader.GetInt32(k));
+                        OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1 + 6 * i + j * 3 + k, nestedReader.GetValue(k));
                     }
                 }
                 if (i == 0)
-                    Assert.That(nestedReader.Read(), Is.False);
+                    Assert.False(nestedReader.Read());
 
-                Assert.That(nestedReader.NextResult(), Is.False);
-                Assert.That(nestedReader.HasRows, Is.False);
+                Assert.False(nestedReader.NextResult());
+                Assert.False(nestedReader.HasRows);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Different_field_count()
         {
             await using var conn = await OpenConnectionAsync();
             await using var command = new OpenGaussCommand(@"SELECT ARRAY[ROW(1), ROW(), ROW('2'::TEXT, 3), ROW(4)]", conn);
             await using var reader = await command.ExecuteReaderAsync();
-            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.True(await reader.ReadAsync());
             using var nestedReader = reader.GetData(0);
-            Assert.That(nestedReader.Read(), Is.True);
-            Assert.That(nestedReader.FieldCount, Is.EqualTo(1));
-            Assert.That(nestedReader.GetFieldType(0), Is.EqualTo(typeof(int)));
-            Assert.That(nestedReader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(nestedReader.Read(), Is.True);
-            Assert.That(nestedReader.FieldCount, Is.EqualTo(0));
-            Assert.That(nestedReader.Read(), Is.True);
-            Assert.That(nestedReader.FieldCount, Is.EqualTo(2));
-            Assert.That(nestedReader.GetFieldType(0), Is.EqualTo(typeof(string)));
-            Assert.That(nestedReader.GetFieldType(1), Is.EqualTo(typeof(int)));
-            Assert.That(nestedReader.GetString(0), Is.EqualTo("2"));
-            Assert.That(nestedReader.GetInt32(1), Is.EqualTo(3));
-            Assert.That(nestedReader.Read(), Is.True);
-            Assert.That(nestedReader.GetFieldType(0), Is.EqualTo(typeof(int)));
-            Assert.That(nestedReader.GetInt32(0), Is.EqualTo(4));
-            Assert.That(nestedReader.Read(), Is.False);
+            Assert.True(nestedReader.Read());
+            Assert.Equal(1, nestedReader.FieldCount);
+            Assert.Equal(typeof(int), nestedReader.GetFieldType(0));
+            Assert.Equal(1, nestedReader.GetInt32(0));
+            Assert.True(nestedReader.Read());
+            Assert.Equal(0, nestedReader.FieldCount);
+            Assert.True(nestedReader.Read());
+            Assert.Equal(2, nestedReader.FieldCount);
+            Assert.Equal(typeof(string), nestedReader.GetFieldType(0));
+            Assert.Equal(typeof(int), nestedReader.GetFieldType(1));
+            Assert.Equal("2", nestedReader.GetString(0));
+            Assert.Equal(3, nestedReader.GetInt32(1));
+            Assert.True(nestedReader.Read());
+            Assert.Equal(typeof(int), nestedReader.GetFieldType(0));
+            Assert.Equal(4, nestedReader.GetInt32(0));
+            Assert.False(nestedReader.Read());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Nested()
         {
             await using var conn = await OpenConnectionAsync();
@@ -96,31 +96,31 @@ namespace OpenGaussConnector.Tests
                 using var nestedReader = reader.GetData(0);
                 for (var j = 0; j < 2; j++)
                 {
-                    Assert.That(nestedReader.Read(), Is.True);
+                    Assert.True(nestedReader.Read());
                     var nestedReader2 = nestedReader.GetData(0);
                     for (var k = 0; k < 2; k++)
                     {
-                        Assert.That(nestedReader2.Read(), Is.True);
+                        Assert.True(nestedReader2.Read());
                         for (var l = 0; l < 2; l++)
                         {
                             if (k == 0 && l == 1)
                             {
-                                Assert.That(nestedReader2.IsDBNull(l), Is.True);
-                                Assert.That(nestedReader2.GetValue(l), Is.EqualTo(DBNull.Value));
-                                Assert.That(nestedReader2.GetProviderSpecificValue(l), Is.EqualTo(DBNull.Value));
+                                Assert.True(nestedReader2.IsDBNull(l));
+                                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, nestedReader2.GetValue(l));
+                                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, nestedReader2.GetProviderSpecificValue(l));
                             }
                             else
                             {
-                                Assert.That(nestedReader2.GetString(l), Is.EqualTo("row" + j + k + l));
+                                Assert.Equal("row" + j + k + l, nestedReader2.GetString(l));
                             }
                         }
                     }
                 }
-                Assert.That(reader.GetInt32(1), Is.EqualTo(2));
+                Assert.Equal(2, reader.GetInt32(1));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Single_row()
         {
             await using var conn = await OpenConnectionAsync();
@@ -128,20 +128,20 @@ namespace OpenGaussConnector.Tests
             await using var reader = await command.ExecuteReaderAsync();
             await reader.ReadAsync();
             using var nestedReader = reader.GetData(0);
-            Assert.That(nestedReader.Read(), Is.True);
-            Assert.That(nestedReader.FieldCount, Is.EqualTo(2));
-            Assert.That(nestedReader.GetInt32(0), Is.EqualTo(1));
+            Assert.True(nestedReader.Read());
+            Assert.Equal(2, nestedReader.FieldCount);
+            Assert.Equal(1, nestedReader.GetInt32(0));
             using var nestedReader2 = nestedReader.GetData(1);
             for (var i = 0; i < 2; i++)
             {
-                Assert.That(nestedReader2.Read(), Is.True);
-                Assert.That(nestedReader2.FieldCount, Is.EqualTo(1));
-                Assert.That(nestedReader2.GetInt32(0), Is.EqualTo(2 + i));
+                Assert.True(nestedReader2.Read());
+                Assert.Equal(1, nestedReader2.FieldCount);
+                Assert.Equal(2 + i, nestedReader2.GetInt32(0));
             }
-            Assert.That(nestedReader2.Read(), Is.False);
+            Assert.False(nestedReader2.Read());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Empty_array()
         {
             await using var conn = await OpenConnectionAsync();
@@ -149,11 +149,11 @@ namespace OpenGaussConnector.Tests
             await using var reader = await command.ExecuteReaderAsync();
             await reader.ReadAsync();
             using var nestedReader = reader.GetData(0);
-            Assert.That(nestedReader.Read(), Is.False);
-            Assert.That(nestedReader.NextResult(), Is.False);
+            Assert.False(nestedReader.Read());
+            Assert.False(nestedReader.NextResult());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Composite()
         {
             await using var conn = await OpenConnectionAsync();
@@ -169,19 +169,19 @@ namespace OpenGaussConnector.Tests
                 await reader.ReadAsync();
                 using var nestedReader = reader.GetData(0);
                 nestedReader.Read();
-                Assert.That(nestedReader.GetDataTypeName(0), Is.EqualTo("integer"));
-                Assert.That(nestedReader.GetDataTypeName(1), Is.EqualTo("text"));
-                Assert.That(nestedReader.GetInt32(0), Is.EqualTo(1));
-                Assert.That(nestedReader.GetString(1), Is.EqualTo("2"));
-                Assert.That(nestedReader.GetName(0), Is.EqualTo("c0"));
-                Assert.That(nestedReader.GetName(1), Is.EqualTo("c1"));
-                Assert.That(nestedReader.GetOrdinal("C1"), Is.EqualTo(1));
-                Assert.That(nestedReader["C1"], Is.EqualTo("2"));
+                Assert.Equal("integer", nestedReader.GetDataTypeName(0));
+                Assert.Equal("text", nestedReader.GetDataTypeName(1));
+                Assert.Equal(1, nestedReader.GetInt32(0));
+                Assert.Equal("2", nestedReader.GetString(1));
+                Assert.Equal("c0", nestedReader.GetName(0));
+                Assert.Equal("c1", nestedReader.GetName(1));
+                Assert.Equal(1, nestedReader.GetOrdinal("C1"));
+                Assert.Equal("2", nestedReader["C1"]);
                 Assert.Throws<IndexOutOfRangeException>(() => nestedReader.GetOrdinal("ABC"));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void GetBytes()
         {
             using var conn = OpenConnection();
@@ -190,32 +190,32 @@ namespace OpenGaussConnector.Tests
             reader.Read();
             using var nestedReader = reader.GetData(0);
             nestedReader.Read();
-            Assert.That(nestedReader.GetFieldType(0), Is.EqualTo(typeof(byte[])));
+            Assert.Equal(typeof(byte[]), nestedReader.GetFieldType(0));
             var buf = new byte[4];
-            Assert.That(nestedReader.GetBytes(0, 0, null, 0, 3), Is.EqualTo(3));
-            Assert.That(nestedReader.GetBytes(0, 0, null, 0, 4), Is.EqualTo(3));
-            Assert.That(nestedReader.GetBytes(0, 0, buf, 0, 3), Is.EqualTo(3));
-            Assert.That(nestedReader.GetBytes(0, 0, buf, 0, 4), Is.EqualTo(3));
-            CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 0 }, buf);
+            Assert.Equal(3, nestedReader.GetBytes(0, 0, null, 0, 3));
+            Assert.Equal(3, nestedReader.GetBytes(0, 0, null, 0, 4));
+            Assert.Equal(3, nestedReader.GetBytes(0, 0, buf, 0, 3));
+            Assert.Equal(3, nestedReader.GetBytes(0, 0, buf, 0, 4));
+            Assert.Equal(new byte[] { 1, 2, 3, 0 }, buf);
             buf = new byte[2];
-            Assert.That(nestedReader.GetBytes(0, 0, buf, 0, 2), Is.EqualTo(2));
-            CollectionAssert.AreEqual(new byte[] { 1, 2 }, buf);
+            Assert.Equal(2, nestedReader.GetBytes(0, 0, buf, 0, 2));
+            Assert.Equal(new byte[] { 1, 2 }, buf);
             buf = new byte[2];
-            Assert.That(nestedReader.GetBytes(0, 1, buf, 1, 1), Is.EqualTo(1));
-            CollectionAssert.AreEqual(new byte[] { 0, 2 }, buf);
-            Assert.That(nestedReader.GetBytes(0, 2, buf, 1, 1), Is.EqualTo(1));
-            CollectionAssert.AreEqual(new byte[] { 0, 3 }, buf);
+            Assert.Equal(1, nestedReader.GetBytes(0, 1, buf, 1, 1));
+            Assert.Equal(new byte[] { 0, 2 }, buf);
+            Assert.Equal(1, nestedReader.GetBytes(0, 2, buf, 1, 1));
+            Assert.Equal(new byte[] { 0, 3 }, buf);
             Assert.Throws<InvalidCastException>(() => nestedReader.GetBytes(1, 0, buf, 0, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => nestedReader.GetBytes(0, 4, buf, 0, 1));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Throw_after_next_row()
         {
             await using var conn = await OpenConnectionAsync();
             await using var command = new OpenGaussCommand(@"SELECT ROW(1) UNION ALL SELECT ROW(2) UNION ALL SELECT ROW(3)", conn);
             await using var reader = await command.ExecuteReaderAsync();
-            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.True(await reader.ReadAsync());
             var nestedReader = reader.GetData(0);
             nestedReader.Read();
             await reader.ReadAsync();
@@ -225,7 +225,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<InvalidOperationException>(() => nestedReader.Read());
             nestedReader = reader.GetData(0);
             nestedReader.Read();
-            Assert.That(nestedReader.IsDBNull(0), Is.False);
+            Assert.False(nestedReader.IsDBNull(0));
         }
     }
 }

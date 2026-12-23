@@ -4,13 +4,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.Util;
-using NUnit.Framework;
+using Xunit;
 
 namespace OpenGaussConnector.Tests
 {
-    class ReadBufferTests
+    public class ReadBufferTests
+     : IAsyncLifetime
     {
-        [Test]
+        [SkippableFact]
         public void Skip()
         {
             for (byte i = 0; i < 50; i++)
@@ -18,16 +19,16 @@ namespace OpenGaussConnector.Tests
 
             ReadBuffer.Ensure(10);
             ReadBuffer.Skip(7);
-            Assert.That(ReadBuffer.ReadByte(), Is.EqualTo(7));
+            Assert.Equal(7, ReadBuffer.ReadByte());
             ReadBuffer.Skip(10);
             ReadBuffer.Ensure(1);
-            Assert.That(ReadBuffer.ReadByte(), Is.EqualTo(18));
+            Assert.Equal(18, ReadBuffer.ReadByte());
             ReadBuffer.Skip(20);
             ReadBuffer.Ensure(1);
-            Assert.That(ReadBuffer.ReadByte(), Is.EqualTo(39));
+            Assert.Equal(39, ReadBuffer.ReadByte());
         }
 
-        [Test]
+        [SkippableFact]
         public void ReadSingle()
         {
             const float expected = 8.7f;
@@ -36,10 +37,10 @@ namespace OpenGaussConnector.Tests
             Writer.Write(bytes);
 
             ReadBuffer.Ensure(4);
-            Assert.That(ReadBuffer.ReadSingle(), Is.EqualTo(expected));
+            Assert.Equal(expected, ReadBuffer.ReadSingle());
         }
 
-        [Test]
+        [SkippableFact]
         public void ReadDouble()
         {
             const double expected = 8.7;
@@ -48,10 +49,10 @@ namespace OpenGaussConnector.Tests
             Writer.Write(bytes);
 
             ReadBuffer.Ensure(8);
-            Assert.That(ReadBuffer.ReadDouble(), Is.EqualTo(expected));
+            Assert.Equal(expected, ReadBuffer.ReadDouble());
         }
 
-        [Test]
+        [SkippableFact]
         public void ReadNullTerminatedString_buffered_only()
         {
             Writer
@@ -62,30 +63,29 @@ namespace OpenGaussConnector.Tests
 
             ReadBuffer.Ensure(1);
 
-            Assert.That(ReadBuffer.ReadNullTerminatedString(), Is.EqualTo("foo"));
-            Assert.That(ReadBuffer.ReadNullTerminatedString(), Is.EqualTo("bar"));
+            Assert.Equal("foo", ReadBuffer.ReadNullTerminatedString());
+            Assert.Equal("bar", ReadBuffer.ReadNullTerminatedString());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ReadNullTerminatedString_with_io()
         {
             Writer.Write(PGUtil.UTF8Encoding.GetBytes(new string("Chunked ")));
             ReadBuffer.Ensure(1);
             var task = ReadBuffer.ReadNullTerminatedString(async: true);
-            Assert.That(!task.IsCompleted);
+            Assert.True(!task.IsCompleted);
 
             Writer
                 .Write(PGUtil.UTF8Encoding.GetBytes(new string("string")))
                 .WriteByte(0)
                 .Write(PGUtil.UTF8Encoding.GetBytes(new string("bar")))
                 .WriteByte(0);
-            Assert.That(task.IsCompleted);
-            Assert.That(await task, Is.EqualTo("Chunked string"));
-            Assert.That(ReadBuffer.ReadNullTerminatedString(), Is.EqualTo("bar"));
+            Assert.True(task.IsCompleted);
+            Assert.Equal("Chunked string", await task);
+            Assert.Equal("bar", ReadBuffer.ReadNullTerminatedString());
         }
 
 #pragma warning disable CS8625
-        [SetUp]
         public void SetUp()
         {
             var stream = new MockStream();
@@ -174,6 +174,17 @@ namespace OpenGaussConnector.Tests
                 get => throw new NotSupportedException();
                 set => throw new NotSupportedException();
             }
+        }
+
+        public Task InitializeAsync()
+        {
+            SetUp();
+            return Task.CompletedTask;
+        }
+
+        public Task DisposeAsync()
+        {
+            return Task.CompletedTask;
         }
     }
 }

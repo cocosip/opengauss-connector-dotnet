@@ -1,13 +1,13 @@
 using System.Linq;
 using System.Text;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
     public class LargeObjectTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public void Test()
         {
             using var conn = OpenConnection();
@@ -21,25 +21,25 @@ namespace OpenGaussConnector.Tests
                 stream.Seek(0, System.IO.SeekOrigin.Begin);
                 var buf2 = new byte[buf.Length];
                 stream.Read(buf2, 0, buf2.Length);
-                Assert.That(buf.SequenceEqual(buf2));
+                Assert.True(buf.SequenceEqual(buf2));
 
-                Assert.AreEqual(5, stream.Position);
+                Assert.Equal(5, stream.Position);
 
-                Assert.AreEqual(5, stream.Length);
+                Assert.Equal(5, stream.Length);
 
                 stream.Seek(-1, System.IO.SeekOrigin.Current);
-                Assert.AreEqual((int)'o', stream.ReadByte());
+                Assert.Equal((int)'o', stream.ReadByte());
 
                 manager.MaxTransferBlockSize = 3;
 
                 stream.Write(buf, 0, buf.Length);
                 stream.Seek(-5, System.IO.SeekOrigin.End);
                 var buf3 = new byte[100];
-                Assert.AreEqual(5, stream.Read(buf3, 0, 100));
-                Assert.That(buf.SequenceEqual(buf3.Take(5)));
+                Assert.Equal(5, stream.Read(buf3, 0, 100));
+                Assert.True(buf.SequenceEqual(buf3.Take(5)));
 
                 stream.SetLength(43);
-                Assert.AreEqual(43, stream.Length);
+                Assert.Equal(43, stream.Length);
             }
 
             manager.Unlink(oid);

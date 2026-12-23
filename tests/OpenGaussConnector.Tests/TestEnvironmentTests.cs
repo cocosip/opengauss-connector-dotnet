@@ -1,31 +1,26 @@
 using System;
-using NUnit.Framework;
+using Xunit;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture]
     public class TestEnvironmentTests
     {
-        [Test]
+        [SkippableFact]
         public void Primary_variable_wins_over_the_legacy_one()
-            => Assert.That(
-                TestEnvironment.Resolve("Host=primary", "Host=legacy"),
-                Is.EqualTo("Host=primary"));
+    => Assert.Equal("Host=primary", TestEnvironment.Resolve("Host=primary", "Host=legacy"));
 
-        [Test]
+        [SkippableFact]
         public void Legacy_variable_is_the_fallback_when_the_primary_is_missing()
-            => Assert.That(
-                TestEnvironment.Resolve(null, "Host=legacy"),
-                Is.EqualTo("Host=legacy"));
+    => Assert.Equal("Host=legacy", TestEnvironment.Resolve(null, "Host=legacy"));
 
-        [Test]
+        [SkippableFact]
         public void Missing_both_variables_is_a_configuration_error()
         {
             var exception = Assert.Throws<InvalidOperationException>(
                 () => TestEnvironment.Resolve(" ", null));
 
-            Assert.That(exception!.Message, Does.Contain("OPENGAUSS_TEST_DB"));
-            Assert.That(exception.Message, Does.Contain("NPGSQL_TEST_DB"));
+            Assert.Contains("OPENGAUSS_TEST_DB", exception!.Message);
+            Assert.Contains("NPGSQL_TEST_DB", exception.Message);
         }
     }
 }

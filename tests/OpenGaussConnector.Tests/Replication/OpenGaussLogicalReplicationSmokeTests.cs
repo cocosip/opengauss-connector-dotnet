@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using OpenGaussConnector.Replication;
 using OpenGaussConnector.Replication.PgOutput;
@@ -10,15 +10,14 @@ using OpenGaussConnector.Replication.PgOutput.Messages;
 
 namespace OpenGaussConnector.Tests.Replication
 {
-    [Platform(Exclude = "MacOsX", Reason = "Replication tests are flaky on Mac")]
     public class OpenGaussLogicalReplicationSmokeTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task PgOutput_slot_streams_insert()
         {
             if (Environment.GetEnvironmentVariable("OPENGAUSS_TEST_REPLICATION") != "1")
             {
-                Assert.Ignore("Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
+                Skip.If(true, "Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
                 return;
             }
 
@@ -43,9 +42,7 @@ namespace OpenGaussConnector.Tests.Replication
                 await using var rc = new LogicalReplicationConnection { ConnectionString = replicationConnectionString };
                 await rc.Open();
                 var slot = await rc.CreatePgOutputReplicationSlot(slotName);
-                Assert.That(
-                    await c.ExecuteScalarAsync($"SELECT plugin FROM pg_replication_slots WHERE slot_name='{slotName}'"),
-                    Is.EqualTo("pgoutput"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("pgoutput", await c.ExecuteScalarAsync($"SELECT plugin FROM pg_replication_slots WHERE slot_name='{slotName}'"));
 
                 await c.ExecuteNonQueryAsync($"INSERT INTO {tableName} VALUES (1, 'e11')");
 
@@ -65,14 +62,13 @@ namespace OpenGaussConnector.Tests.Replication
                     cts.Cancel();
                 }
 
-                Assert.That(insert, Is.Not.Null, "No InsertMessage was received from pgoutput.");
+                Assert.NotNull(insert);
                 await using var columns = insert!.NewRow.GetAsyncEnumerator();
-                Assert.That(await columns.MoveNextAsync(), Is.True);
-                Assert.That(await columns.Current.Get<string>(), Is.EqualTo("1"));
-                Assert.That(await columns.MoveNextAsync(), Is.True);
+                Assert.True(await columns.MoveNextAsync());
+                Assert.Equal("1", await columns.Current.Get<string>());
+                Assert.True(await columns.MoveNextAsync());
                 var secondValue = await columns.Current.Get<string>();
-                Assert.That(secondValue, Is.EqualTo("e11"),
-                    $"len={secondValue.Length} bytes={BitConverter.ToString(System.Text.Encoding.UTF8.GetBytes(secondValue))}");
+                Assert.Equal("e11", secondValue);
             }
             finally
             {
@@ -82,12 +78,12 @@ namespace OpenGaussConnector.Tests.Replication
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task PgOutput_slot_streams_update_and_delete()
         {
             if (Environment.GetEnvironmentVariable("OPENGAUSS_TEST_REPLICATION") != "1")
             {
-                Assert.Ignore("Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
+                Skip.If(true, "Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
                 return;
             }
 
@@ -133,41 +129,41 @@ namespace OpenGaussConnector.Tests.Replication
                                 if (found is FullUpdateMessage fullUpdate)
                                 {
                                     await using var oldColumns = fullUpdate.OldRow.GetAsyncEnumerator();
-                                    Assert.That(await oldColumns.MoveNextAsync(), Is.True);
-                                    Assert.That(await oldColumns.Current.Get<string>(), Is.EqualTo("1"));
-                                    Assert.That(await oldColumns.MoveNextAsync(), Is.True);
-                                    Assert.That(await oldColumns.Current.Get<string>(), Is.EqualTo("e11"));
-                                    Assert.That(await oldColumns.MoveNextAsync(), Is.False);
+                                    Assert.True(await oldColumns.MoveNextAsync());
+                                    Assert.Equal("1", await oldColumns.Current.Get<string>());
+                                    Assert.True(await oldColumns.MoveNextAsync());
+                                    Assert.Equal("e11", await oldColumns.Current.Get<string>());
+                                    Assert.False(await oldColumns.MoveNextAsync());
                                 }
                                 await using (var columns = found.NewRow.GetAsyncEnumerator())
                                 {
-                                    Assert.That(await columns.MoveNextAsync(), Is.True);
-                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("1"));
-                                    Assert.That(await columns.MoveNextAsync(), Is.True);
-                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("e11-updated"));
-                                    Assert.That(await columns.MoveNextAsync(), Is.False);
+                                    Assert.True(await columns.MoveNextAsync());
+                                    Assert.Equal("1", await columns.Current.Get<string>());
+                                    Assert.True(await columns.MoveNextAsync());
+                                    Assert.Equal("e11-updated", await columns.Current.Get<string>());
+                                    Assert.False(await columns.MoveNextAsync());
                                 }
                                 updateSeen = true;
                                 break;
                             case KeyDeleteMessage foundDelete:
                                 await using (var columns = foundDelete.Key.GetAsyncEnumerator())
                                 {
-                                    Assert.That(await columns.MoveNextAsync(), Is.True);
-                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("1"));
-                                    Assert.That(await columns.MoveNextAsync(), Is.True);
-                                    Assert.That(columns.Current.IsDBNull, Is.True);
-                                    Assert.That(await columns.MoveNextAsync(), Is.False);
+                                    Assert.True(await columns.MoveNextAsync());
+                                    Assert.Equal("1", await columns.Current.Get<string>());
+                                    Assert.True(await columns.MoveNextAsync());
+                                    Assert.True(columns.Current.IsDBNull);
+                                    Assert.False(await columns.MoveNextAsync());
                                 }
                                 deleteSeen = true;
                                 break;
                             case FullDeleteMessage foundDelete:
                                 await using (var columns = foundDelete.OldRow.GetAsyncEnumerator())
                                 {
-                                    Assert.That(await columns.MoveNextAsync(), Is.True);
-                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("1"));
-                                    Assert.That(await columns.MoveNextAsync(), Is.True);
-                                    Assert.That(await columns.Current.Get<string>(), Is.EqualTo("e11"));
-                                    Assert.That(await columns.MoveNextAsync(), Is.False);
+                                    Assert.True(await columns.MoveNextAsync());
+                                    Assert.Equal("1", await columns.Current.Get<string>());
+                                    Assert.True(await columns.MoveNextAsync());
+                                    Assert.Equal("e11", await columns.Current.Get<string>());
+                                    Assert.False(await columns.MoveNextAsync());
                                 }
                                 deleteSeen = true;
                                 break;
@@ -182,9 +178,8 @@ namespace OpenGaussConnector.Tests.Replication
                     cts.Cancel();
                 }
 
-                Assert.That(updateSeen, Is.True,
-                    "No UpdateMessage was received from pgoutput. Other messages: " + string.Join(", ", otherMessages));
-                Assert.That(deleteSeen, Is.True, "No DeleteMessage was received from pgoutput.");
+                Assert.True(updateSeen);
+                Assert.True(deleteSeen);
             }
             finally
             {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Buffers.Binary;
 using System.Collections;
@@ -8,46 +9,48 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using NUnit.Framework.Constraints;
 using OpenGaussConnector;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.Internal.TypeHandling;
 using OpenGaussConnector.PostgresTypes;
 using OpenGaussConnector.Tests.Support;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector.BackendMessages;
 using OpenGaussConnector.TypeMapping;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture(MultiplexingMode.NonMultiplexing, CommandBehavior.Default)]
-    [TestFixture(MultiplexingMode.Multiplexing, CommandBehavior.Default)]
-    [TestFixture(MultiplexingMode.NonMultiplexing, CommandBehavior.SequentialAccess)]
-    [TestFixture(MultiplexingMode.Multiplexing, CommandBehavior.SequentialAccess)]
-    public class ReaderTests : MultiplexingTestBase
+
+    public abstract class ReaderTests : MultiplexingTestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Seek_columns()
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT 1,2,3", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+            Assert.True(reader.Read());
+            Assert.Equal(1, reader.GetInt32(0));
             if (IsSequential)
-                Assert.That(() => reader.GetInt32(0), Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetInt32(0));
+            }
+
             else
-                Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(reader.GetInt32(1), Is.EqualTo(2));
+                Assert.Equal(1, reader.GetInt32(0));
+            Assert.Equal(2, reader.GetInt32(1));
             if (IsSequential)
-                Assert.That(() => reader.GetInt32(0), Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetInt32(0));
+            }
+
             else
-                Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                Assert.Equal(1, reader.GetInt32(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task No_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -56,38 +59,56 @@ namespace OpenGaussConnector.Tests
             using (var cmd = new OpenGaussCommand($"INSERT INTO {table} VALUES (8)", conn))
             using (var reader = await cmd.ExecuteReaderAsync(Behavior))
             {
-                Assert.That(() => reader.GetOrdinal("foo"), Throws.Exception.TypeOf<InvalidOperationException>());
-                Assert.That(reader.Read(), Is.False);
-                Assert.That(() => reader.GetOrdinal("foo"), Throws.Exception.TypeOf<InvalidOperationException>());
-                Assert.That(reader.FieldCount, Is.EqualTo(0));
-                Assert.That(reader.NextResult(), Is.False);
-                Assert.That(() => reader.GetOrdinal("foo"), Throws.Exception.TypeOf<InvalidOperationException>());
+                {
+                    var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetOrdinal("foo"));
+                }
+
+                Assert.False(reader.Read());
+                {
+                    var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetOrdinal("foo"));
+                }
+
+                Assert.Equal(0, reader.FieldCount);
+                Assert.False(reader.NextResult());
+                {
+                    var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetOrdinal("foo"));
+                }
+
             }
 
             using (var cmd = new OpenGaussCommand($"SELECT 1; INSERT INTO {table} VALUES (8)", conn))
             using (var reader = await cmd.ExecuteReaderAsync(Behavior))
             {
                 await reader.NextResultAsync();
-                Assert.That(() => reader.GetOrdinal("foo"), Throws.Exception.TypeOf<InvalidOperationException>());
-                Assert.That(reader.Read(), Is.False);
-                Assert.That(() => reader.GetOrdinal("foo"), Throws.Exception.TypeOf<InvalidOperationException>());
-                Assert.That(reader.FieldCount, Is.EqualTo(0));
+                {
+                    var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetOrdinal("foo"));
+                }
+
+                Assert.False(reader.Read());
+                {
+                    var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetOrdinal("foo"));
+                }
+
+                Assert.Equal(0, reader.FieldCount);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Empty_resultset()
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT 1 AS foo WHERE FALSE", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
-            Assert.That(reader.Read(), Is.False);
-            Assert.That(reader.FieldCount, Is.EqualTo(1));
-            Assert.That(reader.GetOrdinal("foo"), Is.EqualTo(0));
-            Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidOperationException>());
+            Assert.False(reader.Read());
+            Assert.Equal(1, reader.FieldCount);
+            Assert.Equal(0, reader.GetOrdinal("foo"));
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader[0]);
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task FieldCount()
         {
             using var conn = await OpenConnectionAsync();
@@ -96,15 +117,15 @@ namespace OpenGaussConnector.Tests
             using var cmd = new OpenGaussCommand("SELECT 1; SELECT 2,3", conn);
             using (var reader = await cmd.ExecuteReaderAsync(Behavior))
             {
-                Assert.That(reader.FieldCount, Is.EqualTo(1));
-                Assert.That(reader.Read(), Is.True);
-                Assert.That(reader.FieldCount, Is.EqualTo(1));
-                Assert.That(reader.Read(), Is.False);
-                Assert.That(reader.FieldCount, Is.EqualTo(1));
-                Assert.That(reader.NextResult(), Is.True);
-                Assert.That(reader.FieldCount, Is.EqualTo(2));
-                Assert.That(reader.NextResult(), Is.False);
-                Assert.That(reader.FieldCount, Is.EqualTo(0));
+                Assert.Equal(1, reader.FieldCount);
+                Assert.True(reader.Read());
+                Assert.Equal(1, reader.FieldCount);
+                Assert.False(reader.Read());
+                Assert.Equal(1, reader.FieldCount);
+                Assert.True(reader.NextResult());
+                Assert.Equal(2, reader.FieldCount);
+                Assert.False(reader.NextResult());
+                Assert.Equal(0, reader.FieldCount);
             }
 
             cmd.CommandText = $"INSERT INTO {table} (int) VALUES (1)";
@@ -112,12 +133,12 @@ namespace OpenGaussConnector.Tests
             {
                 // Note MSDN docs that seem to say we should case -1 in this case: https://msdn.microsoft.com/en-us/library/system.data.idatarecord.fieldcount(v=vs.110).aspx
                 // But SqlClient returns 0
-                Assert.That(() => reader.FieldCount, Is.EqualTo(0));
+                Assert.Equal(0, reader.FieldCount);
 
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task RecordsAffected()
         {
             using var conn = await OpenConnectionAsync();
@@ -132,27 +153,27 @@ namespace OpenGaussConnector.Tests
             var cmd = new OpenGaussCommand(sb.ToString(), conn);
             var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Close();
-            Assert.That(reader.RecordsAffected, Is.EqualTo(15));
+            Assert.Equal(15, reader.RecordsAffected);
 
             cmd = new OpenGaussCommand($"SELECT * FROM {table}", conn);
             reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Close();
-            Assert.That(reader.RecordsAffected, Is.EqualTo(-1));
+            Assert.Equal(-1, reader.RecordsAffected);
 
             cmd = new OpenGaussCommand($"UPDATE {table} SET int=int+1 WHERE int > 10", conn);
             reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Close();
-            Assert.That(reader.RecordsAffected, Is.EqualTo(4));
+            Assert.Equal(4, reader.RecordsAffected);
 
             cmd = new OpenGaussCommand($"UPDATE {table} SET int=8 WHERE int=666", conn);
             reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Close();
-            Assert.That(reader.RecordsAffected, Is.EqualTo(0));
+            Assert.Equal(0, reader.RecordsAffected);
 
             cmd = new OpenGaussCommand($"DELETE FROM {table} WHERE int > 10", conn);
             reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Close();
-            Assert.That(reader.RecordsAffected, Is.EqualTo(4));
+            Assert.Equal(4, reader.RecordsAffected);
         }
 
 #pragma warning disable CS0618
@@ -171,13 +192,13 @@ CREATE TABLE {table} (name TEXT) WITH OIDS;
 INSERT INTO {table} (name) VALUES ('a');
 UPDATE {table} SET name='b' WHERE name='doesnt_exist';";
 
-            using (var cmd = new OpenGaussCommand(query,conn))
+            using (var cmd = new OpenGaussCommand(query, conn))
             {
                 using var reader = await cmd.ExecuteReaderAsync(Behavior);
 
-                Assert.That(reader.Statements[0].OID, Is.EqualTo(0));
-                Assert.That(reader.Statements[1].OID, Is.Not.EqualTo(0));
-                Assert.That(reader.Statements[0].OID, Is.EqualTo(0));
+                Assert.Equal((uint)0, reader.Statements[0].OID);
+                Assert.NotEqual(0u, reader.Statements[1].OID);
+                Assert.Equal((uint)0, reader.Statements[0].OID);
             }
 
             using (var cmd = new OpenGaussCommand($"SELECT name FROM {table}; DELETE FROM {table}", conn))
@@ -185,13 +206,13 @@ UPDATE {table} SET name='b' WHERE name='doesnt_exist';";
                 using var reader = await cmd.ExecuteReaderAsync(Behavior);
 
                 await reader.NextResultAsync(); // Consume SELECT result set
-                Assert.That(reader.Statements[0].OID, Is.EqualTo(0));
-                Assert.That(reader.Statements[1].OID, Is.EqualTo(0));
+                Assert.Equal((uint)0, reader.Statements[0].OID);
+                Assert.Equal((uint)0, reader.Statements[1].OID);
             }
         }
 #pragma warning restore CS0618
 
-        [Test]
+        [SkippableFact]
         public async Task Get_string_with_parameter()
         {
             using var conn = await OpenConnectionAsync();
@@ -213,10 +234,10 @@ UPDATE {table} SET name='b' WHERE name='doesnt_exist';";
             using var dr = await command.ExecuteReaderAsync(Behavior);
             dr.Read();
             var result = dr.GetString(0);
-            Assert.AreEqual(text, result);
+            Assert.Equal(text, result);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Get_string_with_quote_with_parameter()
         {
             using var conn = await OpenConnectionAsync();
@@ -239,21 +260,24 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             using var dr = await command.ExecuteReaderAsync(Behavior);
             dr.Read();
             var result = dr.GetString(0);
-            Assert.AreEqual(test, result);
+            Assert.Equal(test, result);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Get_value_by_name()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand(@"SELECT 'Random text' AS real_column", conn);
             using var dr = await command.ExecuteReaderAsync(Behavior);
             dr.Read();
-            Assert.That(dr["real_column"], Is.EqualTo("Random text"));
-            Assert.That(() => dr["non_existing"], Throws.Exception.TypeOf<IndexOutOfRangeException>());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("Random text", dr["real_column"]);
+            {
+                var __ex = Assert.Throws<IndexOutOfRangeException>(() => dr["non_existing"]);
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/794")]
         public async Task GetFieldType()
         {
@@ -262,7 +286,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             using (var reader = await cmd.ExecuteReaderAsync(Behavior))
             {
                 reader.Read();
-                Assert.That(reader.GetFieldType(0), Is.SameAs(typeof(int)));
+                Assert.Same(typeof(int), reader.GetFieldType(0));
             }
             using (var cmd = new OpenGaussCommand(@"SELECT 1::INT4 AS some_column", conn))
             {
@@ -270,26 +294,27 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
                 using (var reader = await cmd.ExecuteReaderAsync(Behavior))
                 {
                     reader.Read();
-                    Assert.That(reader.GetFieldType(0), Is.SameAs(typeof(string)));
+                    Assert.Same(typeof(string), reader.GetFieldType(0));
                 }
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1096")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1096")]
         public async Task GetFieldType_SchemaOnly()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand(@"SELECT 1::INT4 AS some_column", conn);
             await using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SchemaOnly);
             reader.Read();
-            Assert.That(reader.GetFieldType(0), Is.SameAs(typeof(int)));
+            Assert.Same(typeof(int), reader.GetFieldType(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetPostgresType()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: Fails");
+                Skip.If(true, "Multiplexing: Fails");
 
             using var conn = await OpenConnectionAsync();
             PostgresType intType;
@@ -298,11 +323,11 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             {
                 reader.Read();
                 intType = (PostgresBaseType)reader.GetPostgresType(0);
-                Assert.That(intType.Namespace, Is.EqualTo("pg_catalog"));
-                Assert.That(intType.Name, Is.EqualTo("integer"));
-                Assert.That(intType.FullName, Is.EqualTo("pg_catalog.integer"));
-                Assert.That(intType.DisplayName, Is.EqualTo("integer"));
-                Assert.That(intType.InternalName, Is.EqualTo("int4"));
+                Assert.Equal("pg_catalog", intType.Namespace);
+                Assert.Equal("integer", intType.Name);
+                Assert.Equal("pg_catalog.integer", intType.FullName);
+                Assert.Equal("integer", intType.DisplayName);
+                Assert.Equal("int4", intType.InternalName);
             }
 
             using (var cmd = new OpenGaussCommand(@"SELECT '{1}'::INTEGER[] AS some_column", conn))
@@ -310,39 +335,40 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             {
                 reader.Read();
                 var intArrayType = (PostgresArrayType)reader.GetPostgresType(0);
-                Assert.That(intArrayType.Name, Is.EqualTo("integer[]"));
-                Assert.That(intArrayType.Element, Is.SameAs(intType));
-                Assert.That(intArrayType.DisplayName, Is.EqualTo("integer[]"));
-                Assert.That(intArrayType.InternalName, Is.EqualTo("_int4"));
-                Assert.That(intType.Array, Is.SameAs(intArrayType));
+                Assert.Equal("integer[]", intArrayType.Name);
+                Assert.Same(intType, intArrayType.Element);
+                Assert.Equal("integer[]", intArrayType.DisplayName);
+                Assert.Equal("_int4", intArrayType.InternalName);
+                Assert.Same(intArrayType, intType.Array);
             }
         }
 
         /// <seealso cref="ReaderNewSchemaTests.DataTypeName"/>
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/787")]
-        [TestCase("integer")]
-        [TestCase("real")]
-        [TestCase("integer[]")]
-        [TestCase("character varying(10)")]
-        [TestCase("character varying")]
-        [TestCase("character varying(10)[]")]
-        [TestCase("character(10)")]
-        [TestCase("character", "character(1)")]
-        [TestCase("numeric(1000, 2)")]
-        [TestCase("numeric(1000)")]
-        [TestCase("numeric")]
-        [TestCase("timestamp without time zone")]
-        [TestCase("timestamp(2) without time zone")]
-        [TestCase("timestamp(2) with time zone")]
-        [TestCase("time without time zone")]
-        [TestCase("time(2) without time zone")]
-        [TestCase("time(2) with time zone")]
-        [TestCase("interval")]
-        [TestCase("interval(2)")]
-        [TestCase("bit", "bit(1)")]
-        [TestCase("bit(3)")]
-        [TestCase("bit varying")]
-        [TestCase("bit varying(3)")]
+        [SkippableTheory]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/787")]
+        [InlineData("integer")]
+        [InlineData("real")]
+        [InlineData("integer[]")]
+        [InlineData("character varying(10)")]
+        [InlineData("character varying")]
+        [InlineData("character varying(10)[]")]
+        [InlineData("character(10)")]
+        [InlineData("character", "character(1)")]
+        [InlineData("numeric(1000, 2)")]
+        [InlineData("numeric(1000)")]
+        [InlineData("numeric")]
+        [InlineData("timestamp without time zone")]
+        [InlineData("timestamp(2) without time zone")]
+        [InlineData("timestamp(2) with time zone")]
+        [InlineData("time without time zone")]
+        [InlineData("time(2) without time zone")]
+        [InlineData("time(2) with time zone")]
+        [InlineData("interval")]
+        [InlineData("interval(2)")]
+        [InlineData("bit", "bit(1)")]
+        [InlineData("bit(3)")]
+        [InlineData("bit varying")]
+        [InlineData("bit varying(3)")]
         public async Task GetDataTypeName(string typeName, string? normalizedName = null)
         {
             if (normalizedName == null)
@@ -351,14 +377,14 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             using var cmd = new OpenGaussCommand($"SELECT NULL::{typeName} AS some_column", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo(normalizedName));
+            Assert.Equal(normalizedName, reader.GetDataTypeName(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetDataTypeName_enum()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: ReloadTypes");
+                Skip.If(true, "Multiplexing: ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             conn.ExecuteNonQuery("CREATE TYPE pg_temp.my_enum AS ENUM ('one')");
@@ -366,14 +392,15 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             using var cmd = new OpenGaussCommand("SELECT 'one'::my_enum", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader.GetDataTypeName(0), Does.StartWith("pg_temp").And.EndWith(".my_enum"));
+            Assert.StartsWith("pg_temp", reader.GetDataTypeName(0));
+            Assert.EndsWith(".my_enum", reader.GetDataTypeName(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetDataTypeName_domain()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: ReloadTypes");
+                Skip.If(true, "Multiplexing: ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             conn.ExecuteNonQuery("CREATE DOMAIN pg_temp.my_domain AS VARCHAR(10)");
@@ -382,10 +409,11 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
             // In the RowDescription, PostgreSQL sends the type OID of the underlying type and not of the domain.
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo("character varying(10)"));
+            Assert.Equal("character varying(10)", reader.GetDataTypeName(0));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/794")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/794")]
         public async Task GetDataTypeNameTypes_unknown()
         {
             using var conn = await OpenConnectionAsync();
@@ -393,10 +421,10 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             cmd.AllResultTypesAreUnknown = true;
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo("integer"));
+            Assert.Equal("integer", reader.GetDataTypeName(0));
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/791")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/794")]
         public async Task GetDataTypeOID()
@@ -407,7 +435,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             using (var reader = await cmd.ExecuteReaderAsync(Behavior))
             {
                 reader.Read();
-                Assert.That(reader.GetDataTypeOID(0), Is.EqualTo(int4OID));
+                Assert.Equal(int4OID, reader.GetDataTypeOID(0));
             }
             using (var cmd = new OpenGaussCommand(@"SELECT 1::INT4 AS some_column", conn))
             {
@@ -415,32 +443,32 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
                 using (var reader = await cmd.ExecuteReaderAsync(Behavior))
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeOID(0), Is.EqualTo(int4OID));
+                    Assert.Equal(int4OID, reader.GetDataTypeOID(0));
                 }
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetName()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand(@"SELECT 1 AS some_column", conn);
             using var dr = await command.ExecuteReaderAsync(Behavior);
             dr.Read();
-            Assert.That(dr.GetName(0), Is.EqualTo("some_column"));
+            Assert.Equal("some_column", dr.GetName(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetFieldValue_as_object()
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT 'foo'::TEXT", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader.GetFieldValue<object>(0), Is.EqualTo("foo"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", reader.GetFieldValue<object>(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetValues()
         {
             using var conn = await OpenConnectionAsync();
@@ -449,20 +477,20 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             {
                 dr.Read();
                 var values = new object[4];
-                Assert.That(dr.GetValues(values), Is.EqualTo(3));
-                Assert.That(values, Is.EqualTo(new object?[] { "hello", 1, new DateTime(2014, 1, 1), null }));
+                Assert.Equal(3, dr.GetValues(values));
+                Assert.Equal(new object?[] { "hello", 1, new DateTime(2014, 1, 1), null }, values);
             }
             using (var dr = await command.ExecuteReaderAsync(Behavior))
             {
                 dr.Read();
                 var values = new object[2];
-                Assert.That(dr.GetValues(values), Is.EqualTo(2));
-                Assert.That(values, Is.EqualTo(new object[] { "hello", 1 }));
+                Assert.Equal(2, dr.GetValues(values));
+                Assert.Equal(new object[] { "hello", 1 }, values);
             }
         }
 
 #pragma warning disable 618 // OpenGaussDate is obsolete, remove in 7.0
-        [Test]
+        [SkippableFact]
         public async Task GetProviderSpecificValues()
         {
             using var conn = await OpenConnectionAsync();
@@ -471,23 +499,23 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             {
                 dr.Read();
                 var values = new object[4];
-                Assert.That(dr.GetProviderSpecificValues(values), Is.EqualTo(3));
+                Assert.Equal(3, dr.GetProviderSpecificValues(values));
                 var expectedDate = conn.CompatibilityMode == OpenGaussCompatibilityMode.A
                     ? (object)new OpenGaussDateTime(2014, 1, 1, 0, 0, 0)
                     : new OpenGaussDate(2014, 1, 1);
-                Assert.That(values, Is.EqualTo(new object?[] { "hello", 1, expectedDate, null }));
+                Assert.Equal(new object?[] { "hello", 1, expectedDate, null }, values);
             }
             using (var dr = await command.ExecuteReaderAsync(Behavior))
             {
                 dr.Read();
                 var values = new object[2];
-                Assert.That(dr.GetProviderSpecificValues(values), Is.EqualTo(2));
-                Assert.That(values, Is.EqualTo(new object[] { "hello", 1 }));
+                Assert.Equal(2, dr.GetProviderSpecificValues(values));
+                Assert.Equal(new object[] { "hello", 1 }, values);
             }
         }
 #pragma warning restore 618
 
-        [Test]
+        [SkippableFact]
         public async Task ExecuteReader_getting_empty_resultset_with_output_parameter()
         {
             using var conn = await OpenConnectionAsync();
@@ -497,10 +525,10 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             param.Direction = ParameterDirection.Output;
             command.Parameters.Add(param);
             using var dr = await command.ExecuteReaderAsync(Behavior);
-            Assert.IsFalse(dr.NextResult());
+            Assert.False(dr.NextResult());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Get_value_from_empty_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -519,21 +547,26 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             dr.Read();
             // This line should throw the invalid operation exception as the datareader will
             // have an empty resultset.
-            Assert.That(() => Console.WriteLine(dr.IsDBNull(1)),
-                Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => Console.WriteLine(dr.IsDBNull(1)));
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Read_past_reader_end()
         {
             using var conn = await OpenConnectionAsync();
             var command = new OpenGaussCommand("SELECT 1", conn);
             using var dr = await command.ExecuteReaderAsync(Behavior);
-            while (dr.Read()) {}
-            Assert.That(() => dr[0], Throws.Exception.TypeOf<InvalidOperationException>());
+            while (dr.Read()) { }
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => dr[0]);
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Reader_dispose_state_does_not_leak()
         {
             if (IsMultiplexing || Behavior != CommandBehavior.Default)
@@ -559,29 +592,32 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
 
             await startReaderClosedTcs.Task;
             await using var conn2 = await OpenConnectionAsync(connectionString);
-            Assert.That(conn2.Connector!.Id, Is.EqualTo(connID));
+            Assert.Equal(connID, conn2.Connector!.Id);
             using var cmd = conn2.CreateCommand();
             cmd.CommandText = "SELECT 1";
             await using var reader = await cmd.ExecuteReaderAsync();
-            Assert.That(reader.State, Is.EqualTo(ReaderState.BeforeResult));
+            Assert.Equal(ReaderState.BeforeResult, reader.State);
             continueReaderClosedTcs.SetResult();
             await readerCloseTask;
-            Assert.That(reader.State, Is.EqualTo(ReaderState.BeforeResult));
+            Assert.Equal(ReaderState.BeforeResult, reader.State);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task SingleResult()
         {
             await using var conn = await OpenConnectionAsync();
             await using var command = new OpenGaussCommand(@"SELECT 1; SELECT 2", conn);
             var reader = await command.ExecuteReaderAsync(CommandBehavior.SingleResult | Behavior);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(reader.NextResult(), Is.False);
+            Assert.True(reader.Read());
+            Assert.Equal(1, reader.GetInt32(0));
+            Assert.False(reader.NextResult());
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/400")]
-        public async Task Exception_thrown_from_ExecuteReaderAsync([Values(PrepareOrNot.Prepared, PrepareOrNot.NotPrepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/400")]
+        [InlineData(PrepareOrNot.Prepared)]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        public async Task Exception_thrown_from_ExecuteReaderAsync(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -598,11 +634,17 @@ LANGUAGE 'plpgsql';
             using var cmd = new OpenGaussCommand($"SELECT {function}()", conn);
             if (prepare == PrepareOrNot.Prepared)
                 cmd.Prepare();
-            Assert.That(async () => await cmd.ExecuteReaderAsync(Behavior), Throws.Exception.TypeOf<PostgresException>());
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await cmd.ExecuteReaderAsync(Behavior)).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1032")]
-        public async Task Exception_thrown_from_NextResult([Values(PrepareOrNot.Prepared, PrepareOrNot.NotPrepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1032")]
+        [InlineData(PrepareOrNot.Prepared)]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        public async Task Exception_thrown_from_NextResult(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -620,10 +662,14 @@ LANGUAGE 'plpgsql';
             if (prepare == PrepareOrNot.Prepared)
                 cmd.Prepare();
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
-            Assert.That(() => reader.NextResult(), Throws.Exception.TypeOf<PostgresException>());
+            {
+                var __ex = Assert.Throws<PostgresException>(() => reader.NextResult());
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/967")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_single_command()
         {
             await using var conn = await OpenConnectionAsync();
@@ -645,17 +691,18 @@ LANGUAGE 'plpgsql'");
             }
             catch (PostgresException e)
             {
-                Assert.That(e.BatchCommand, Is.SameAs(cmd.InternalBatchCommands[0]));
+                Assert.Same(cmd.InternalBatchCommands[0], e.BatchCommand);
             }
 
             // Make sure the command isn't recycled by the connection when it's disposed - this is important since internal command
             // resources are referenced by the exception above, which is very likely to escape the using statement of the command.
             cmd.Dispose();
             var cmd2 = conn.CreateCommand();
-            Assert.AreNotSame(cmd2, cmd);
+            Assert.NotSame(cmd2, cmd);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/967")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_multiple_commands()
         {
             await using var conn = await OpenConnectionAsync();
@@ -679,7 +726,7 @@ LANGUAGE 'plpgsql'");
                 }
                 catch (PostgresException e)
                 {
-                    Assert.That(e.BatchCommand, Is.SameAs(cmd.InternalBatchCommands[1]));
+                    Assert.Same(cmd.InternalBatchCommands[1], e.BatchCommand);
                 }
             }
 
@@ -687,21 +734,21 @@ LANGUAGE 'plpgsql'");
             // resources are referenced by the exception above, which is very likely to escape the using statement of the command.
             cmd.Dispose();
             var cmd2 = conn.CreateCommand();
-            Assert.AreNotSame(cmd2, cmd);
+            Assert.NotSame(cmd2, cmd);
         }
 
         #region SchemaOnly
 
-        [Test]
+        [SkippableFact]
         public async Task SchemaOnly_returns_no_data()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand("SELECT 1", conn);
             await using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SchemaOnly);
-            Assert.That(reader.Read(), Is.False);
+            Assert.False(reader.Read());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task SchemaOnly_support_function_call()
         {
             using var conn = await OpenConnectionAsync();
@@ -713,10 +760,11 @@ LANGUAGE 'plpgsql'");
             var i = 0;
             while (dr.Read())
                 i++;
-            Assert.AreEqual(0, i);
+            Assert.Equal(0, i);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2827")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2827")]
         public async Task SchemaOnly_next_result_beyond_end()
         {
             using var conn = await OpenConnectionAsync();
@@ -728,63 +776,70 @@ LANGUAGE 'plpgsql'");
             Assert.False(reader.NextResult());
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/4124")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/4124")]
         public async Task SchemaOnly_GetDataTypeName_with_unsupported_type()
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand(@"select aggfnoid from pg_aggregate", conn);
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SchemaOnly);
 
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo("regproc"));
+            Assert.Equal("regproc", reader.GetDataTypeName(0));
         }
 
         #endregion SchemaOnly
 
         #region GetOrdinal
 
-        [Test]
+        [SkippableFact]
         public async Task GetOrdinal()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand(@"SELECT 0, 1 AS some_column WHERE 1=0", conn);
             using var reader = await command.ExecuteReaderAsync(Behavior);
-            Assert.That(reader.GetOrdinal("some_column"), Is.EqualTo(1));
-            Assert.That(() => reader.GetOrdinal("doesn't_exist"), Throws.Exception.TypeOf<IndexOutOfRangeException>());
+            Assert.Equal(1, reader.GetOrdinal("some_column"));
+            {
+                var __ex = Assert.Throws<IndexOutOfRangeException>(() => reader.GetOrdinal("doesn't_exist"));
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetOrdinal_case_insensitive()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand("select 123 as FIELD1", conn);
             using var reader = await command.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader.GetOrdinal("fieLd1"), Is.EqualTo(0));
+            Assert.Equal(0, reader.GetOrdinal("fieLd1"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetOrdinal_kana_insensitive()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand("select 123 as ｦｧｨｩｪｫｬ", conn);
             using var reader = await command.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader["ヲァィゥェォャ"], Is.EqualTo(123));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(123, reader["ヲァィゥェォャ"]);
         }
 
         #endregion GetOrdinal
 
-        [Test]
+        [SkippableFact]
         public async Task Field_index_does_not_exist()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand("SELECT 1", conn);
             using var dr = await command.ExecuteReaderAsync(Behavior);
             dr.Read();
-            Assert.That(() => dr[5], Throws.Exception.TypeOf<IndexOutOfRangeException>());
+            {
+                var __ex = Assert.Throws<IndexOutOfRangeException>(() => dr[5]);
+            }
+
         }
 
-        [Test, Description("Performs some operations while a reader is still open and checks for exceptions")]
+        [SkippableFact]
         public async Task Reader_is_still_open()
         {
             await using var conn = await OpenConnectionAsync();
@@ -793,17 +848,31 @@ LANGUAGE 'plpgsql'");
                 conn.UnprepareAll();
             using var cmd1 = new OpenGaussCommand("SELECT 1", conn);
             await using var reader1 = await cmd1.ExecuteReaderAsync(Behavior);
-            Assert.That(() => conn.ExecuteNonQuery("SELECT 1"), Throws.Exception.TypeOf<OpenGaussOperationInProgressException>());
-            Assert.That(async () => await conn.ExecuteScalarAsync("SELECT 1"), Throws.Exception.TypeOf<OpenGaussOperationInProgressException>());
+            {
+                var __ex = Assert.Throws<OpenGaussOperationInProgressException>(() => conn.ExecuteNonQuery("SELECT 1"));
+            }
+
+            {
+                var __ex = Assert.ThrowsAsync<OpenGaussOperationInProgressException>(async () => await conn.ExecuteScalarAsync("SELECT 1")).GetAwaiter().GetResult();
+            }
+
 
             using var cmd2 = new OpenGaussCommand("SELECT 2", conn);
-            Assert.That(() => cmd2.ExecuteReader(Behavior), Throws.Exception.TypeOf<OpenGaussOperationInProgressException>());
+            {
+                var __ex = Assert.Throws<OpenGaussOperationInProgressException>(() => cmd2.ExecuteReader(Behavior));
+            }
+
             if (!IsMultiplexing)
-                Assert.That(() => cmd2.Prepare(), Throws.Exception.TypeOf<OpenGaussOperationInProgressException>());
+            {
+                var __ex = Assert.Throws<OpenGaussOperationInProgressException>(() => cmd2.Prepare());
+            }
+
         }
 
-        [Test]
-        public async Task Cleans_up_ok_with_dispose_calls([Values(PrepareOrNot.Prepared, PrepareOrNot.NotPrepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.Prepared)]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        public async Task Cleans_up_ok_with_dispose_calls(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -820,7 +889,7 @@ LANGUAGE 'plpgsql'");
                 upd.Prepare();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Null()
         {
             using var conn = await OpenConnectionAsync();
@@ -833,21 +902,26 @@ LANGUAGE 'plpgsql'");
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.IsDBNull(i), Is.True);
-                Assert.That(reader.IsDBNullAsync(i).Result, Is.True);
-                Assert.That(reader.GetValue(i), Is.EqualTo(DBNull.Value));
-                Assert.That(reader.GetFieldValue<object>(i), Is.EqualTo(DBNull.Value));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo(DBNull.Value));
-                Assert.That(() => reader.GetString(i), Throws.Exception.TypeOf<InvalidCastException>());
+                Assert.True(reader.IsDBNull(i));
+                Assert.True(reader.IsDBNullAsync(i).Result);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, reader.GetValue(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, reader.GetFieldValue<object>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, reader.GetProviderSpecificValue(i));
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader.GetString(i));
+                }
+
             }
         }
 
-        [Test]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/742")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/800")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1234")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1898")]
-        public async Task HasRows([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task HasRows(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -860,14 +934,14 @@ LANGUAGE 'plpgsql'");
                 command.Prepare();
             using (var reader = await command.ExecuteReaderAsync(Behavior))
             {
-                Assert.That(reader.HasRows, Is.True);
-                Assert.That(reader.HasRows, Is.True);
-                Assert.That(reader.Read(), Is.True);
-                Assert.That(reader.HasRows, Is.True);
-                Assert.That(reader.Read(), Is.False);
-                Assert.That(reader.HasRows, Is.True);
+                Assert.True(reader.HasRows);
+                Assert.True(reader.HasRows);
+                Assert.True(reader.Read());
+                Assert.True(reader.HasRows);
+                Assert.False(reader.Read());
+                Assert.True(reader.HasRows);
                 await reader.NextResultAsync();
-                Assert.That(reader.HasRows, Is.False);
+                Assert.False(reader.HasRows);
             }
 
             command.CommandText = $"SELECT * FROM {table}";
@@ -876,7 +950,7 @@ LANGUAGE 'plpgsql'");
             using (var reader = await command.ExecuteReaderAsync(Behavior))
             {
                 reader.Read();
-                Assert.That(reader.HasRows, Is.False);
+                Assert.False(reader.HasRows);
             }
 
             command.CommandText = "SELECT 1";
@@ -886,7 +960,10 @@ LANGUAGE 'plpgsql'");
             {
                 reader.Read();
                 reader.Close();
-                Assert.That(() => reader.HasRows, Throws.Exception.TypeOf<InvalidOperationException>());
+                {
+                    var __ex = Assert.Throws<InvalidOperationException>(() => reader.HasRows);
+                }
+
             }
 
             command.CommandText = $"INSERT INTO {table} (name) VALUES ('foo'); SELECT * FROM {table}";
@@ -894,37 +971,37 @@ LANGUAGE 'plpgsql'");
                 command.Prepare();
             using (var reader = await command.ExecuteReaderAsync())
             {
-                Assert.That(reader.HasRows, Is.True);
+                Assert.True(reader.HasRows);
                 reader.Read();
-                Assert.That(reader.GetString(0), Is.EqualTo("foo"));
+                Assert.Equal("foo", reader.GetString(0));
             }
 
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task HasRows_without_resultset()
         {
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
             using var command = new OpenGaussCommand($"DELETE FROM {table} WHERE name = 'unknown'", conn);
             using var reader = await command.ExecuteReaderAsync(Behavior);
-            Assert.IsFalse(reader.HasRows);
+            Assert.False(reader.HasRows);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Interval_as_TimeSpan()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand("SELECT CAST('1 hour' AS interval) AS dauer", conn);
             using var dr = await command.ExecuteReaderAsync(Behavior);
-            Assert.IsTrue(dr.HasRows);
-            Assert.IsTrue(dr.Read());
-            Assert.IsTrue(dr.HasRows);
+            Assert.True(dr.HasRows);
+            Assert.True(dr.Read());
+            Assert.True(dr.HasRows);
             var ts = dr.GetTimeSpan(0);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Close_connection_in_middle_of_row()
         {
             using var conn = await OpenConnectionAsync();
@@ -933,8 +1010,8 @@ LANGUAGE 'plpgsql'");
             reader.Read();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/pull/1266")]
-        [Description("NextResult was throwing an ArgumentOutOfRangeException when trying to determine the statement to associate with the PostgresException")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/pull/1266")]
         public async Task Reader_next_result_exception_handling()
         {
             using var conn = await OpenConnectionAsync();
@@ -960,14 +1037,16 @@ LANGUAGE plpgsql VOLATILE";
             using var cmd = new OpenGaussCommand($"SELECT {function}(1)", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
 
-            
-            Assert.That(() => reader.NextResult(),
-                Throws.Exception.TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo("23503"));
+
+            {
+                var __ex = Assert.Throws<PostgresException>(() => reader.NextResult());
+                Assert.Equal("23503", __ex.SqlState);
+            }
+
         }
 
 #pragma warning disable 618 // OpenGaussDate is obsolete, remove in 7.0
-        [Test]
+        [SkippableFact]
         public async Task Invalid_cast()
         {
             using var conn = await OpenConnectionAsync();
@@ -976,20 +1055,26 @@ LANGUAGE plpgsql VOLATILE";
             using (var reader = await cmd.ExecuteReaderAsync())
             {
                 reader.Read();
-                Assert.That(() => reader.GetInt32(0), Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader.GetInt32(0));
+                }
+
             }
             // Simple type handler
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             using (var reader = await cmd.ExecuteReaderAsync())
             {
                 reader.Read();
-                Assert.That(() => reader.GetDate(0), Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader.GetDate(0));
+                }
+
             }
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 #pragma warning restore 618
 
-        [Test, Description("Reads a lot of rows to make sure the long unoptimized path for Read() works")]
+        [SkippableFact]
         public async Task Many_reads()
         {
             using var conn = await OpenConnectionAsync();
@@ -997,21 +1082,21 @@ LANGUAGE plpgsql VOLATILE";
             using var reader = await cmd.ExecuteReaderAsync();
             for (var i = 1; i <= conn.Settings.ReadBufferSize; i++)
             {
-                Assert.That(reader.Read(), Is.True);
-                Assert.That(reader.GetInt32(0), Is.EqualTo(i));
+                Assert.True(reader.Read());
+                Assert.Equal(i, reader.GetInt32(0));
             }
-            Assert.That(reader.Read(), Is.False);
+            Assert.False(reader.Read());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Nullable_scalar()
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
             var p1 = new OpenGaussParameter { ParameterName = "p1", Value = DBNull.Value, OpenGaussDbType = OpenGaussDbType.Smallint };
             var p2 = new OpenGaussParameter { ParameterName = "p2", Value = (short)8 };
-            Assert.That(p2.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));
-            Assert.That(p2.DbType, Is.EqualTo(DbType.Int16));
+            Assert.Equal(OpenGaussDbType.Smallint, p2.OpenGaussDbType);
+            Assert.Equal(DbType.Int16, p2.DbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -1019,24 +1104,28 @@ LANGUAGE plpgsql VOLATILE";
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(short)));
-                Assert.That(reader.GetDataTypeName(i), Is.EqualTo("smallint"));
+                Assert.Equal(typeof(short), reader.GetFieldType(i));
+                Assert.Equal("smallint", reader.GetDataTypeName(i));
             }
 
-            Assert.That(() => reader.GetFieldValue<object>(0), Is.EqualTo(DBNull.Value));
-            Assert.That(() => reader.GetFieldValue<int>(0), Throws.TypeOf<InvalidCastException>());
-            Assert.That(() => reader.GetFieldValue<int?>(0), Throws.Nothing);
-            Assert.That(reader.GetFieldValue<int?>(0), Is.Null);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, reader.GetFieldValue<object>(0));
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetFieldValue<int>(0));
+            }
 
-            Assert.That(() => reader.GetFieldValue<object>(1), Throws.Nothing);
-            Assert.That(() => reader.GetFieldValue<int>(1), Throws.Nothing);
-            Assert.That(() => reader.GetFieldValue<int?>(1), Throws.Nothing);
-            Assert.That(reader.GetFieldValue<object>(1), Is.EqualTo(8));
-            Assert.That(reader.GetFieldValue<int>(1), Is.EqualTo(8));
-            Assert.That(reader.GetFieldValue<int?>(1), Is.EqualTo(8));
+            Assert.Null(Record.Exception(() => reader.GetFieldValue<int?>(0)));
+            Assert.Null(reader.GetFieldValue<int?>(0));
+
+            Assert.Null(Record.Exception(() => reader.GetFieldValue<object>(1)));
+            Assert.Null(Record.Exception(() => reader.GetFieldValue<int>(1)));
+            Assert.Null(Record.Exception(() => reader.GetFieldValue<int?>(1)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader.GetFieldValue<object>(1));
+            Assert.Equal(8, reader.GetFieldValue<int>(1));
+            Assert.Equal(8, reader.GetFieldValue<int?>(1));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2913")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2913")]
         public async Task Bug2913_reading_previous_query_messages()
         {
             // No point in testing for multiplexing, as every query may use another connection
@@ -1054,10 +1143,10 @@ LANGUAGE plpgsql VOLATILE";
                 await using var secondReader = await secondCmd.ExecuteReaderAsync(Behavior | CommandBehavior.CloseConnection);
 
                 // Check, that StatementIndex is equals to default value
-                Assert.That(secondReader.StatementIndex, Is.EqualTo(0));
+                Assert.Equal(0, secondReader.StatementIndex);
                 secondMrs.Wait();
                 // Check, that the first query didn't change StatementIndex
-                Assert.That(secondReader.StatementIndex, Is.EqualTo(0));
+                Assert.Equal(0, secondReader.StatementIndex);
             });
 
             await using (var firstConn = await OpenConnectionAsync())
@@ -1066,7 +1155,7 @@ LANGUAGE plpgsql VOLATILE";
                 using var firstCmd = new OpenGaussCommand(@"SELECT 1; SELECT * FROM NotExistingTable;", firstConn);
                 await using var firstReader = await firstCmd.ExecuteReaderAsync(Behavior | CommandBehavior.CloseConnection);
 
-                Assert.That(firstReader.StatementIndex, Is.EqualTo(0));
+                Assert.Equal(0, firstReader.StatementIndex);
 
                 firstReader.ReaderClosed += (s, e) =>
                 {
@@ -1077,7 +1166,7 @@ LANGUAGE plpgsql VOLATILE";
                     // After waiting, reader is free to reset prepared statements, which also increments StatementIndex
                 };
 
-                Assert.ThrowsAsync<PostgresException>(firstReader.NextResultAsync);
+                Assert.ThrowsAsync<PostgresException>(firstReader.NextResultAsync).GetAwaiter().GetResult();
 
                 secondMrs.Set();
             }
@@ -1090,7 +1179,7 @@ LANGUAGE plpgsql VOLATILE";
             await using var thirdReader = await thirdCmd.ExecuteReaderAsync(Behavior | CommandBehavior.CloseConnection);
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2913")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3289")]
         public async Task Reader_close_and_dispose()
@@ -1105,15 +1194,15 @@ LANGUAGE plpgsql VOLATILE";
             await conn.OpenAsync();
             cmd1.Connection = conn;
             var reader2 = await cmd1.ExecuteReaderAsync(Behavior | CommandBehavior.CloseConnection);
-            Assert.That(reader1, Is.Not.SameAs(reader2));
-            Assert.That(reader2.State, Is.EqualTo(ReaderState.BeforeResult));
+            Assert.NotSame(reader2, reader1);
+            Assert.Equal(ReaderState.BeforeResult, reader2.State);
 
             await reader1.DisposeAsync();
 
-            Assert.That(reader2.State, Is.EqualTo(ReaderState.BeforeResult));
+            Assert.Equal(ReaderState.BeforeResult, reader2.State);
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2964")]
         public async Task Bug2964_connection_close_and_reader_dispose()
         {
@@ -1126,15 +1215,15 @@ LANGUAGE plpgsql VOLATILE";
             await conn.OpenAsync();
 
             var reader2 = await cmd1.ExecuteReaderAsync(Behavior);
-            Assert.That(reader1, Is.Not.SameAs(reader2));
-            Assert.That(reader2.State, Is.EqualTo(ReaderState.BeforeResult));
+            Assert.NotSame(reader2, reader1);
+            Assert.Equal(ReaderState.BeforeResult, reader2.State);
 
             await reader1.DisposeAsync();
 
-            Assert.That(reader2.State, Is.EqualTo(ReaderState.BeforeResult));
+            Assert.Equal(ReaderState.BeforeResult, reader2.State);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Reader_reuse_on_dispose()
         {
             await using var conn = await OpenConnectionAsync();
@@ -1147,11 +1236,11 @@ LANGUAGE plpgsql VOLATILE";
             await reader1.DisposeAsync();
 
             var reader2 = await cmd.ExecuteReaderAsync(Behavior);
-            Assert.That(reader1, Is.SameAs(reader2));
+            Assert.Same(reader2, reader1);
             await reader2.DisposeAsync();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Unbound_reader_reuse()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -1167,8 +1256,8 @@ LANGUAGE plpgsql VOLATILE";
             var reader1 = await cmd1.ExecuteReaderAsync(Behavior);
             await using (var __ = reader1)
             {
-                Assert.That(async () => await reader1.ReadAsync(), Is.EqualTo(true));
-                Assert.That(() => reader1.GetInt32(0), Is.EqualTo(1));
+                Assert.True(reader1.ReadAsync().GetAwaiter().GetResult());
+                Assert.Equal(1, reader1.GetInt32(0));
 
                 await reader1.CloseAsync();
                 await conn1.CloseAsync();
@@ -1180,9 +1269,9 @@ LANGUAGE plpgsql VOLATILE";
             var reader2 = await cmd2.ExecuteReaderAsync(Behavior);
             await using (var __ = reader2)
             {
-                Assert.That(async () => await reader2.ReadAsync(), Is.EqualTo(true));
-                Assert.That(() => reader2.GetInt32(0), Is.EqualTo(2));
-                Assert.That(reader1, Is.Not.SameAs(reader2));
+                Assert.True(reader2.ReadAsync().GetAwaiter().GetResult());
+                Assert.Equal(2, reader2.GetInt32(0));
+                Assert.NotSame(reader2, reader1);
 
                 await reader2.CloseAsync();
                 await conn2.CloseAsync();
@@ -1194,16 +1283,17 @@ LANGUAGE plpgsql VOLATILE";
             var reader3 = await cmd3.ExecuteReaderAsync(Behavior);
             await using (var __ = reader3)
             {
-                Assert.That(async () => await reader3.ReadAsync(), Is.EqualTo(true));
-                Assert.That(() => reader3.GetInt32(0), Is.EqualTo(3));
-                Assert.That(reader1, Is.SameAs(reader3));
+                Assert.True(reader3.ReadAsync().GetAwaiter().GetResult());
+                Assert.Equal(3, reader3.GetInt32(0));
+                Assert.Same(reader3, reader1);
 
                 await reader3.CloseAsync();
                 await conn3.CloseAsync();
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3772")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3772")]
         public async Task Bug3772()
         {
             if (!IsSequential)
@@ -1237,8 +1327,8 @@ LANGUAGE plpgsql VOLATILE";
 
             reader.GetInt32(0);
 
-            Assert.Zero(reader.Connector.ReadBuffer.ReadBytesLeft);
-            Assert.NotZero(reader.Connector.ReadBuffer.ReadPosition);
+            Assert.Equal(0, reader.Connector.ReadBuffer.ReadBytesLeft);
+            Assert.NotEqual(0, reader.Connector.ReadBuffer.ReadPosition);
 
             writeBuffer.WriteInt32(byteValue.Length);
             writeBuffer.WriteBytes(byteValue);
@@ -1250,11 +1340,13 @@ LANGUAGE plpgsql VOLATILE";
 
             await reader.GetFieldValueAsync<byte[]>(1);
 
-            Assert.DoesNotThrowAsync(reader.ReadAsync);
+            Assert.Null(Record.ExceptionAsync(reader.ReadAsync).GetAwaiter().GetResult());
         }
 
-        [Test]
-        public async Task Dispose_swallows_exceptions([Values(true, false)] bool async)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Dispose_swallows_exceptions(bool async)
         {
             await using var postmasterMock = PgPostmasterMock.Start(ConnectionString);
             using var _ = CreateTempPool(postmasterMock.ConnectionString, out var connectionString);
@@ -1276,14 +1368,14 @@ LANGUAGE plpgsql VOLATILE";
             pgMock.Close();
 
             if (async)
-                Assert.DoesNotThrow(() => reader.Dispose());
+                Assert.Null(Record.Exception(() => reader.Dispose()));
             else
-                Assert.DoesNotThrowAsync(async () => await reader.DisposeAsync());
+                Assert.Null(Record.ExceptionAsync(async () => await reader.DisposeAsync()).GetAwaiter().GetResult());
         }
 
         #region GetBytes / GetStream
 
-        [Test]
+        [SkippableFact]
         public async Task GetBytes()
         {
             using var conn = await OpenConnectionAsync();
@@ -1299,36 +1391,42 @@ LANGUAGE plpgsql VOLATILE";
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
 
-            Assert.That(reader.GetBytes(0, 0, actual, 0, 2), Is.EqualTo(2));
-            Assert.That(actual[0], Is.EqualTo(expected[0]));
-            Assert.That(actual[1], Is.EqualTo(expected[1]));
-            Assert.That(reader.GetBytes(0, 0, null, 0, 0), Is.EqualTo(expected.Length), "Bad column length");
+            Assert.Equal(2, reader.GetBytes(0, 0, actual, 0, 2));
+            Assert.Equal(expected[0], actual[0]);
+            Assert.Equal(expected[1], actual[1]);
+            Assert.Equal(expected.Length, reader.GetBytes(0, 0, null, 0, 0));
             if (IsSequential)
-                Assert.That(() => reader.GetBytes(0, 0, actual, 4, 1),
-                    Throws.Exception.TypeOf<InvalidOperationException>(), "Seek back sequential");
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetBytes(0, 0, actual, 4, 1));
+            }
+
             else
             {
-                Assert.That(reader.GetBytes(0, 0, actual, 4, 1), Is.EqualTo(1));
-                Assert.That(actual[4], Is.EqualTo(expected[0]));
+                Assert.Equal(1, reader.GetBytes(0, 0, actual, 4, 1));
+                Assert.Equal(expected[0], actual[4]);
             }
-            Assert.That(reader.GetBytes(0, 2, actual, 2, 3), Is.EqualTo(3));
-            Assert.That(actual, Is.EqualTo(expected));
-            Assert.That(reader.GetBytes(0, 0, null, 0, 0), Is.EqualTo(expected.Length), "Bad column length");
+            Assert.Equal(3, reader.GetBytes(0, 2, actual, 2, 3));
+            Assert.Equal(expected, actual);
+            Assert.Equal(expected.Length, reader.GetBytes(0, 0, null, 0, 0));
 
-            Assert.That(() => reader.GetBytes(1, 0, null, 0, 0), Throws.Exception.TypeOf<InvalidCastException>(),
-                "GetBytes on non-bytea");
-            Assert.That(() => reader.GetBytes(1, 0, actual, 0, 1),
-                Throws.Exception.TypeOf<InvalidCastException>(),
-                "GetBytes on non-bytea");
-            Assert.That(reader.GetString(1), Is.EqualTo("foo"));
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetBytes(1, 0, null, 0, 0));
+            }
+
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetBytes(1, 0, actual, 0, 1));
+            }
+
+            Assert.Equal("foo", reader.GetString(1));
             reader.GetBytes(2, 0, actual, 0, 2);
             // Jump to another column from the middle of the column
             reader.GetBytes(4, 0, actual, 0, 2);
-            Assert.That(reader.GetBytes(4, expected.Length - 1, actual, 0, 2), Is.EqualTo(1),
-                "Length greater than data length");
-            Assert.That(actual[0], Is.EqualTo(expected[expected.Length - 1]), "Length greater than data length");
-            Assert.That(() => reader.GetBytes(4, 0, actual, 0, actual.Length + 1),
-                Throws.Exception.TypeOf<IndexOutOfRangeException>(), "Length great than output buffer length");
+            Assert.Equal(1, reader.GetBytes(4, expected.Length - 1, actual, 0, 2));
+            Assert.Equal(expected[expected.Length - 1], actual[0]);
+            {
+                var __ex = Assert.Throws<IndexOutOfRangeException>(() => reader.GetBytes(4, 0, actual, 0, actual.Length + 1));
+            }
+
             // Close in the middle of a column
             reader.GetBytes(5, 0, actual, 0, 2);
 
@@ -1336,8 +1434,10 @@ LANGUAGE plpgsql VOLATILE";
             //Assert.AreEqual(2, result.Length);
         }
 
-        [Test]
-        public async Task GetStream_second_time_throws([Values(true, false)] bool isAsync)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task GetStream_second_time_throws(bool isAsync)
         {
             var expected = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
             var streamGetter = BuildStreamGetter(isAsync);
@@ -1350,48 +1450,52 @@ LANGUAGE plpgsql VOLATILE";
 
             using var stream = await streamGetter(reader, 0);
 
-            Assert.That(async () => await streamGetter(reader, 0),
-                Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.ThrowsAsync<InvalidOperationException>(async () => await streamGetter(reader, 0)).GetAwaiter().GetResult();
+            }
+
         }
 
-        public static IEnumerable GetStreamCases()
+        public static IEnumerable<object[]> GetStreamCases()
         {
             var binary = MemoryMarshal
                 .AsBytes<int>(Enumerable.Range(0, 1024).ToArray())
                 .ToArray();
-            yield return (binary, binary);
+            yield return new object[] { binary, binary, true };
+            yield return new object[] { binary, binary, false };
 
             var bigBinary = MemoryMarshal
                 .AsBytes<int>(Enumerable.Range(0, 8193).ToArray())
                 .ToArray();
-            yield return (bigBinary, bigBinary);
+            yield return new object[] { bigBinary, bigBinary, true };
+            yield return new object[] { bigBinary, bigBinary, false };
 
             var bigint = 0xDEADBEEFL;
             var bigintBinary = BitConverter.GetBytes(
                 BitConverter.IsLittleEndian
                 ? BinaryPrimitives.ReverseEndianness(bigint)
                 : bigint);
-            yield return (bigint, bigintBinary);
+            yield return new object[] { bigint, bigintBinary, true };
+            yield return new object[] { bigint, bigintBinary, false };
         }
 
-        [Test]
-        public async Task GetStream<T>(
-            [ValueSource(nameof(GetStreamCases))] (T Generic, byte[] Binary) value,
-            [Values(true, false)] bool isAsync)
+        [SkippableTheory]
+        [MemberData(nameof(GetStreamCases))]
+        public async Task GetStream(object generic, byte[] binary, bool isAsync)
         {
             var streamGetter = BuildStreamGetter(isAsync);
-            var expected = value.Binary;
+            var expected = binary;
             var actual = new byte[expected.Length];
 
             using var conn = await OpenConnectionAsync();
-            using var cmd = new OpenGaussCommand("SELECT @p, @p", conn) { Parameters = { new OpenGaussParameter("p", value.Generic) } };
+            using var cmd = new OpenGaussCommand("SELECT @p, @p", conn) { Parameters = { new OpenGaussParameter("p", generic) } };
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
 
             await reader.ReadAsync();
 
             using var stream = await streamGetter(reader, 0);
-            Assert.That(stream.CanSeek, Is.EqualTo(Behavior == CommandBehavior.Default));
-            Assert.That(stream.Length, Is.EqualTo(expected.Length));
+            Assert.Equal(Behavior == CommandBehavior.Default, stream.CanSeek);
+            Assert.Equal(expected.Length, stream.Length);
 
             var position = 0;
             while (position < actual.Length)
@@ -1402,11 +1506,13 @@ LANGUAGE plpgsql VOLATILE";
                     position += stream.Read(actual, position, actual.Length - position);
             }
 
-            Assert.That(actual, Is.EqualTo(expected));
+            Assert.Equal(expected, actual);
         }
 
-        [Test]
-        public async Task Open_stream_when_changing_columns([Values(true, false)] bool isAsync)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Open_stream_when_changing_columns(bool isAsync)
         {
             var streamGetter = BuildStreamGetter(isAsync);
 
@@ -1419,11 +1525,16 @@ LANGUAGE plpgsql VOLATILE";
             var stream = await streamGetter(reader, 0);
             // ReSharper disable once UnusedVariable
             var v = reader.GetValue(1);
-            Assert.That(() => stream.ReadByte(), Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => stream.ReadByte());
+            }
+
         }
 
-        [Test]
-        public async Task Open_stream_when_changing_rows([Values(true, false)] bool isAsync)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Open_stream_when_changing_rows(bool isAsync)
         {
             var streamGetter = BuildStreamGetter(isAsync);
 
@@ -1435,11 +1546,16 @@ LANGUAGE plpgsql VOLATILE";
             reader.Read();
             var s1 = await streamGetter(reader, 0);
             reader.Read();
-            Assert.That(() => s1.ReadByte(), Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => s1.ReadByte());
+            }
+
         }
 
-        [Test]
-        public async Task GetBytes_with_null([Values(true, false)] bool isAsync)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task GetBytes_with_null(bool isAsync)
         {
             var streamGetter = BuildStreamGetter(isAsync);
 
@@ -1451,10 +1567,19 @@ LANGUAGE plpgsql VOLATILE";
             using var cmd = new OpenGaussCommand($"SELECT bytes FROM {table}", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader.IsDBNull(0), Is.True);
-            Assert.That(() => reader.GetBytes(0, 0, buf, 0, 1), Throws.Exception.TypeOf<InvalidCastException>(), "GetBytes");
-            Assert.That(async () => await streamGetter(reader, 0), Throws.Exception.TypeOf<InvalidCastException>(), "GetStream");
-            Assert.That(() => reader.GetBytes(0, 0, null, 0, 0), Throws.Exception.TypeOf<InvalidCastException>(), "GetBytes with null buffer");
+            Assert.True(reader.IsDBNull(0));
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetBytes(0, 0, buf, 0, 1));
+            }
+
+            {
+                var __ex = Assert.ThrowsAsync<InvalidCastException>(async () => await streamGetter(reader, 0)).GetAwaiter().GetResult();
+            }
+
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetBytes(0, 0, null, 0, 0));
+            }
+
         }
 
         static Func<OpenGaussDataReader, int, Task<Stream>> BuildStreamGetter(bool isAsync)
@@ -1466,7 +1591,7 @@ LANGUAGE plpgsql VOLATILE";
 
         #region GetChars / GetTextReader
 
-        [Test]
+        [SkippableFact]
         public async Task GetChars()
         {
             using var conn = await OpenConnectionAsync();
@@ -1480,39 +1605,53 @@ LANGUAGE plpgsql VOLATILE";
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
 
-            Assert.That(reader.GetChars(0, 0, actual, 0, 2), Is.EqualTo(2));
-            Assert.That(actual[0], Is.EqualTo(expected[0]));
-            Assert.That(actual[1], Is.EqualTo(expected[1]));
-            Assert.That(reader.GetChars(0, 0, null, 0, 0), Is.EqualTo(expected.Length), "Bad column length");
+            Assert.Equal(2, reader.GetChars(0, 0, actual, 0, 2));
+            Assert.Equal(expected[0], actual[0]);
+            Assert.Equal(expected[1], actual[1]);
+            Assert.Equal(expected.Length, reader.GetChars(0, 0, null, 0, 0));
             // Note: Unlike with bytea, finding out the length of the column consumes it (variable-width
             // UTF8 encoding)
-            Assert.That(reader.GetChars(2, 0, actual, 0, 2), Is.EqualTo(2));
+            Assert.Equal(2, reader.GetChars(2, 0, actual, 0, 2));
             if (IsSequential)
-                Assert.That(() => reader.GetChars(2, 0, actual, 4, 1), Throws.Exception.TypeOf<InvalidOperationException>(), "Seek back sequential");
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetChars(2, 0, actual, 4, 1));
+            }
+
             else
             {
-                Assert.That(reader.GetChars(2, 0, actual, 4, 1), Is.EqualTo(1));
-                Assert.That(actual[4], Is.EqualTo(expected[0]));
+                Assert.Equal(1, reader.GetChars(2, 0, actual, 4, 1));
+                Assert.Equal(expected[0], actual[4]);
             }
-            Assert.That(reader.GetChars(2, 2, actual, 2, 3), Is.EqualTo(3));
-            Assert.That(actual, Is.EqualTo(expected));
+            Assert.Equal(3, reader.GetChars(2, 2, actual, 2, 3));
+            Assert.Equal(expected, actual);
             //Assert.That(reader.GetChars(2, 0, null, 0, 0), Is.EqualTo(expected.Length), "Bad column length");
 
-            Assert.That(() => reader.GetChars(3, 0, null, 0, 0), Throws.Exception.TypeOf<InvalidCastException>(), "GetChars on non-text");
-            Assert.That(() => reader.GetChars(3, 0, actual, 0, 1), Throws.Exception.TypeOf<InvalidCastException>(), "GetChars on non-text");
-            Assert.That(reader.GetInt32(3), Is.EqualTo(4));
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetChars(3, 0, null, 0, 0));
+            }
+
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetChars(3, 0, actual, 0, 1));
+            }
+
+            Assert.Equal(4, reader.GetInt32(3));
             reader.GetChars(4, 0, actual, 0, 2);
             // Jump to another column from the middle of the column
             reader.GetChars(5, 0, actual, 0, 2);
-            Assert.That(reader.GetChars(5, expected.Length - 1, actual, 0, 2), Is.EqualTo(1), "Length greater than data length");
-            Assert.That(actual[0], Is.EqualTo(expected[expected.Length - 1]), "Length greater than data length");
-            Assert.That(() => reader.GetChars(5, 0, actual, 0, actual.Length + 1), Throws.Exception.TypeOf<IndexOutOfRangeException>(), "Length great than output buffer length");
+            Assert.Equal(1, reader.GetChars(5, expected.Length - 1, actual, 0, 2));
+            Assert.Equal(expected[expected.Length - 1], actual[0]);
+            {
+                var __ex = Assert.Throws<IndexOutOfRangeException>(() => reader.GetChars(5, 0, actual, 0, actual.Length + 1));
+            }
+
             // Close in the middle of a column
             reader.GetChars(6, 0, actual, 0, 2);
         }
 
-        [Test]
-        public async Task GetTextReader([Values(true, false)] bool isAsync)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task GetTextReader(bool isAsync)
         {
             Func<OpenGaussDataReader, int, Task<TextReader>> textReaderGetter;
             if (isAsync)
@@ -1534,27 +1673,30 @@ LANGUAGE plpgsql VOLATILE";
 
             var textReader = await textReaderGetter(reader, 0);
             textReader.Read(actual, 0, 2);
-            Assert.That(actual[0], Is.EqualTo(expected[0]));
-            Assert.That(actual[1], Is.EqualTo(expected[1]));
-            Assert.That(async () => await textReaderGetter(reader, 0),
-                Throws.Exception.TypeOf<InvalidOperationException>(),
-                "Sequential text reader twice on same column");
+            Assert.Equal(expected[0], actual[0]);
+            Assert.Equal(expected[1], actual[1]);
+            {
+                var __ex = Assert.ThrowsAsync<InvalidOperationException>(async () => await textReaderGetter(reader, 0)).GetAwaiter().GetResult();
+            }
+
             textReader.Read(actual, 2, 1);
-            Assert.That(actual[2], Is.EqualTo(expected[2]));
+            Assert.Equal(expected[2], actual[2]);
             textReader.Dispose();
 
             if (IsSequential)
-                Assert.That(() => reader.GetChars(0, 0, actual, 4, 1),
-                    Throws.Exception.TypeOf<InvalidOperationException>(), "Seek back sequential");
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetChars(0, 0, actual, 4, 1));
+            }
+
             else
             {
-                Assert.That(reader.GetChars(0, 0, actual, 4, 1), Is.EqualTo(1));
-                Assert.That(actual[4], Is.EqualTo(expected[0]));
+                Assert.Equal(1, reader.GetChars(0, 0, actual, 4, 1));
+                Assert.Equal(expected[0], actual[4]);
             }
-            Assert.That(reader.GetString(1), Is.EqualTo("foo"));
+            Assert.Equal("foo", reader.GetString(1));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Open_TextReader_when_changing_columns()
         {
             using var conn = await OpenConnectionAsync();
@@ -1564,10 +1706,13 @@ LANGUAGE plpgsql VOLATILE";
             var textReader = reader.GetTextReader(0);
             // ReSharper disable once UnusedVariable
             var v = reader.GetValue(1);
-            Assert.That(() => textReader.Peek(), Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => textReader.Peek());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Open_TextReader_when_changing_rows()
         {
             using var conn = await OpenConnectionAsync();
@@ -1576,10 +1721,13 @@ LANGUAGE plpgsql VOLATILE";
             reader.Read();
             var tr1 = reader.GetTextReader(0);
             reader.Read();
-            Assert.That(() => tr1.Peek(), Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => tr1.Peek());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetChars_when_null()
         {
             var buf = new char[8];
@@ -1587,17 +1735,26 @@ LANGUAGE plpgsql VOLATILE";
             using var cmd = new OpenGaussCommand("SELECT NULL::TEXT", conn);
             using var reader = await cmd.ExecuteReaderAsync(Behavior);
             reader.Read();
-            Assert.That(reader.IsDBNull(0), Is.True);
-            Assert.That(() => reader.GetChars(0, 0, buf, 0, 1), Throws.Exception.TypeOf<InvalidCastException>(), "GetChars");
-            Assert.That(() => reader.GetTextReader(0), Throws.Exception.TypeOf<InvalidCastException>(), "GetTextReader");
-            Assert.That(() => reader.GetChars(0, 0, null, 0, 0), Throws.Exception.TypeOf<InvalidCastException>(), "GetChars with null buffer");
+            Assert.True(reader.IsDBNull(0));
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetChars(0, 0, buf, 0, 1));
+            }
+
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetTextReader(0));
+            }
+
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetChars(0, 0, null, 0, 0));
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Reader_is_reused()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: Fails");
+                Skip.If(true, "Multiplexing: Fails");
 
             using var conn = await OpenConnectionAsync();
             OpenGaussDataReader reader1;
@@ -1606,23 +1763,22 @@ LANGUAGE plpgsql VOLATILE";
             using (reader1 = await cmd.ExecuteReaderAsync(Behavior))
             {
                 reader1.Read();
-                Assert.That(reader1.GetInt32(0), Is.EqualTo(8));
+                Assert.Equal(8, reader1.GetInt32(0));
             }
 
             using (var cmd = new OpenGaussCommand("SELECT 9", conn))
             using (var reader2 = await cmd.ExecuteReaderAsync(Behavior))
             {
-                Assert.That(reader2, Is.SameAs(reader1));
+                Assert.Same(reader1, reader2);
                 reader2.Read();
-                Assert.That(reader2.GetInt32(0), Is.EqualTo(9));
+                Assert.Equal(9, reader2.GetInt32(0));
             }
         }
 
         #endregion GetChars / GetTextReader
 
 #if DEBUG
-        [Test, Description("Tests that everything goes well when a type handler generates a OpenGaussSafeReadException")]
-        [Timeout(5000)]
+        [SkippableFact(Timeout = 5000)]
         public async Task SafeReadException()
         {
             if (IsMultiplexing)
@@ -1634,13 +1790,15 @@ LANGUAGE plpgsql VOLATILE";
             using var cmd = new OpenGaussCommand(@"SELECT 1, 'hello'", conn);
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
             reader.Read();
-            Assert.That(() => reader.GetInt32(0),
-                Throws.Exception.With.Message.EqualTo("Safe read exception as requested"));
-            Assert.That(reader.GetString(1), Is.EqualTo("hello"));
+            {
+                var __ex = Assert.ThrowsAny<Exception>(() => reader.GetInt32(0));
+                Assert.Equal("Safe read exception as requested", __ex.Message);
+            }
+
+            Assert.Equal("hello", reader.GetString(1));
         }
 
-        [Test, Description("Tests that when a type handler generates an exception that isn't a OpenGaussSafeReadException, the connection is properly broken")]
-        [Timeout(5000)]
+        [SkippableFact(Timeout = 5000)]
         public async Task Non_SafeReadException()
         {
             if (IsMultiplexing)
@@ -1652,15 +1810,19 @@ LANGUAGE plpgsql VOLATILE";
             using var cmd = new OpenGaussCommand(@"SELECT 1, 'hello'", conn);
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
             reader.Read();
-            Assert.That(() => reader.GetInt32(0), Throws.Exception.With.Message.EqualTo("Non-safe read exception as requested"));
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            {
+                var __ex = Assert.ThrowsAny<Exception>(() => reader.GetInt32(0));
+                Assert.Equal("Non-safe read exception as requested", __ex.Message);
+            }
+
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
+            Assert.Equal(ConnectionState.Closed, conn.State);
         }
 #endif
 
         #region Cancellation
 
-        [Test, Description("Cancels ReadAsync via the OpenGaussCommand.Cancel, with successful PG cancellation")]
+        [SkippableFact]
         public async Task ReadAsync_cancel_command_soft()
         {
             if (IsMultiplexing)
@@ -1684,32 +1846,35 @@ LANGUAGE plpgsql VOLATILE";
             {
                 // Successfully read the first row
                 Assert.True(await reader.ReadAsync());
-                Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                Assert.Equal(1, reader.GetInt32(0));
 
                 // Attempt to read the second row - simulate blocking and cancellation
                 var task = reader.ReadAsync();
                 cmd.Cancel();
 
                 var processId = (await postmasterMock.WaitForCancellationRequest()).ProcessId;
-                Assert.That(processId, Is.EqualTo(conn.ProcessID));
+                Assert.Equal(conn.ProcessID, processId);
 
                 await pgMock
                     .WriteErrorResponse(PostgresErrorCodes.QueryCanceled)
                     .WriteReadyForQuery()
                     .FlushAsync();
 
-                var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!;
-                Assert.That(exception.InnerException,
-                    Is.TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo(PostgresErrorCodes.QueryCanceled));
+                var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task).GetAwaiter().GetResult()!;
+                {
+                    var __ex = Assert.IsType<PostgresException>(exception.InnerException);
+                    Assert.Equal(PostgresErrorCodes.QueryCanceled, __ex.SqlState);
+                }
 
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open | ConnectionState.Fetching));
+
+                Assert.Equal(ConnectionState.Open | ConnectionState.Fetching, conn.FullState);
             }
 
             await pgMock.WriteScalarResponseAndFlush(1);
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test, Description("Cancels ReadAsync via the cancellation token, with successful PG cancellation")]
+        [SkippableFact]
         public async Task ReadAsync_cancel_soft()
         {
             if (IsMultiplexing)
@@ -1733,7 +1898,7 @@ LANGUAGE plpgsql VOLATILE";
             {
                 // Successfully read the first row
                 Assert.True(await reader.ReadAsync());
-                Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                Assert.Equal(1, reader.GetInt32(0));
 
                 // Attempt to read the second row - simulate blocking and cancellation
                 var cancellationSource = new CancellationTokenSource();
@@ -1741,26 +1906,29 @@ LANGUAGE plpgsql VOLATILE";
                 cancellationSource.Cancel();
 
                 var processId = (await postmasterMock.WaitForCancellationRequest()).ProcessId;
-                Assert.That(processId, Is.EqualTo(conn.ProcessID));
+                Assert.Equal(conn.ProcessID, processId);
 
                 await pgMock
                     .WriteErrorResponse(PostgresErrorCodes.QueryCanceled)
                     .WriteReadyForQuery()
                     .FlushAsync();
 
-                var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!;
-                Assert.That(exception.InnerException,
-                    Is.TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo(PostgresErrorCodes.QueryCanceled));
-                Assert.That(exception.CancellationToken, Is.EqualTo(cancellationSource.Token));
+                var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task).GetAwaiter().GetResult()!;
+                {
+                    var __ex = Assert.IsType<PostgresException>(exception.InnerException);
+                    Assert.Equal(PostgresErrorCodes.QueryCanceled, __ex.SqlState);
+                }
 
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open | ConnectionState.Fetching));
+                Assert.Equal(cancellationSource.Token, exception.CancellationToken);
+
+                Assert.Equal(ConnectionState.Open | ConnectionState.Fetching, conn.FullState);
             }
 
             await pgMock.WriteScalarResponseAndFlush(1);
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test, Description("Cancels NextResultAsync via the cancellation token, with successful PG cancellation")]
+        [SkippableFact]
         public async Task NextResult_cancel_soft()
         {
             if (IsMultiplexing)
@@ -1785,7 +1953,7 @@ LANGUAGE plpgsql VOLATILE";
             {
                 // Successfully read the first resultset
                 Assert.True(await reader.ReadAsync());
-                Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+                Assert.Equal(1, reader.GetInt32(0));
 
                 // Attempt to advance to the second resultset - simulate blocking and cancellation
                 var cancellationSource = new CancellationTokenSource();
@@ -1793,27 +1961,32 @@ LANGUAGE plpgsql VOLATILE";
                 cancellationSource.Cancel();
 
                 var processId = (await postmasterMock.WaitForCancellationRequest()).ProcessId;
-                Assert.That(processId, Is.EqualTo(conn.ProcessID));
+                Assert.Equal(conn.ProcessID, processId);
 
                 await pgMock
                     .WriteErrorResponse(PostgresErrorCodes.QueryCanceled)
                     .WriteReadyForQuery()
                     .FlushAsync();
 
-                var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!;
-                Assert.That(exception.InnerException,
-                    Is.TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo(PostgresErrorCodes.QueryCanceled));
-                Assert.That(exception.CancellationToken, Is.EqualTo(cancellationSource.Token));
+                var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task).GetAwaiter().GetResult()!;
+                {
+                    var __ex = Assert.IsType<PostgresException>(exception.InnerException);
+                    Assert.Equal(PostgresErrorCodes.QueryCanceled, __ex.SqlState);
+                }
 
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open | ConnectionState.Fetching));
+                Assert.Equal(cancellationSource.Token, exception.CancellationToken);
+
+                Assert.Equal(ConnectionState.Open | ConnectionState.Fetching, conn.FullState);
             }
 
             await pgMock.WriteScalarResponseAndFlush(1);
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [Test, Description("Cancels ReadAsync via the cancellation token, with unsuccessful PG cancellation (socket break)")]
-        public async Task ReadAsync_cancel_hard([Values(true, false)] bool passCancelledToken)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task ReadAsync_cancel_hard(bool passCancelledToken)
         {
             if (IsMultiplexing)
                 return; // Multiplexing, cancellation
@@ -1836,7 +2009,7 @@ LANGUAGE plpgsql VOLATILE";
 
             // Successfully read the first row
             Assert.True(await reader.ReadAsync());
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+            Assert.Equal(1, reader.GetInt32(0));
 
             // Attempt to read the second row - simulate blocking and cancellation
             var cancellationSource = new CancellationTokenSource();
@@ -1846,18 +2019,20 @@ LANGUAGE plpgsql VOLATILE";
             cancellationSource.Cancel();
 
             var processId = (await postmasterMock.WaitForCancellationRequest()).ProcessId;
-            Assert.That(processId, Is.EqualTo(conn.ProcessID));
+            Assert.Equal(conn.ProcessID, processId);
 
             // Send no response from server, wait for the cancellation attempt to time out
-            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!;
-            Assert.That(exception.InnerException, Is.TypeOf<TimeoutException>());
-            Assert.That(exception.CancellationToken, Is.EqualTo(cancellationSource.Token));
+            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(exception.InnerException);
+            Assert.Equal(cancellationSource.Token, exception.CancellationToken);
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [Test, Description("Cancels NextResultAsync via the cancellation token, with unsuccessful PG cancellation (socket break)")]
-        public async Task NextResultAsync_cancel_hard([Values(true, false)] bool passCancelledToken)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task NextResultAsync_cancel_hard(bool passCancelledToken)
         {
             if (IsMultiplexing)
                 return; // Multiplexing, cancellation
@@ -1881,7 +2056,7 @@ LANGUAGE plpgsql VOLATILE";
 
             // Successfully read the first resultset
             Assert.True(await reader.ReadAsync());
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
+            Assert.Equal(1, reader.GetInt32(0));
 
             // Attempt to read the second row - simulate blocking and cancellation
             var cancellationSource = new CancellationTokenSource();
@@ -1891,18 +2066,20 @@ LANGUAGE plpgsql VOLATILE";
             cancellationSource.Cancel();
 
             var processId = (await postmasterMock.WaitForCancellationRequest()).ProcessId;
-            Assert.That(processId, Is.EqualTo(conn.ProcessID));
+            Assert.Equal(conn.ProcessID, processId);
 
             // Send no response from server, wait for the cancellation attempt to time out
-            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!;
-            Assert.That(exception.InnerException, Is.TypeOf<TimeoutException>());
-            Assert.That(exception.CancellationToken, Is.EqualTo(cancellationSource.Token));
+            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(exception.InnerException);
+            Assert.Equal(cancellationSource.Token, exception.CancellationToken);
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [Test, Description("Cancels sequential ReadAsGetFieldValueAsync")]
-        public async Task GetFieldValueAsync_sequential_cancel([Values(true, false)] bool passCancelledToken)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task GetFieldValueAsync_sequential_cancel(bool passCancelledToken)
         {
             if (IsMultiplexing)
                 return; // Multiplexing, cancellation
@@ -1933,14 +2110,16 @@ LANGUAGE plpgsql VOLATILE";
             var task = reader.GetFieldValueAsync<byte[]>(0, cts.Token);
             cts.Cancel();
 
-            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!;
-            Assert.That(exception.InnerException, Is.Null);
+            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task).GetAwaiter().GetResult()!;
+            Assert.Null(exception.InnerException);
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [Test, Description("Cancels sequential ReadAsGetFieldValueAsync")]
-        public async Task IsDBNullAsync_sequential_cancel([Values(true, false)] bool passCancelledToken)
+        [SkippableTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task IsDBNullAsync_sequential_cancel(bool passCancelledToken)
         {
             if (IsMultiplexing)
                 return; // Multiplexing, cancellation
@@ -1971,13 +2150,13 @@ LANGUAGE plpgsql VOLATILE";
             var task = reader.IsDBNullAsync(1, cts.Token);
             cts.Cancel();
 
-            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task)!;
-            Assert.That(exception.InnerException, Is.Null);
+            var exception = Assert.ThrowsAsync<OperationCanceledException>(async () => await task).GetAwaiter().GetResult()!;
+            Assert.Null(exception.InnerException);
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [Test, Description("Cancellation does not work with the multiplexing")]
+        [SkippableFact]
         public async Task Cancel_multiplexing_disabled()
         {
             if (!IsMultiplexing)
@@ -1988,20 +2167,19 @@ LANGUAGE plpgsql VOLATILE";
             await using var cmd = new OpenGaussCommand("SELECT generate_series(1, 100); SELECT generate_series(1, 100)", conn);
             using var cts = new CancellationTokenSource();
             await using var reader = await cmd.ExecuteReaderAsync(Behavior);
-            Assert.IsTrue(await reader.ReadAsync());
+            Assert.True(await reader.ReadAsync());
             cts.Cancel();
             while (await reader.ReadAsync(cts.Token)) { }
-            Assert.IsTrue(await reader.NextResultAsync(cts.Token));
+            Assert.True(await reader.NextResultAsync(cts.Token));
             while (await reader.ReadAsync(cts.Token)) { }
-            Assert.IsFalse(conn.Connector!.UserCancellationRequested);
+            Assert.False(conn.Connector!.UserCancellationRequested);
         }
 
         #endregion Cancellation
 
         #region Timeout
 
-        [Test, Description("Timeouts sequential ReadAsGetFieldValueAsync")]
-        [Timeout(10000)]
+        [SkippableFact(Timeout = 10000)]
         public async Task GetFieldValueAsync_sequential_timeout()
         {
             if (IsMultiplexing)
@@ -2033,14 +2211,13 @@ LANGUAGE plpgsql VOLATILE";
 
             var task = reader.GetFieldValueAsync<byte[]>(0);
 
-            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await task)!;
-            Assert.That(exception.InnerException, Is.TypeOf<TimeoutException>());
+            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await task).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(exception.InnerException);
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [Test, Description("Timeouts sequential IsDBNullAsync")]
-        [Timeout(10000)]
+        [SkippableFact(Timeout = 10000)]
         public async Task IsDBNullAsync_sequential_timeout()
         {
             if (IsMultiplexing)
@@ -2072,13 +2249,14 @@ LANGUAGE plpgsql VOLATILE";
 
             var task = reader.GetFieldValueAsync<byte[]>(0);
 
-            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await task)!;
-            Assert.That(exception.InnerException, Is.TypeOf<TimeoutException>());
+            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await task).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(exception.InnerException);
 
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Broken));
+            Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3446")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3446")]
         public async Task Bug3446()
         {
             if (IsMultiplexing)
@@ -2108,7 +2286,7 @@ LANGUAGE plpgsql VOLATILE";
                         .FlushAsync();
             }
 
-            Assert.That(conn.Connector!.State, Is.EqualTo(ConnectorState.Ready));
+            Assert.Equal(ConnectorState.Ready, conn.Connector!.State);
         }
 
         #endregion
@@ -2185,4 +2363,24 @@ LANGUAGE plpgsql VOLATILE";
     }
 
     #endregion
+    public class ReaderTests_Case0 : ReaderTests
+    {
+        public ReaderTests_Case0() : base(MultiplexingMode.NonMultiplexing, CommandBehavior.Default) { }
+    }
+
+    public class ReaderTests_Case1 : ReaderTests
+    {
+        public ReaderTests_Case1() : base(MultiplexingMode.Multiplexing, CommandBehavior.Default) { }
+    }
+
+    public class ReaderTests_Case2 : ReaderTests
+    {
+        public ReaderTests_Case2() : base(MultiplexingMode.NonMultiplexing, CommandBehavior.SequentialAccess) { }
+    }
+
+    public class ReaderTests_Case3 : ReaderTests
+    {
+        public ReaderTests_Case3() : base(MultiplexingMode.Multiplexing, CommandBehavior.SequentialAccess) { }
+    }
+
 }

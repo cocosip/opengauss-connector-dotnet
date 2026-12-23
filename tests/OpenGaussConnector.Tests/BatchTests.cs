@@ -1,22 +1,19 @@
 using System;
 using System.Data;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using static OpenGaussConnector.Tests.TestUtil;
 using StatementType = OpenGaussConnector.StatementType;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture(MultiplexingMode.NonMultiplexing, CommandBehavior.Default)]
-    [TestFixture(MultiplexingMode.Multiplexing, CommandBehavior.Default)]
-    [TestFixture(MultiplexingMode.NonMultiplexing, CommandBehavior.SequentialAccess)]
-    [TestFixture(MultiplexingMode.Multiplexing, CommandBehavior.SequentialAccess)]
-    public class BatchTests : MultiplexingTestBase
+
+    public abstract class BatchTests : MultiplexingTestBase
     {
         #region Parameters
 
-        [Test]
+        [SkippableFact]
         public async Task Named_parameters()
         {
             await using var conn = await OpenConnectionAsync();
@@ -30,20 +27,20 @@ namespace OpenGaussConnector.Tests
             };
 
             await using var reader = await batch.ExecuteReaderAsync();
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader.FieldCount, Is.EqualTo(1));
-            Assert.That(reader[0], Is.EqualTo(8));
-            Assert.That(await reader.ReadAsync(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.True);
-            Assert.That(reader.FieldCount, Is.EqualTo(2));
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader[0], Is.EqualTo(9));
-            Assert.That(reader[1], Is.EqualTo(10));
-            Assert.That(await reader.ReadAsync(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(1, reader.FieldCount);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader[0]);
+            Assert.False(await reader.ReadAsync());
+            Assert.True(await reader.NextResultAsync());
+            Assert.Equal(2, reader.FieldCount);
+            Assert.True(await reader.ReadAsync());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(10, reader[1]);
+            Assert.False(await reader.ReadAsync());
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Positional_parameters()
         {
             await using var conn = await OpenConnectionAsync();
@@ -57,20 +54,20 @@ namespace OpenGaussConnector.Tests
             };
 
             await using var reader = await batch.ExecuteReaderAsync();
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader.FieldCount, Is.EqualTo(1));
-            Assert.That(reader[0], Is.EqualTo(8));
-            Assert.That(await reader.ReadAsync(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.True);
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader.FieldCount, Is.EqualTo(2));
-            Assert.That(reader[0], Is.EqualTo(9));
-            Assert.That(reader[1], Is.EqualTo(10));
-            Assert.That(await reader.ReadAsync(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(1, reader.FieldCount);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader[0]);
+            Assert.False(await reader.ReadAsync());
+            Assert.True(await reader.NextResultAsync());
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(2, reader.FieldCount);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(10, reader[1]);
+            Assert.False(await reader.ReadAsync());
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Returning_generated_keys_are_exposed_per_command()
         {
             await using var conn = await OpenConnectionAsync();
@@ -91,19 +88,19 @@ namespace OpenGaussConnector.Tests
             };
 
             await using var reader = await batch.ExecuteReaderAsync(Behavior);
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(await reader.ReadAsync(), Is.False);
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(1, reader.GetInt32(0));
+            Assert.False(await reader.ReadAsync());
 
-            Assert.That(await reader.NextResultAsync(), Is.True);
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(2));
-            Assert.That(reader.GetString(1), Is.EqualTo("b"));
-            Assert.That(await reader.ReadAsync(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.True(await reader.NextResultAsync());
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(2, reader.GetInt32(0));
+            Assert.Equal("b", reader.GetString(1));
+            Assert.False(await reader.ReadAsync());
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Out_parameters_are_not_allowed()
         {
             await using var conn = await OpenConnectionAsync();
@@ -118,14 +115,17 @@ namespace OpenGaussConnector.Tests
                 }
             };
 
-            Assert.That(() => batch.ExecuteReaderAsync(), Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.ThrowsAsync<NotSupportedException>(() => batch.ExecuteReaderAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
         #endregion Parameters
 
         #region OpenGaussBatchCommand
 
-        [Test]
+        [SkippableFact]
         public async Task RecordsAffected_and_Rows()
         {
             await using var conn = await OpenConnectionAsync();
@@ -148,27 +148,27 @@ namespace OpenGaussConnector.Tests
             await reader.CloseAsync();
 
             var command = batch.BatchCommands[0];
-            Assert.That(command.RecordsAffected, Is.EqualTo(2));
-            Assert.That(command.Rows, Is.EqualTo(2));
+            Assert.Equal(2, command.RecordsAffected);
+            Assert.Equal((ulong)2, command.Rows);
 
             command = batch.BatchCommands[1];
-            Assert.That(command.RecordsAffected, Is.EqualTo(1));
-            Assert.That(command.Rows, Is.EqualTo(1));
+            Assert.Equal(1, command.RecordsAffected);
+            Assert.Equal((ulong)1, command.Rows);
 
             command = batch.BatchCommands[2];
-            Assert.That(command.RecordsAffected, Is.EqualTo(0));
-            Assert.That(command.Rows, Is.EqualTo(0));
+            Assert.Equal(0, command.RecordsAffected);
+            Assert.Equal((ulong)0, command.Rows);
 
             command = batch.BatchCommands[3];
-            Assert.That(command.RecordsAffected, Is.EqualTo(-1));
-            Assert.That(command.Rows, Is.EqualTo(2));
+            Assert.Equal(-1, command.RecordsAffected);
+            Assert.Equal((ulong)2, command.Rows);
 
             command = batch.BatchCommands[4];
-            Assert.That(command.RecordsAffected, Is.EqualTo(2));
-            Assert.That(command.Rows, Is.EqualTo(2));
+            Assert.Equal(2, command.RecordsAffected);
+            Assert.Equal((ulong)2, command.Rows);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task OpenGaussBatchCommand_StatementType()
         {
             await using var conn = await OpenConnectionAsync();
@@ -192,13 +192,13 @@ namespace OpenGaussConnector.Tests
             // Consume SELECT result set to parse the CommandComplete
             await reader.CloseAsync();
 
-            Assert.That(batch.BatchCommands[0].StatementType, Is.EqualTo(StatementType.Insert));
-            Assert.That(batch.BatchCommands[1].StatementType, Is.EqualTo(StatementType.Update));
-            Assert.That(batch.BatchCommands[2].StatementType, Is.EqualTo(StatementType.Update));
-            Assert.That(batch.BatchCommands[3].StatementType, Is.EqualTo(StatementType.Other));
-            Assert.That(batch.BatchCommands[4].StatementType, Is.EqualTo(StatementType.Select));
-            Assert.That(batch.BatchCommands[5].StatementType, Is.EqualTo(StatementType.Delete));
-            Assert.That(batch.BatchCommands[6].StatementType, Is.EqualTo(StatementType.Other));
+            Assert.Equal(StatementType.Insert, batch.BatchCommands[0].StatementType);
+            Assert.Equal(StatementType.Update, batch.BatchCommands[1].StatementType);
+            Assert.Equal(StatementType.Update, batch.BatchCommands[2].StatementType);
+            Assert.Equal(StatementType.Other, batch.BatchCommands[3].StatementType);
+            Assert.Equal(StatementType.Select, batch.BatchCommands[4].StatementType);
+            Assert.Equal(StatementType.Delete, batch.BatchCommands[5].StatementType);
+            Assert.Equal(StatementType.Other, batch.BatchCommands[6].StatementType);
         }
 
         //[Test]
@@ -222,15 +222,15 @@ namespace OpenGaussConnector.Tests
 
             await batch.ExecuteNonQueryAsync();
 
-            Assert.That(batch.BatchCommands[0].OID, Is.Not.EqualTo(0));
-            Assert.That(batch.BatchCommands[1].OID, Is.EqualTo(0));
+            Assert.NotEqual(0u, batch.BatchCommands[0].OID);
+            Assert.Equal(0u, batch.BatchCommands[1].OID);
         }
 
         #endregion OpenGaussBatchCommand
 
         #region Command behaviors
 
-        [Test]
+        [SkippableFact]
         public async Task SingleResult()
         {
             await using var conn = await OpenConnectionAsync();
@@ -239,12 +239,12 @@ namespace OpenGaussConnector.Tests
                 BatchCommands = { new("SELECT 1"), new("SELECT 2") }
             };
             var reader = await batch.ExecuteReaderAsync(CommandBehavior.SingleResult | Behavior);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(reader.NextResult(), Is.False);
+            Assert.True(reader.Read());
+            Assert.Equal(1, reader.GetInt32(0));
+            Assert.False(reader.NextResult());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task SingleRow()
         {
             await using var conn = await OpenConnectionAsync();
@@ -254,13 +254,13 @@ namespace OpenGaussConnector.Tests
             };
 
             await using var reader = await batch.ExecuteReaderAsync(CommandBehavior.SingleRow | Behavior);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(reader.Read(), Is.False);
-            Assert.That(reader.NextResult(), Is.False);
+            Assert.True(reader.Read());
+            Assert.Equal(1, reader.GetInt32(0));
+            Assert.False(reader.Read());
+            Assert.False(reader.NextResult());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task SchemaOnly_GetFieldType()
         {
             await using var conn = await OpenConnectionAsync();
@@ -270,13 +270,13 @@ namespace OpenGaussConnector.Tests
             };
 
             await using var reader = await batch.ExecuteReaderAsync(CommandBehavior.SchemaOnly | Behavior);
-            Assert.That(reader.GetFieldType(0), Is.SameAs(typeof(int)));
-            Assert.That(await reader.NextResultAsync(), Is.True);
-            Assert.That(reader.GetFieldType(0), Is.SameAs(typeof(string)));
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.Same(typeof(int), reader.GetFieldType(0));
+            Assert.True(await reader.NextResultAsync());
+            Assert.Same(typeof(string), reader.GetFieldType(0));
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task SchemaOnly_returns_no_data()
         {
             await using var conn = await OpenConnectionAsync();
@@ -286,13 +286,14 @@ namespace OpenGaussConnector.Tests
             };
 
             await using var reader = await batch.ExecuteReaderAsync(CommandBehavior.SchemaOnly | Behavior);
-            Assert.That(reader.Read(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.True);
-            Assert.That(reader.Read(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.False(reader.Read());
+            Assert.True(await reader.NextResultAsync());
+            Assert.False(reader.Read());
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/693")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/693")]
         public async Task CloseConnection()
         {
             await using var conn = await OpenConnectionAsync();
@@ -302,15 +303,15 @@ namespace OpenGaussConnector.Tests
             };
 
             await using (var reader = await batch.ExecuteReaderAsync(CommandBehavior.CloseConnection | Behavior))
-                while (reader.Read()) {}
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+                while (reader.Read()) { }
+            Assert.Equal(ConnectionState.Closed, conn.State);
         }
 
         #endregion Command behaviors
 
         #region Miscellaneous
 
-        [Test]
+        [SkippableFact]
         public async Task Single_batch_command()
         {
             await using var conn = await OpenConnectionAsync();
@@ -320,25 +321,25 @@ namespace OpenGaussConnector.Tests
             };
 
             await using var reader = await batch.ExecuteReaderAsync();
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader.FieldCount, Is.EqualTo(1));
-            Assert.That(reader[0], Is.EqualTo(8));
-            Assert.That(await reader.ReadAsync(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.True(await reader.ReadAsync());
+            Assert.Equal(1, reader.FieldCount);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader[0]);
+            Assert.False(await reader.ReadAsync());
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Empty_batch()
         {
             await using var conn = await OpenConnectionAsync();
             await using var batch = new OpenGaussBatch(conn);
             await using var reader = await batch.ExecuteReaderAsync();
 
-            Assert.That(await reader.ReadAsync(), Is.False);
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.False(await reader.ReadAsync());
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Semicolon_is_not_allowed()
         {
             await using var conn = await OpenConnectionAsync();
@@ -347,10 +348,14 @@ namespace OpenGaussConnector.Tests
                 BatchCommands = { new("SELECT 1; SELECT 2") }
             };
 
-            Assert.That(() => batch.ExecuteReaderAsync(), Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.ThrowsAsync<NotSupportedException>(() => batch.ExecuteReaderAsync()).GetAwaiter().GetResult();
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/967")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_single_command()
         {
             await using var conn = await OpenConnectionAsync();
@@ -372,17 +377,18 @@ LANGUAGE 'plpgsql'");
             }
             catch (PostgresException e)
             {
-                Assert.That(e.BatchCommand, Is.SameAs(batch.BatchCommands[0]));
+                Assert.Same(batch.BatchCommands[0], e.BatchCommand);
             }
 
             // Make sure the command isn't recycled by the connection when it's disposed - this is important since internal command
             // resources are referenced by the exception above, which is very likely to escape the using statement of the command.
             batch.Dispose();
             var cmd2 = conn.CreateBatch();
-            Assert.AreNotSame(cmd2, batch);
+            Assert.NotSame(cmd2, batch);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/967")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_multiple_commands()
         {
             await using var conn = await OpenConnectionAsync();
@@ -407,7 +413,7 @@ LANGUAGE 'plpgsql'");
                 }
                 catch (PostgresException e)
                 {
-                    Assert.That(e.BatchCommand, Is.SameAs(batch.BatchCommands[1]));
+                    Assert.Same(batch.BatchCommands[1], e.BatchCommand);
                 }
             }
 
@@ -415,15 +421,16 @@ LANGUAGE 'plpgsql'");
             // resources are referenced by the exception above, which is very likely to escape the using statement of the command.
             batch.Dispose();
             var cmd2 = conn.CreateBatch();
-            Assert.AreNotSame(cmd2, batch);
+            Assert.NotSame(cmd2, batch);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/4202")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/4202")]
         public async Task ExecuteScalar_without_parameters()
         {
             await using var conn = await OpenConnectionAsync();
             var batch = new OpenGaussBatch(conn) { BatchCommands = { new("SELECT 1") } };
-            Assert.That(await batch.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await batch.ExecuteScalarAsync());
         }
 
         #endregion Miscellaneous
@@ -443,4 +450,24 @@ LANGUAGE 'plpgsql'");
 
         #endregion
     }
+    public class BatchTests_Case0 : BatchTests
+    {
+        public BatchTests_Case0() : base(MultiplexingMode.NonMultiplexing, CommandBehavior.Default) { }
+    }
+
+    public class BatchTests_Case1 : BatchTests
+    {
+        public BatchTests_Case1() : base(MultiplexingMode.Multiplexing, CommandBehavior.Default) { }
+    }
+
+    public class BatchTests_Case2 : BatchTests
+    {
+        public BatchTests_Case2() : base(MultiplexingMode.NonMultiplexing, CommandBehavior.SequentialAccess) { }
+    }
+
+    public class BatchTests_Case3 : BatchTests
+    {
+        public BatchTests_Case3() : base(MultiplexingMode.Multiplexing, CommandBehavior.SequentialAccess) { }
+    }
+
 }

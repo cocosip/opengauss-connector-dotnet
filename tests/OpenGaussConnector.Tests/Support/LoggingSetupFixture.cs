@@ -1,5 +1,6 @@
 using System;
-using NUnit.Framework;
+using System.Runtime.CompilerServices;
+using Xunit;
 using NLog.Config;
 using NLog.Targets;
 using NLog;
@@ -9,11 +10,10 @@ using OpenGaussConnector.Tests.Support;
 
 // ReSharper disable once CheckNamespace
 
-[SetUpFixture]
-public class LoggingSetupFixture
+internal static class LoggingSetupFixture
 {
-    [OneTimeSetUp]
-    public void Setup()
+    [ModuleInitializer]
+    internal static void Setup()
     {
         var logLevelText = Environment.GetEnvironmentVariable("NPGSQL_TEST_LOGGING");
         if (logLevelText == null)

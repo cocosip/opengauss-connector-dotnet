@@ -2,7 +2,7 @@ using System;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using static OpenGaussConnector.Tests.TestUtil;
 
@@ -12,9 +12,9 @@ namespace OpenGaussConnector.Tests
     /// This tests the .NET Framework DbDataReader schema/metadata API, which returns DataTable.
     /// For the new CoreCLR API, see <see cref="ReaderNewSchemaTests"/>.
     /// </summary>
-    public class ReaderOldSchemaTests : SyncOrAsyncTestBase
+    public abstract class ReaderOldSchemaTests : SyncOrAsyncTestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Primary_key_composite()
         {
             using var conn = await OpenConnectionAsync();
@@ -36,12 +36,12 @@ CREATE TABLE {table} (
             DataRow[] keyColumns =
                 dataTable!.Rows.Cast<DataRow>().Where(r => (bool)r["IsKey"]).ToArray()!;
 #pragma warning restore 8602
-            Assert.That(keyColumns, Has.Length.EqualTo(2));
-            Assert.That(keyColumns.Count(c => (string)c["ColumnName"] == "field_pk1"), Is.EqualTo(1));
-            Assert.That(keyColumns.Count(c => (string)c["ColumnName"] == "field_pk2"), Is.EqualTo(1));
+            Assert.Equal(2, keyColumns.Length);
+            Assert.Equal(1, keyColumns.Count(c => (string)c["ColumnName"] == "field_pk1"));
+            Assert.Equal(1, keyColumns.Count(c => (string)c["ColumnName"] == "field_pk2"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Primary_key()
         {
             using var conn = await OpenConnectionAsync();
@@ -54,10 +54,10 @@ CREATE TABLE {table} (
 #pragma warning disable 8602 // Warning should be removable after rc2 (https://github.com/dotnet/runtime/pull/42215)
             var key = metadata!.Rows.Cast<DataRow>().Single(r => (bool)r["IsKey"])!;
 #pragma warning restore 8602
-            Assert.That(key["ColumnName"], Is.EqualTo("id"));
+            Assert.Equal("id", key["ColumnName"]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task IsAutoIncrement()
         {
             using var conn = await OpenConnectionAsync();
@@ -68,13 +68,13 @@ CREATE TABLE {table} (
             using var dr = command.ExecuteReader(CommandBehavior.KeyInfo);
             var metadata = await GetSchemaTable(dr);
 #pragma warning disable 8602 // Warning should be removable after rc2 (https://github.com/dotnet/runtime/pull/42215)
-            Assert.That(metadata!.Rows.Cast<DataRow>()
+            Assert.True(metadata!.Rows.Cast<DataRow>()
                 .Where(r => ((string)r["ColumnName"]).Contains("serial"))
                 .All(r => (bool)r["IsAutoIncrement"]));
 #pragma warning restore 8602
         }
 
-        [Test]
+        [SkippableFact]
         public async Task IsIdentity()
         {
             using var conn = await OpenConnectionAsync();
@@ -86,13 +86,13 @@ CREATE TABLE {table} (
             var metadata = await GetSchemaTable(dr);
             var rows = metadata!.Rows.Cast<DataRow>().ToDictionary(r => (string)r["ColumnName"]);
 
-            Assert.That(rows["id"]["IsAutoIncrement"], Is.True);
-            Assert.That(rows["id"]["IsIdentity"], Is.False);
-            Assert.That(rows["identity_id"]["IsAutoIncrement"], Is.True);
-            Assert.That(rows["identity_id"]["IsIdentity"], Is.True);
+            Assert.True((bool)rows["id"]["IsAutoIncrement"]);
+            Assert.False((bool)rows["id"]["IsIdentity"]);
+            Assert.True((bool)rows["identity_id"]["IsAutoIncrement"]);
+            Assert.True((bool)rows["identity_id"]["IsIdentity"]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task IsReadOnly()
         {
             using var conn = await OpenConnectionAsync();
@@ -112,27 +112,27 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
             {
                 switch ((string)r["ColumnName"])
                 {
-                case "field_pk":
-                    if (conn.PostgreSqlVersion < new Version("9.4"))
-                    {
-                        // 9.3 and earlier: IsUpdatable = False
-                        Assert.IsTrue((bool)r["IsReadonly"], "field_pk");
-                    }
-                    else
-                    {
-                        // 9.4: IsUpdatable = True
-                        Assert.IsFalse((bool)r["IsReadonly"], "field_pk");
-                    }
-                    break;
-                case "field_int2":
-                    Assert.IsTrue((bool)r["IsReadonly"]);
-                    break;
+                    case "field_pk":
+                        if (conn.PostgreSqlVersion < new Version("9.4"))
+                        {
+                            // 9.3 and earlier: IsUpdatable = False
+                            Assert.True((bool)r["IsReadonly"]);
+                        }
+                        else
+                        {
+                            // 9.4: IsUpdatable = True
+                            Assert.False((bool)r["IsReadonly"]);
+                        }
+                        break;
+                    case "field_int2":
+                        Assert.True((bool)r["IsReadonly"]);
+                        break;
                 }
             }
         }
 
         // ReSharper disable once InconsistentNaming
-        [Test]
+        [SkippableFact]
         public async Task AllowDBNull()
         {
             using var conn = await OpenConnectionAsync();
@@ -146,17 +146,18 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
                 var isNullable = (bool)row["AllowDBNull"];
                 switch ((string)row["ColumnName"])
                 {
-                case "nullable":
-                    Assert.IsTrue(isNullable);
-                    continue;
-                case "non_nullable":
-                    Assert.IsFalse(isNullable);
-                    continue;
+                    case "nullable":
+                        Assert.True(isNullable);
+                        continue;
+                    case "non_nullable":
+                        Assert.False(isNullable);
+                        continue;
                 }
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1027")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1027")]
         public async Task Without_result()
         {
             using var conn = await OpenConnectionAsync();
@@ -165,10 +166,10 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
             reader.NextResult();
             // We're no longer on a result
             var table = await GetSchemaTable(reader);
-            Assert.That(table, Is.Null);
+            Assert.Null(table);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Precision_and_scale()
         {
             using var conn = await OpenConnectionAsync();
@@ -177,13 +178,15 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
             var schemaTable = await GetSchemaTable(reader);
             foreach (var myField in schemaTable!.Rows.OfType<DataRow>())
             {
-                Assert.That(myField["NumericScale"], Is.EqualTo(0));
-                Assert.That(myField["NumericPrecision"], Is.EqualTo(0));
+                Assert.Equal(0, myField["NumericScale"]);
+                Assert.Equal(0, myField["NumericPrecision"]);
             }
         }
 
-        [Test]
-        public async Task SchemaOnly([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task SchemaOnly(PrepareOrNot prepare)
         {
             // if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
             //     return;
@@ -201,15 +204,15 @@ SELECT 1 AS some_other_column, 2";
                 cmd.Prepare();
             using (var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SchemaOnly))
             {
-                Assert.That(reader.Read(), Is.False);
+                Assert.False(reader.Read());
                 var t = await GetSchemaTable(reader);
-                Assert.That(t!.Rows[0]["ColumnName"], Is.EqualTo("some_column"));
-                Assert.That(reader.NextResult(), Is.True);
-                Assert.That(reader.Read(), Is.False);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("some_column", t!.Rows[0]["ColumnName"]);
+                Assert.True(reader.NextResult());
+                Assert.False(reader.Read());
                 t = await GetSchemaTable(reader);
-                Assert.That(t!.Rows[0]["ColumnName"], Is.EqualTo("some_other_column"));
-                Assert.That(t.Rows[1]["ColumnName"], Is.EqualTo("?column?"));
-                Assert.That(reader.NextResult(), Is.False);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("some_other_column", t!.Rows[0]["ColumnName"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("?column?", t.Rows[1]["ColumnName"]);
+                Assert.False(reader.NextResult());
             }
 
             // Close reader in the middle
@@ -217,7 +220,7 @@ SELECT 1 AS some_other_column, 2";
                 reader.Read();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task BaseColumnName()
         {
             using var conn = OpenConnection();
@@ -236,16 +239,26 @@ SELECT 1 AS some_other_column, 2";
             using var dr = cmd.ExecuteReader(CommandBehavior.SchemaOnly | CommandBehavior.KeyInfo);
             var dt = await GetSchemaTable(dr);
 
-            Assert.That(dt!.Rows[0]["BaseColumnName"].ToString(), Is.EqualTo("cod"));
-            Assert.That(dt.Rows[0]["ColumnName"].ToString(), Is.EqualTo("codalias"));
-            Assert.That(dt.Rows[1]["BaseColumnName"].ToString(), Is.EqualTo("descr"));
-            Assert.That(dt.Rows[1]["ColumnName"].ToString(), Is.EqualTo("descralias"));
-            Assert.That(dt.Rows[2]["BaseColumnName"].ToString(), Is.EqualTo("date"));
-            Assert.That(dt.Rows[2]["ColumnName"].ToString(), Is.EqualTo("date"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("cod", dt!.Rows[0]["BaseColumnName"].ToString());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("codalias", dt.Rows[0]["ColumnName"].ToString());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("descr", dt.Rows[1]["BaseColumnName"].ToString());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("descralias", dt.Rows[1]["ColumnName"].ToString());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("date", dt.Rows[2]["BaseColumnName"].ToString());
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("date", dt.Rows[2]["ColumnName"].ToString());
         }
 
         public ReaderOldSchemaTests(SyncOrAsync syncOrAsync) : base(syncOrAsync) { }
 
         async Task<DataTable?> GetSchemaTable(OpenGaussDataReader dr) => IsAsync ? await dr.GetSchemaTableAsync() : dr.GetSchemaTable();
     }
+    public class ReaderOldSchemaTests_Case0 : ReaderOldSchemaTests
+    {
+        public ReaderOldSchemaTests_Case0() : base(SyncOrAsync.Sync) { }
+    }
+
+    public class ReaderOldSchemaTests_Case1 : ReaderOldSchemaTests
+    {
+        public ReaderOldSchemaTests_Case1() : base(SyncOrAsync.Async) { }
+    }
+
 }

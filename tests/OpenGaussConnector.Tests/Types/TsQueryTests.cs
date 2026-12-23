@@ -1,14 +1,12 @@
-using System.Collections;
+using System.Threading.Tasks;
+using System.Collections.Generic;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    [TestFixture(MultiplexingMode.NonMultiplexing, false)]
-    [TestFixture(MultiplexingMode.NonMultiplexing, true)]
-    [TestFixture(MultiplexingMode.Multiplexing, false)]
-    [TestFixture(MultiplexingMode.Multiplexing, true)]
-    public sealed class TsQueryTests : TypeHandlerTestBase<OpenGaussTsQuery>
+
+    public abstract class TsQueryTests : TypeHandlerTestBase<OpenGaussTsQuery>
     {
         public TsQueryTests(MultiplexingMode multiplexingMode, bool useTypeName) : base(
             multiplexingMode,
@@ -16,7 +14,15 @@ namespace OpenGaussConnector.Tests.Types
             useTypeName ? "tsquery" : null)
         { }
 
-        public static IEnumerable TestCases() => new[]
+        [SkippableTheory]
+        [MemberData(nameof(TestCases))]
+        public Task Read(string query, OpenGaussTsQuery expected) => ReadCore(query, expected);
+
+        [SkippableTheory]
+        [MemberData(nameof(TestCases))]
+        public Task Write(string query, OpenGaussTsQuery expected) => WriteCore(query, expected);
+
+        public static IEnumerable<object[]> TestCases() => new[]
         {
             new object[]
             {
@@ -80,4 +86,24 @@ namespace OpenGaussConnector.Tests.Types
             //}
         };
     }
+    public class TsQueryTests_Case0 : TsQueryTests
+    {
+        public TsQueryTests_Case0() : base(MultiplexingMode.NonMultiplexing, false) { }
+    }
+
+    public class TsQueryTests_Case1 : TsQueryTests
+    {
+        public TsQueryTests_Case1() : base(MultiplexingMode.NonMultiplexing, true) { }
+    }
+
+    public class TsQueryTests_Case2 : TsQueryTests
+    {
+        public TsQueryTests_Case2() : base(MultiplexingMode.Multiplexing, false) { }
+    }
+
+    public class TsQueryTests_Case3 : TsQueryTests
+    {
+        public TsQueryTests_Case3() : base(MultiplexingMode.Multiplexing, true) { }
+    }
+
 }

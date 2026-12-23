@@ -1,20 +1,15 @@
 using System;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Util.Statics;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    [TestFixture(true)]
-#if DEBUG
-    [TestFixture(false)]
-#endif
-    [NonParallelizable]
-    public class DateTimeInfinityTests : TestBase, IDisposable
+    public abstract class DateTimeInfinityTests : TestBase, IDisposable
     {
-        [Test]
+        [SkippableFact]
         public async Task TimestampTz_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -27,17 +22,20 @@ namespace OpenGaussConnector.Tests.Types
                 }
             };
 
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(DisableDateTimeInfinityConversions ? "0001-01-01 00:00:00" : "-infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "0001-01-01 00:00:00" : "-infinity", await cmd.ExecuteScalarAsync());
 
             cmd.Parameters[0].Value = DateTime.MaxValue;
 
             if (DisableDateTimeInfinityConversions)
-                Assert.That(async () => await cmd.ExecuteScalarAsync(), Throws.Exception.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.ThrowsAsync<InvalidCastException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            }
+
             else
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("infinity"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task TimestampTz_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -51,17 +49,23 @@ namespace OpenGaussConnector.Tests.Types
 
             if (DisableDateTimeInfinityConversions)
             {
-                Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidCastException>());
-                Assert.That(() => reader[1], Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[0]);
+                }
+
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[1]);
+                }
+
             }
             else
             {
-                Assert.That(reader[0], Is.EqualTo(DateTime.MinValue));
-                Assert.That(reader[1], Is.EqualTo(DateTime.MaxValue));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DateTime.MinValue, reader[0]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DateTime.MaxValue, reader[1]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamp_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -78,12 +82,12 @@ namespace OpenGaussConnector.Tests.Types
             {
                 await reader.ReadAsync();
 
-                Assert.That(reader[0], Is.EqualTo(DisableDateTimeInfinityConversions ? "0001-01-01 00:00:00" : "-infinity"));
-                Assert.That(reader[1], Is.EqualTo(DisableDateTimeInfinityConversions ? "9999-12-31 23:59:59.999999" : "infinity"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "0001-01-01 00:00:00" : "-infinity", reader[0]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "9999-12-31 23:59:59.999999" : "infinity", reader[1]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamp_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -97,17 +101,23 @@ namespace OpenGaussConnector.Tests.Types
 
             if (DisableDateTimeInfinityConversions)
             {
-                Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidCastException>());
-                Assert.That(() => reader[1], Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[0]);
+                }
+
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[1]);
+                }
+
             }
             else
             {
-                Assert.That(reader[0], Is.EqualTo(DateTime.MinValue));
-                Assert.That(reader[1], Is.EqualTo(DateTime.MaxValue));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DateTime.MinValue, reader[0]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DateTime.MaxValue, reader[1]);
             }
         }
 
-        [Test, NonParallelizable]
+        [SkippableFact]
         public async Task Date_DateTime_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -124,11 +134,11 @@ namespace OpenGaussConnector.Tests.Types
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader[0], Is.EqualTo(DisableDateTimeInfinityConversions ? "0001-01-01" : "-infinity"));
-            Assert.That(reader[1], Is.EqualTo(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "0001-01-01" : "-infinity", reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity", reader[1]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Date_DateTime_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -140,18 +150,24 @@ namespace OpenGaussConnector.Tests.Types
 
             if (DisableDateTimeInfinityConversions)
             {
-                Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidCastException>());
-                Assert.That(() => reader[1], Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[0]);
+                }
+
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[1]);
+                }
+
             }
             else
             {
-                Assert.That(reader[0], Is.EqualTo(DateTime.MinValue));
-                Assert.That(reader[1], Is.EqualTo(DateTime.MaxValue));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DateTime.MinValue, reader[0]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DateTime.MaxValue, reader[1]);
             }
         }
 
 #if NET6_0_OR_GREATER
-        [Test]
+        [SkippableFact]
         public async Task Date_DateOnly_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -168,11 +184,11 @@ namespace OpenGaussConnector.Tests.Types
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader[0], Is.EqualTo(DisableDateTimeInfinityConversions ? "0001-01-01" : "-infinity"));
-            Assert.That(reader[1], Is.EqualTo(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "0001-01-01" : "-infinity", reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity", reader[1]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Date_DateOnly_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -184,13 +200,19 @@ namespace OpenGaussConnector.Tests.Types
 
             if (DisableDateTimeInfinityConversions)
             {
-                Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidCastException>());
-                Assert.That(() => reader[1], Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[0]);
+                }
+
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[1]);
+                }
+
             }
             else
             {
-                Assert.That(reader.GetFieldValue<DateOnly>(0), Is.EqualTo(DateOnly.MinValue));
-                Assert.That(reader.GetFieldValue<DateOnly>(1), Is.EqualTo(DateOnly.MaxValue));
+                Assert.Equal(DateOnly.MinValue, reader.GetFieldValue<DateOnly>(0));
+                Assert.Equal(DateOnly.MaxValue, reader.GetFieldValue<DateOnly>(1));
             }
         }
 #endif
@@ -202,7 +224,7 @@ namespace OpenGaussConnector.Tests.Types
 #else
             if (disableDateTimeInfinityConversions)
             {
-                Assert.Ignore(
+                Skip.If(true,
                     "DateTimeInfinityTests rely on the OpenGaussConnector.DisableDateTimeInfinityConversions AppContext switch and can only be run in DEBUG builds");
             }
 #endif
@@ -215,4 +237,16 @@ namespace OpenGaussConnector.Tests.Types
 #endif
         }
     }
+
+    public class DateTimeInfinityTests_DisabledConversions : DateTimeInfinityTests
+    {
+        public DateTimeInfinityTests_DisabledConversions() : base(true) { }
+    }
+
+#if DEBUG
+    public class DateTimeInfinityTests_EnabledConversions : DateTimeInfinityTests
+    {
+        public DateTimeInfinityTests_EnabledConversions() : base(false) { }
+    }
+#endif
 }

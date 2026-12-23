@@ -2,7 +2,7 @@ using System;
 using System.Data;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector;
 
@@ -10,7 +10,7 @@ namespace OpenGaussConnector.Tests
 {
     public class DataAdapterTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task DataAdapter_SelectCommand()
         {
             using var conn = await OpenConnectionAsync();
@@ -22,7 +22,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapter.xml");
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataAdapter_OpenGaussCommand_in_constructor()
         {
             using var conn = await OpenConnectionAsync();
@@ -34,7 +34,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapterOpenGaussConnectionConstructor.xml");
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataAdapter_string_command_in_constructor()
         {
             using var conn = await OpenConnectionAsync();
@@ -44,7 +44,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapterStringOpenGaussConnectionConstructor.xml");
         }
 
-        [Test]
+        [SkippableFact]
         public void DataAdapter_connection_string_in_constructor()
         {
             var da = new OpenGaussDataAdapter("SELECT 1", ConnectionString);
@@ -53,8 +53,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapterStringStringConstructor.xml");
         }
 
-        [Test]
-        [MonoIgnore("Bug in mono, submitted pull request: https://github.com/mono/mono/pull/1172")]
+        [SkippableFact]
         public async Task Insert_with_DataSet()
         {
             using var conn = await OpenConnectionAsync();
@@ -94,12 +93,12 @@ namespace OpenGaussConnector.Tests
             var dr2 = new OpenGaussCommand($"SELECT field_int2, field_numeric, field_timestamp FROM {table}", conn).ExecuteReader();
             dr2.Read();
 
-            Assert.AreEqual(4, dr2[0]);
-            Assert.AreEqual(7.3000000M, dr2[1]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, dr2[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(7.3000000M, dr2[1]);
             dr2.Close();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataAdapter_update_return_value()
         {
             using var conn = await OpenConnectionAsync();
@@ -139,10 +138,10 @@ namespace OpenGaussConnector.Tests
             var ds2 = ds.GetChanges()!;
             var daupdate = da.Update(ds2);
 
-            Assert.AreEqual(2, daupdate);
+            Assert.Equal(2, daupdate);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataAdapter_update_return_value2()
         {
             using var conn = await OpenConnectionAsync();
@@ -169,7 +168,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<DBConcurrencyException>(() => da.Update(ds));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Fill_with_empty_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -180,15 +179,15 @@ namespace OpenGaussConnector.Tests
 
             da.Fill(ds);
 
-            Assert.AreEqual(1, ds.Tables.Count);
-            Assert.AreEqual(4, ds.Tables[0].Columns.Count);
-            Assert.AreEqual("field_serial", ds.Tables[0].Columns[0].ColumnName);
-            Assert.AreEqual("field_int2", ds.Tables[0].Columns[1].ColumnName);
-            Assert.AreEqual("field_timestamp", ds.Tables[0].Columns[2].ColumnName);
-            Assert.AreEqual("field_numeric", ds.Tables[0].Columns[3].ColumnName);
+            Assert.Single(ds.Tables);
+            Assert.Equal(4, ds.Tables[0].Columns.Count);
+            Assert.Equal("field_serial", ds.Tables[0].Columns[0].ColumnName);
+            Assert.Equal("field_int2", ds.Tables[0].Columns[1].ColumnName);
+            Assert.Equal("field_timestamp", ds.Tables[0].Columns[2].ColumnName);
+            Assert.Equal("field_numeric", ds.Tables[0].Columns[3].ColumnName);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Fill_add_with_key()
         {
             using var conn = await OpenConnectionAsync();
@@ -209,36 +208,36 @@ field_numeric NUMERIC", out var table);
             var field_timestamp = ds.Tables[0].Columns[2];
             var field_numeric = ds.Tables[0].Columns[3];
 
-            Assert.IsFalse(field_serial.AllowDBNull);
-            Assert.IsTrue(field_serial.AutoIncrement);
-            Assert.AreEqual("field_serial", field_serial.ColumnName);
-            Assert.AreEqual(typeof(int), field_serial.DataType);
-            Assert.AreEqual(0, field_serial.Ordinal);
-            Assert.IsTrue(field_serial.Unique);
+            Assert.False(field_serial.AllowDBNull);
+            Assert.True(field_serial.AutoIncrement);
+            Assert.Equal("field_serial", field_serial.ColumnName);
+            Assert.Equal(typeof(int), field_serial.DataType);
+            Assert.Equal(0, field_serial.Ordinal);
+            Assert.True(field_serial.Unique);
 
-            Assert.IsTrue(field_int2.AllowDBNull);
-            Assert.IsFalse(field_int2.AutoIncrement);
-            Assert.AreEqual("field_int2", field_int2.ColumnName);
-            Assert.AreEqual(typeof(short), field_int2.DataType);
-            Assert.AreEqual(1, field_int2.Ordinal);
-            Assert.IsFalse(field_int2.Unique);
+            Assert.True(field_int2.AllowDBNull);
+            Assert.False(field_int2.AutoIncrement);
+            Assert.Equal("field_int2", field_int2.ColumnName);
+            Assert.Equal(typeof(short), field_int2.DataType);
+            Assert.Equal(1, field_int2.Ordinal);
+            Assert.False(field_int2.Unique);
 
-            Assert.IsTrue(field_timestamp.AllowDBNull);
-            Assert.IsFalse(field_timestamp.AutoIncrement);
-            Assert.AreEqual("field_timestamp", field_timestamp.ColumnName);
-            Assert.AreEqual(typeof(DateTime), field_timestamp.DataType);
-            Assert.AreEqual(2, field_timestamp.Ordinal);
-            Assert.IsFalse(field_timestamp.Unique);
+            Assert.True(field_timestamp.AllowDBNull);
+            Assert.False(field_timestamp.AutoIncrement);
+            Assert.Equal("field_timestamp", field_timestamp.ColumnName);
+            Assert.Equal(typeof(DateTime), field_timestamp.DataType);
+            Assert.Equal(2, field_timestamp.Ordinal);
+            Assert.False(field_timestamp.Unique);
 
-            Assert.IsTrue(field_numeric.AllowDBNull);
-            Assert.IsFalse(field_numeric.AutoIncrement);
-            Assert.AreEqual("field_numeric", field_numeric.ColumnName);
-            Assert.AreEqual(typeof(decimal), field_numeric.DataType);
-            Assert.AreEqual(3, field_numeric.Ordinal);
-            Assert.IsFalse(field_numeric.Unique);
+            Assert.True(field_numeric.AllowDBNull);
+            Assert.False(field_numeric.AutoIncrement);
+            Assert.Equal("field_numeric", field_numeric.ColumnName);
+            Assert.Equal(typeof(decimal), field_numeric.DataType);
+            Assert.Equal(3, field_numeric.Ordinal);
+            Assert.False(field_numeric.Unique);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Fill_add_columns()
         {
             using var conn = await OpenConnectionAsync();
@@ -255,25 +254,24 @@ field_numeric NUMERIC", out var table);
             var field_timestamp = ds.Tables[0].Columns[2];
             var field_numeric = ds.Tables[0].Columns[3];
 
-            Assert.AreEqual("field_serial", field_serial.ColumnName);
-            Assert.AreEqual(typeof(int), field_serial.DataType);
-            Assert.AreEqual(0, field_serial.Ordinal);
+            Assert.Equal("field_serial", field_serial.ColumnName);
+            Assert.Equal(typeof(int), field_serial.DataType);
+            Assert.Equal(0, field_serial.Ordinal);
 
-            Assert.AreEqual("field_int2", field_int2.ColumnName);
-            Assert.AreEqual(typeof(short), field_int2.DataType);
-            Assert.AreEqual(1, field_int2.Ordinal);
+            Assert.Equal("field_int2", field_int2.ColumnName);
+            Assert.Equal(typeof(short), field_int2.DataType);
+            Assert.Equal(1, field_int2.Ordinal);
 
-            Assert.AreEqual("field_timestamp", field_timestamp.ColumnName);
-            Assert.AreEqual(typeof(DateTime), field_timestamp.DataType);
-            Assert.AreEqual(2, field_timestamp.Ordinal);
+            Assert.Equal("field_timestamp", field_timestamp.ColumnName);
+            Assert.Equal(typeof(DateTime), field_timestamp.DataType);
+            Assert.Equal(2, field_timestamp.Ordinal);
 
-            Assert.AreEqual("field_numeric", field_numeric.ColumnName);
-            Assert.AreEqual(typeof(decimal), field_numeric.DataType);
-            Assert.AreEqual(3, field_numeric.Ordinal);
+            Assert.Equal("field_numeric", field_numeric.ColumnName);
+            Assert.Equal(typeof(decimal), field_numeric.DataType);
+            Assert.Equal(3, field_numeric.Ordinal);
         }
 
-        [Test]
-        [MonoIgnore("Bug in mono, submitted pull request: https://github.com/mono/mono/pull/1172")]
+        [SkippableFact]
         public async Task Update_letting_null_field_falue()
         {
             using var conn = await OpenConnectionAsync();
@@ -306,7 +304,7 @@ field_numeric NUMERIC", out var table);
             da.Fill(ds);
 
             var dt = ds.Tables[0];
-            Assert.IsNotNull(dt);
+            Assert.NotNull(dt);
 
             var dr = ds.Tables[0].Rows[ds.Tables[0].Rows.Count - 1];
             dr["field_int2"] = 4;
@@ -318,10 +316,10 @@ field_numeric NUMERIC", out var table);
 
             using var dr2 = new OpenGaussCommand($"SELECT field_int2 FROM {table}", conn).ExecuteReader();
             dr2.Read();
-            Assert.AreEqual(4, dr2["field_int2"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, dr2["field_int2"]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Fill_with_duplicate_column_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -332,7 +330,7 @@ field_numeric NUMERIC", out var table);
             da.Fill(ds);
         }
 
-        [Test]
+        [SkippableFact]
         public Task Update_with_DataSet() => DoUpdateWithDataSet();
 
         public async Task DoUpdateWithDataSet()
@@ -346,12 +344,12 @@ field_numeric NUMERIC", out var table);
             var ds = new DataSet();
             var da = new OpenGaussDataAdapter($"select * from {table}", conn);
             var cb = new OpenGaussCommandBuilder(da);
-            Assert.IsNotNull(cb);
+            Assert.NotNull(cb);
 
             da.Fill(ds);
 
             var dt = ds.Tables[0];
-            Assert.IsNotNull(dt);
+            Assert.NotNull(dt);
 
             var dr = ds.Tables[0].Rows[ds.Tables[0].Rows.Count - 1];
 
@@ -364,10 +362,10 @@ field_numeric NUMERIC", out var table);
 
             using var dr2 = new OpenGaussCommand($"select * from {table}", conn).ExecuteReader();
             dr2.Read();
-            Assert.AreEqual(4, dr2["field_int2"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, dr2["field_int2"]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Insert_with_CommandBuilder_case_sensitive()
         {
             using var conn = await OpenConnectionAsync();
@@ -377,7 +375,7 @@ field_numeric NUMERIC", out var table);
             var ds = new DataSet();
             var da = new OpenGaussDataAdapter($"select * from {table}", conn);
             var builder = new OpenGaussCommandBuilder(da);
-            Assert.IsNotNull(builder);
+            Assert.NotNull(builder);
 
             da.Fill(ds);
 
@@ -393,10 +391,10 @@ field_numeric NUMERIC", out var table);
 
             using var dr2 = new OpenGaussCommand($"select * from {table}", conn).ExecuteReader();
             dr2.Read();
-            Assert.AreEqual(4, dr2[1]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, dr2[1]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Interval_as_TimeSpan()
         {
             using var conn = await OpenConnectionAsync();
@@ -419,7 +417,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             da.Fill(dt);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Interval_as_TimeSpan2()
         {
             using var conn = await OpenConnectionAsync();
@@ -444,7 +442,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             da.Fill(dt);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataAdapter_command_access()
         {
             using var conn = await OpenConnectionAsync();
@@ -452,10 +450,10 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             var da = new OpenGaussDataAdapter();
             da.SelectCommand = command;
             System.Data.Common.DbDataAdapter common = da;
-            Assert.IsNotNull(common.SelectCommand);
+            Assert.NotNull(common.SelectCommand);
         }
 
-        [Test, Description("Makes sure that the INSERT/UPDATE/DELETE commands are auto-populated on OpenGaussDataAdapter")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/179")]
         public async Task Auto_populate_adapter_commands()
         {
@@ -473,28 +471,28 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             row["field_int4"] = 8;
             t.Rows.Add(row);
             da.Update(ds);
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT field_int4 FROM {table}"), Is.EqualTo(8));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await conn.ExecuteScalarAsync($"SELECT field_int4 FROM {table}"));
 
             row["field_int4"] = 9;
             da.Update(ds);
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT field_int4 FROM {table}"), Is.EqualTo(9));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, await conn.ExecuteScalarAsync($"SELECT field_int4 FROM {table}"));
 
             row.Delete();
             da.Update(ds);
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test]
+        [SkippableFact]
         public void Command_builder_quoting()
         {
             var cb = new OpenGaussCommandBuilder();
             const string orig = "some\"column";
             var quoted = cb.QuoteIdentifier(orig);
-            Assert.That(quoted, Is.EqualTo("\"some\"\"column\""));
-            Assert.That(cb.UnquoteIdentifier(quoted), Is.EqualTo(orig));
+            Assert.Equal("\"some\"\"column\"", quoted);
+            Assert.Equal(orig, cb.UnquoteIdentifier(quoted));
         }
 
-        [Test, Description("Makes sure a correct SQL string is built with GetUpdateCommand(true) using correct parameter names and placeholders")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/397")]
         public async Task Get_UpdateCommand()
         {
@@ -522,7 +520,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             da.Update(ds);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Load_DataTable()
         {
             using var conn = await OpenConnectionAsync();
@@ -533,8 +531,8 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             dt.Load(dr);
             dr.Close();
 
-            Assert.AreEqual(5, dt.Columns[0].MaxLength);
-            Assert.AreEqual(5, dt.Columns[1].MaxLength);
+            Assert.Equal(5, dt.Columns[0].MaxLength);
+            Assert.Equal(5, dt.Columns[1].MaxLength);
         }
 
         public Task<IAsyncDisposable> SetupTempTable(OpenGaussConnection conn, out string table)

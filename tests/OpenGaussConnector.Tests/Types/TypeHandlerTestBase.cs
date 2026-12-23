@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
@@ -14,19 +14,15 @@ namespace OpenGaussConnector.Tests.Types
             : base(multiplexingMode)
             => (_opengaussDbType, _typeName) = (opengaussDbType, typeName);
 
-        [Test]
-        [TestCaseSource("TestCases")]
-        public async Task Read(string query, T expected)
+        protected async Task ReadCore(string query, T expected)
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand($"SELECT {query}", conn);
 
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(expected));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
-        [TestCaseSource("TestCases")]
-        public async Task Write(string query, T expected)
+        protected async Task WriteCore(string query, T expected)
         {
             var parameter = new OpenGaussParameter<T>("p", expected);
 
@@ -42,7 +38,7 @@ namespace OpenGaussConnector.Tests.Types
                 Parameters = { parameter }
             };
 
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.True);
+            Assert.True((bool)(await cmd.ExecuteScalarAsync())!);
         }
     }
 }

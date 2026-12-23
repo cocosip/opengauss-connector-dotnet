@@ -5,29 +5,29 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 #pragma warning disable 8602 // Warning should be removable after rc2 (https://github.com/dotnet/runtime/pull/42215)
 
 namespace OpenGaussConnector.Tests
 {
-    public class SchemaTests : SyncOrAsyncTestBase
+    public abstract class SchemaTests : SyncOrAsyncTestBase
     {
         //[Test]
         public async Task MetaDataCollections()
         {
             using var conn = OpenConnection();
             var metaDataCollections = await GetSchema(conn, DbMetaDataCollectionNames.MetaDataCollections);
-            Assert.That(metaDataCollections.Rows, Has.Count.GreaterThan(0));
+            Assert.True(metaDataCollections.Rows.Count > 0);
             foreach (var row in metaDataCollections.Rows.OfType<DataRow>())
             {
                 var collectionName = (string)row!["CollectionName"];
-                Assert.That(conn.GetSchema(collectionName), Is.Not.Null, $"Collection {collectionName} advertise in MetaDataCollections but is null");
+                Assert.NotNull(conn.GetSchema(collectionName));
             }
         }
 
-        [Test, Description("Calling GetSchema() without a parameter should be the same as passing MetaDataCollections")]
+        [SkippableFact]
         public async Task No_parameter()
         {
             using var conn = OpenConnection();
@@ -41,10 +41,10 @@ namespace OpenGaussConnector.Tests
                 .Cast<DataRow>()
                 .Select(r => (string)r["CollectionName"])
                 .ToList();
-            Assert.That(collections1, Is.EquivalentTo(collections2));
+            Assert.Equivalent(collections2, collections1);
         }
 
-        [Test, Description("Calling GetSchema(collectionName [, restrictions]) case insensive collectionName can be used")]
+        [SkippableFact]
         public async Task Case_insensitive_collection_name()
         {
             using var conn = OpenConnection();
@@ -90,15 +90,15 @@ namespace OpenGaussConnector.Tests
                 .Select(r => (string)r["CollectionName"])
                 .ToList();
 
-            Assert.That(collections1, Is.EquivalentTo(collections2));
-            Assert.That(collections1, Is.EquivalentTo(collections3));
-            Assert.That(collections1, Is.EquivalentTo(collections4));
-            Assert.That(collections1, Is.EquivalentTo(collections5));
-            Assert.That(collections1, Is.EquivalentTo(collections6));
-            Assert.That(collections1, Is.EquivalentTo(collections7));
+            Assert.Equivalent(collections2, collections1);
+            Assert.Equivalent(collections3, collections1);
+            Assert.Equivalent(collections4, collections1);
+            Assert.Equivalent(collections5, collections1);
+            Assert.Equivalent(collections6, collections1);
+            Assert.Equivalent(collections7, collections1);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataSourceInformation()
         {
             using var conn = OpenConnection();
@@ -106,25 +106,24 @@ namespace OpenGaussConnector.Tests
             var metadata = dataTable.Rows
                 .Cast<DataRow>()
                 .Single(r => r["CollectionName"].Equals("DataSourceInformation"));
-            Assert.That(metadata["NumberOfRestrictions"], Is.Zero);
-            Assert.That(metadata["NumberOfIdentifierParts"], Is.Zero);
+            Assert.Equal(0, metadata["NumberOfRestrictions"]);
+            Assert.Equal(0, metadata["NumberOfIdentifierParts"]);
 
             var dataSourceInfo = await GetSchema(conn, DbMetaDataCollectionNames.DataSourceInformation);
             var row = dataSourceInfo.Rows.Cast<DataRow>().Single();
 
-            Assert.That(row["DataSourceProductName"], Is.EqualTo("OpenGauss"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("OpenGauss", row["DataSourceProductName"]);
 
             var pgVersion = conn.PostgreSqlVersion;
-            Assert.That(row["DataSourceProductVersion"], Is.EqualTo(pgVersion.ToString()));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(pgVersion.ToString(), row["DataSourceProductVersion"]);
 
             var parsedNormalizedVersion = Version.Parse((string)row["DataSourceProductVersionNormalized"]);
-            Assert.That(parsedNormalizedVersion, Is.EqualTo(conn.PostgreSqlVersion));
+            Assert.Equal(conn.PostgreSqlVersion, parsedNormalizedVersion);
 
-            Assert.That(Regex.Match("\"some_identifier\"", (string)row["QuotedIdentifierPattern"]).Groups[1].Value,
-                Is.EqualTo("some_identifier"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("some_identifier", Regex.Match("\"some_identifier\"", (string)row["QuotedIdentifierPattern"]).Groups[1].Value);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataTypes()
         {
             using var conn = OpenConnection();
@@ -143,77 +142,76 @@ namespace OpenGaussConnector.Tests
             var metadata = dataTable.Rows
                 .Cast<DataRow>()
                 .Single(r => r["CollectionName"].Equals("DataTypes"));
-            Assert.That(metadata["NumberOfRestrictions"], Is.EqualTo(1));
-            Assert.That(metadata["NumberOfIdentifierParts"], Is.Zero);
+            Assert.Equal(1, metadata["NumberOfRestrictions"]);
+            Assert.Equal(0, metadata["NumberOfIdentifierParts"]);
 
             var dataTypes = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes);
 
             var intRow = dataTypes.Rows.Cast<DataRow>().Single(r => r["TypeName"].Equals("integer"));
-            Assert.That(intRow["DataType"], Is.EqualTo("System.Int32"));
-            Assert.That(intRow["ProviderDbType"], Is.EqualTo((int)OpenGaussDbType.Integer));
-            Assert.That(intRow["IsUnsigned"], Is.False);
-            Assert.That(intRow["OID"], Is.EqualTo(23));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("System.Int32", intRow["DataType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual((int)OpenGaussDbType.Integer, intRow["ProviderDbType"]);
+            Assert.False((bool)intRow["IsUnsigned"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(23, intRow["OID"]);
 
             var textRow = dataTypes.Rows.Cast<DataRow>().Single(r => r["TypeName"].Equals("text"));
-            Assert.That(textRow["DataType"], Is.EqualTo("System.String"));
-            Assert.That(textRow["ProviderDbType"], Is.EqualTo((int)OpenGaussDbType.Text));
-            Assert.That(textRow["IsUnsigned"], Is.SameAs(DBNull.Value));
-            Assert.That(textRow["OID"], Is.EqualTo(25));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("System.String", textRow["DataType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual((int)OpenGaussDbType.Text, textRow["ProviderDbType"]);
+            Assert.Same(DBNull.Value, textRow["IsUnsigned"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(25, textRow["OID"]);
 
             var numericRow = dataTypes.Rows.Cast<DataRow>().Single(r => r["TypeName"].Equals("numeric"));
-            Assert.That(numericRow["DataType"], Is.EqualTo("System.Decimal"));
-            Assert.That(numericRow["ProviderDbType"], Is.EqualTo((int)OpenGaussDbType.Numeric));
-            Assert.That(numericRow["IsUnsigned"], Is.False);
-            Assert.That(numericRow["OID"], Is.EqualTo(1700));
-            Assert.That(numericRow["CreateFormat"], Is.EqualTo("NUMERIC({0},{1})"));
-            Assert.That(numericRow["CreateParameters"], Is.EqualTo("precision, scale"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("System.Decimal", numericRow["DataType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual((int)OpenGaussDbType.Numeric, numericRow["ProviderDbType"]);
+            Assert.False((bool)numericRow["IsUnsigned"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1700, numericRow["OID"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("NUMERIC({0},{1})", numericRow["CreateFormat"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("precision, scale", numericRow["CreateParameters"]);
 
             var intArrayRow = dataTypes.Rows.Cast<DataRow>().Single(r => r["TypeName"].Equals("integer[]"));
-            Assert.That(intArrayRow["DataType"], Is.EqualTo("System.Int32[]"));
-            Assert.That(intArrayRow["ProviderDbType"], Is.EqualTo((int)(OpenGaussDbType.Integer | OpenGaussDbType.Array)));
-            Assert.That(intArrayRow["OID"], Is.EqualTo(1007));
-            Assert.That(intArrayRow["CreateFormat"], Is.EqualTo("INTEGER[]"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("System.Int32[]", intArrayRow["DataType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual((int)(OpenGaussDbType.Integer | OpenGaussDbType.Array), intArrayRow["ProviderDbType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1007, intArrayRow["OID"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("INTEGER[]", intArrayRow["CreateFormat"]);
 
             var numericArrayRow = dataTypes.Rows.Cast<DataRow>().Single(r => r["TypeName"].Equals("numeric[]"));
-            Assert.That(numericArrayRow["CreateFormat"], Is.EqualTo("NUMERIC({0},{1})[]"));
-            Assert.That(numericArrayRow["CreateParameters"], Is.EqualTo("precision, scale"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("NUMERIC({0},{1})[]", numericArrayRow["CreateFormat"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("precision, scale", numericArrayRow["CreateParameters"]);
 
             var intRangeRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith("int4range"));
-            Assert.That(intRangeRow["DataType"], Does.StartWith("OpenGaussConnector.Types.OpenGaussRange`1[[System.Int32"));
-            Assert.That(intRangeRow["ProviderDbType"], Is.EqualTo((int)(OpenGaussDbType.Integer | OpenGaussDbType.Range)));
-            Assert.That(intRangeRow["OID"], Is.EqualTo(3904));
+            Assert.StartsWith("OpenGaussConnector.Types.OpenGaussRange`1[[System.Int32", (string)intRangeRow["DataType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual((int)(OpenGaussDbType.Integer | OpenGaussDbType.Range), intRangeRow["ProviderDbType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(3904, intRangeRow["OID"]);
 
             var enumRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith("." + enumName));
-            Assert.That(enumRow["DataType"], Is.EqualTo("OpenGaussConnector.Tests.SchemaTests+TestEnum"));
-            Assert.That(enumRow["ProviderDbType"], Is.SameAs(DBNull.Value));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("OpenGaussConnector.Tests.SchemaTests+TestEnum", enumRow["DataType"]);
+            Assert.Same(DBNull.Value, enumRow["ProviderDbType"]);
 
             var compositeRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith("." + compositeName));
-            Assert.That(compositeRow["DataType"], Is.EqualTo("OpenGaussConnector.Tests.SchemaTests+TestComposite"));
-            Assert.That(compositeRow["ProviderDbType"], Is.SameAs(DBNull.Value));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("OpenGaussConnector.Tests.SchemaTests+TestComposite", compositeRow["DataType"]);
+            Assert.Same(DBNull.Value, compositeRow["ProviderDbType"]);
 
             var domainRow = dataTypes.Rows.Cast<DataRow>().Single(r => ((string)r["TypeName"]).EndsWith("." + domainName));
-            Assert.That(domainRow["DataType"], Is.EqualTo("System.String"));
-            Assert.That(domainRow["ProviderDbType"], Is.EqualTo((int)OpenGaussDbType.Text));
-            Assert.That(domainRow["IsBestMatch"], Is.False);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("System.String", domainRow["DataType"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual((int)OpenGaussDbType.Text, domainRow["ProviderDbType"]);
+            Assert.False((bool)domainRow["IsBestMatch"]);
 
             var restricted = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes, new[] { "INTEGER" });
-            Assert.That(restricted.Rows, Has.Count.EqualTo(1));
-            Assert.That(restricted.Rows[0]["TypeName"], Is.EqualTo("integer"));
+            Assert.Equal(1, restricted.Rows.Count);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("integer", restricted.Rows[0]["TypeName"]);
 
             var pattern = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes, new[] { "integer%" });
-            Assert.That(pattern.Rows.Cast<DataRow>().All(r => ((string)r["TypeName"]).StartsWith("integer")),
-                Is.True);
-            Assert.That(pattern.Rows.Cast<DataRow>().Any(r => ((string)r["TypeName"]).Contains("[]")), Is.True);
+            Assert.True(pattern.Rows.Cast<DataRow>().All(r => ((string)r["TypeName"]).StartsWith("integer")));
+            Assert.Contains(pattern.Rows.Cast<DataRow>(), r => ((string)r["TypeName"]).Contains("[]"));
 
             var noMatch = await GetSchema(conn, DbMetaDataCollectionNames.DataTypes, new[] { "no_such_type" });
-            Assert.That(noMatch.Rows, Is.Empty);
+            Assert.Empty(noMatch.Rows);
         }
 
         enum TestEnum { A, B };
 
         class TestComposite { public int A { get; set; } }
 
-        [Test]
+        [SkippableFact]
         public async Task Columns_identity_generated_and_comment()
         {
             using var conn = OpenConnection();
@@ -235,17 +233,17 @@ CREATE TABLE {table} (
                 var rows = columns.Rows.Cast<DataRow>().ToList();
 
                 var id = rows.Single(r => (string)r["column_name"] == "id");
-                Assert.That(id["is_identity"], Is.EqualTo("YES"));
-                Assert.That(id["identity_generation"], Is.EqualTo("ALWAYS"));
+                Assert.Equal("YES", id["is_identity"]);
+                Assert.Equal("ALWAYS", id["identity_generation"]);
 
                 var a = rows.Single(r => (string)r["column_name"] == "a");
-                Assert.That(a["is_identity"], Is.EqualTo("NO"));
-                Assert.That(a["is_generated"], Is.EqualTo("NEVER"));
-                Assert.That(a["column_comment"], Is.EqualTo("hello comment"));
+                Assert.Equal("NO", a["is_identity"]);
+                Assert.Equal("NEVER", a["is_generated"]);
+                Assert.Equal("hello comment", a["column_comment"]);
 
                 var b = rows.Single(r => (string)r["column_name"] == "b");
-                Assert.That(b["is_generated"], Is.EqualTo("ALWAYS"));
-                Assert.That((string)b["generation_expression"], Does.Contain("a"));
+                Assert.Equal("ALWAYS", b["is_generated"]);
+                Assert.Contains("a", (string)b["generation_expression"]);
             }
             finally
             {
@@ -253,37 +251,38 @@ CREATE TABLE {table} (
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Extensions()
         {
             using var conn = OpenConnection();
             var extensions = await GetSchema(conn, "Extensions");
-            Assert.That(extensions.Rows.Cast<DataRow>().Any(r => (string)r["extension_name"] == "plpgsql"), Is.True);
+            Assert.Contains(extensions.Rows.Cast<DataRow>(), r => (string)r["extension_name"] == "plpgsql");
 
             var restricted = await GetSchema(conn, "Extensions", new[] { "plpgsql" });
-            Assert.That(restricted.Rows, Has.Count.EqualTo(1));
-            Assert.That(restricted.Rows[0]["extension_version"], Is.Not.Null.And.Not.Empty);
-            Assert.That(restricted.Rows[0]["extension_schema"], Is.EqualTo("pg_catalog"));
+            Assert.Equal(1, restricted.Rows.Count);
+            Assert.NotNull(restricted.Rows[0]["extension_version"]);
+            Assert.NotEmpty((string)restricted.Rows[0]["extension_version"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("pg_catalog", restricted.Rows[0]["extension_schema"]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Users_and_Databases()
         {
             using var conn = OpenConnection();
             var currentUser = (string)conn.ExecuteScalar("SELECT current_user")!;
 
             var users = await GetSchema(conn, "Users");
-            Assert.That(users.Rows.Cast<DataRow>().Any(r => (string)r["user_name"] == currentUser), Is.True);
+            Assert.Contains(users.Rows.Cast<DataRow>(), r => (string)r["user_name"] == currentUser);
 
             var databases = await GetSchema(conn, "Databases");
-            Assert.That(databases.Rows.Cast<DataRow>().Any(r => (string)r["database_name"] == conn.Database), Is.True);
+            Assert.Contains(databases.Rows.Cast<DataRow>(), r => (string)r["database_name"] == conn.Database);
 
             var restricted = await GetSchema(conn, "Databases", new[] { conn.Database });
-            Assert.That(restricted.Rows, Has.Count.EqualTo(1));
-            Assert.That(restricted.Rows[0]["database_name"], Is.EqualTo(conn.Database));
+            Assert.Equal(1, restricted.Rows.Count);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(conn.Database, restricted.Rows[0]["database_name"]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Sequences()
         {
             using var conn = OpenConnection();
@@ -296,18 +295,18 @@ CREATE TABLE {table} (
                 var schema = (string)conn.ExecuteScalar("SELECT current_schema()")!;
                 var sequences = await GetSchema(conn, "Sequences",
                     new[] { conn.Database, schema, name });
-                Assert.That(sequences.Rows, Has.Count.EqualTo(1));
+                Assert.Equal(1, sequences.Rows.Count);
                 var row = sequences.Rows[0];
-                Assert.That(row["sequence_name"], Is.EqualTo(name));
-                Assert.That(row["sequence_schema"], Is.EqualTo(schema));
-                Assert.That(row["start_value"], Is.EqualTo(5L));
-                Assert.That(row["increment"], Is.EqualTo(2L));
-                Assert.That(row["minimum_value"], Is.EqualTo(1L));
-                Assert.That(row["maximum_value"], Is.EqualTo(100L));
-                Assert.That(row["cache_value"], Is.EqualTo(3L));
-                Assert.That(row["cycle_option"], Is.EqualTo("YES"));
-                Assert.That(row["last_value"], Is.EqualTo(5L));
-                Assert.That(row["is_called"], Is.False);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(name, row["sequence_name"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(schema, row["sequence_schema"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5L, row["start_value"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2L, row["increment"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1L, row["minimum_value"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(100L, row["maximum_value"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(3L, row["cache_value"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("YES", row["cycle_option"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5L, row["last_value"]);
+                Assert.False((bool)row["is_called"]);
             }
             finally
             {
@@ -315,31 +314,31 @@ CREATE TABLE {table} (
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Restrictions()
         {
             using var conn = OpenConnection();
             var restrictions = await GetSchema(conn, DbMetaDataCollectionNames.Restrictions);
-            Assert.That(restrictions.Rows, Has.Count.GreaterThan(0));
+            Assert.True(restrictions.Rows.Count > 0);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ReservedWords()
         {
             using var conn = OpenConnection();
             var reservedWords = await GetSchema(conn, DbMetaDataCollectionNames.ReservedWords);
-            Assert.That(reservedWords.Rows, Has.Count.GreaterThan(0));
+            Assert.True(reservedWords.Rows.Count > 0);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ForeignKeys()
         {
             using var conn = OpenConnection();
             var dt = await GetSchema(conn, "ForeignKeys");
-            Assert.IsNotNull(dt);
+            Assert.NotNull(dt);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ParameterMarkerFormat()
         {
             using var conn = OpenConnection();
@@ -354,7 +353,7 @@ CREATE TABLE {table} (
                                     string.Format(parameterMarkerFormat, parameterName);
             command.Parameters.Add(new OpenGaussParameter(parameterName, 4));
             using var reader = command.ExecuteReader();
-            Assert.IsTrue(reader.Read());
+            Assert.True(reader.Read());
             // This is OK, when no exceptions are occurred.
         }
 
@@ -367,30 +366,31 @@ CREATE TABLE {table} (
             var rows = dataTable.Rows.Cast<DataRow>().ToList();
 
             var explicitBoth = rows.Single(r => (string)r["column_name"] == "explicit_both");
-            Assert.That(explicitBoth["numeric_precision"], Is.EqualTo(10));
-            Assert.That(explicitBoth["numeric_scale"], Is.EqualTo(2));
+            Assert.Equal(10, explicitBoth["numeric_precision"]);
+            Assert.Equal(2, explicitBoth["numeric_scale"]);
 
             var explicitPrecision = rows.Single(r => (string)r["column_name"] == "explicit_precision");
-            Assert.That(explicitPrecision["numeric_precision"], Is.EqualTo(10));
-            Assert.That(explicitPrecision["numeric_scale"], Is.EqualTo(0)); // Not good
+            Assert.Equal(10, explicitPrecision["numeric_precision"]);
+            Assert.Equal(0, explicitPrecision["numeric_scale"]); // Not good
 
             // Consider exposing actual precision/scale even for implicit
             var implicitBoth = rows.Single(r => (string)r["column_name"] == "implicit_both");
-            Assert.That(implicitBoth["numeric_precision"], Is.EqualTo(DBNull.Value));
-            Assert.That(implicitBoth["numeric_scale"], Is.EqualTo(DBNull.Value));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, implicitBoth["numeric_precision"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, implicitBoth["numeric_scale"]);
 
             var integer = rows.Single(r => (string)r["column_name"] == "integer");
-            Assert.That(integer["numeric_precision"], Is.EqualTo(32));
-            Assert.That(integer["numeric_scale"], Is.EqualTo(0));
+            Assert.Equal(32, integer["numeric_precision"]);
+            Assert.Equal(0, integer["numeric_scale"]);
 
             var text = rows.Single(r => (string)r["column_name"] == "text");
-            Assert.That(text["numeric_precision"], Is.EqualTo(DBNull.Value));
-            Assert.That(text["numeric_scale"], Is.EqualTo(DBNull.Value));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, text["numeric_precision"]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, text["numeric_scale"]);
 
 
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1831")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1831")]
         public async Task No_system_tables()
         {
             using (var conn = OpenConnection())
@@ -400,8 +400,8 @@ CREATE TABLE {table} (
                     .Cast<DataRow>()
                     .Select(r => (string)r["TABLE_NAME"])
                     .ToList();
-                Assert.That(tables, Does.Not.Contain("pg_type"));  // schema pg_catalog
-                Assert.That(tables, Does.Not.Contain("tables"));   // schema information_schema
+                Assert.DoesNotContain("pg_type", tables);  // schema pg_catalog
+                Assert.DoesNotContain("tables", tables);   // schema information_schema
             }
 
             using (var conn = OpenConnection())
@@ -411,12 +411,12 @@ CREATE TABLE {table} (
                     .Cast<DataRow>()
                     .Select(r => (string)r["TABLE_NAME"])
                     .ToList();
-                Assert.That(views, Does.Not.Contain("pg_user"));  // schema pg_catalog
-                Assert.That(views, Does.Not.Contain("views"));    // schema information_schema
+                Assert.DoesNotContain("pg_user", views);  // schema pg_catalog
+                Assert.DoesNotContain("views", views);    // schema information_schema
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task GetSchema_with_restrictions()
         {
             // We can't use temporary tables because GetSchema filters out that in WHERE clause.
@@ -431,7 +431,7 @@ CREATE TABLE {table} (
                     var dt = await GetSchema(conn, "Tables", restrictions);
                     foreach (var row in dt.Rows.OfType<DataRow>())
                     {
-                        Assert.That(row["table_name"], Is.EqualTo("data"));
+                        OpenGaussConnector.Tests.TestUtil.AssertValueEqual("data", row["table_name"]);
                     }
                 }
                 finally
@@ -451,7 +451,7 @@ CREATE TABLE {table} (
                     var dt = await GetSchema(conn, "Views", restrictions);
                     foreach (var row in dt.Rows.OfType<DataRow>())
                     {
-                        Assert.That(row["table_name"], Is.EqualTo("view"));
+                        OpenGaussConnector.Tests.TestUtil.AssertValueEqual("view", row["table_name"]);
                     }
                 }
                 finally
@@ -461,7 +461,7 @@ CREATE TABLE {table} (
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Primary_key()
         {
             using var conn = OpenConnection();
@@ -475,10 +475,10 @@ ALTER TABLE primary_key_data ADD PRIMARY KEY (id);");
                 var dataTable = await GetSchema(conn, "CONSTRAINTCOLUMNS", restrictions);
                 var column = dataTable.Rows.Cast<DataRow>().Single();
 
-                Assert.That(column["table_schema"], Is.EqualTo("gaussdb"));
-                Assert.That(column["table_name"], Is.EqualTo("primary_key_data"));
-                Assert.That(column["column_name"], Is.EqualTo("id"));
-                Assert.That(column["constraint_type"], Is.EqualTo("PRIMARY KEY"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("gaussdb", column["table_schema"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("primary_key_data", column["table_name"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("id", column["column_name"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("PRIMARY KEY", column["constraint_type"]);
             }
             finally
             {
@@ -486,7 +486,7 @@ ALTER TABLE primary_key_data ADD PRIMARY KEY (id);");
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Primary_key_composite()
         {
             using var conn = OpenConnection();
@@ -501,12 +501,12 @@ ALTER TABLE data ADD PRIMARY KEY (id1, id2);");
                 var columns = dataTable.Rows.Cast<DataRow>()
                     .OrderBy(r => r["ordinal_number"]).ToList();
 
-                Assert.That(columns.All(r => r["table_schema"].Equals("gaussdb")));
-                Assert.That(columns.All(r => r["table_name"].Equals("data")));
-                Assert.That(columns.All(r => r["constraint_type"].Equals("PRIMARY KEY")));
+                Assert.True(columns.All(r => r["table_schema"].Equals("gaussdb")));
+                Assert.True(columns.All(r => r["table_name"].Equals("data")));
+                Assert.True(columns.All(r => r["constraint_type"].Equals("PRIMARY KEY")));
 
-                Assert.That(columns[0]["column_name"], Is.EqualTo("id1"));
-                Assert.That(columns[1]["column_name"], Is.EqualTo("id2"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("id1", columns[0]["column_name"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("id2", columns[1]["column_name"]);
             }
             finally
             {
@@ -514,7 +514,7 @@ ALTER TABLE data ADD PRIMARY KEY (id1, id2);");
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Unique_constraint()
         {
             using var conn = OpenConnection();
@@ -534,7 +534,7 @@ ALTER TABLE data ADD UNIQUE (f1, f2);");
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Unique_index_composite()
         {
             using var conn = OpenConnection();
@@ -551,31 +551,31 @@ CREATE UNIQUE INDEX idx_unique ON data (f1, f2);
                 var dataTable = await GetSchema(conn, "INDEXES", restrictions);
                 var index = dataTable.Rows.Cast<DataRow>().Single();
 
-                Assert.That(index["table_schema"], Is.EqualTo("gaussdb"));
-                Assert.That(index["table_name"], Is.EqualTo("data"));
-                Assert.That(index["index_name"], Is.EqualTo("idx_unique"));
-                Assert.That(index["type_desc"], Is.EqualTo(""));
+                Assert.Equal("gaussdb", index["table_schema"]);
+                Assert.Equal("data", index["table_name"]);
+                Assert.Equal("idx_unique", index["index_name"]);
+                Assert.Equal("", index["type_desc"]);
 
                 string[] indexColumnRestrictions = { null!, null!, "data" };
                 var dataTable2 = await GetSchema(conn, "INDEXCOLUMNS", indexColumnRestrictions);
                 var columns = dataTable2.Rows.Cast<DataRow>().ToList();
 
-                Assert.That(columns.All(r => r["constraint_catalog"].Equals(database)));
-                Assert.That(columns.All(r => r["constraint_schema"].Equals("gaussdb")));
-                Assert.That(columns.All(r => r["constraint_name"].Equals("idx_unique")));
-                Assert.That(columns.All(r => r["table_catalog"].Equals(database)));
-                Assert.That(columns.All(r => r["table_schema"].Equals("gaussdb")));
-                Assert.That(columns.All(r => r["table_name"].Equals("data")));
-                Assert.That(columns.All(r => r["index_name"].Equals("idx_unique")));
+                Assert.True(columns.All(r => r["constraint_catalog"].Equals(database)));
+                Assert.True(columns.All(r => r["constraint_schema"].Equals("gaussdb")));
+                Assert.True(columns.All(r => r["constraint_name"].Equals("idx_unique")));
+                Assert.True(columns.All(r => r["table_catalog"].Equals(database)));
+                Assert.True(columns.All(r => r["table_schema"].Equals("gaussdb")));
+                Assert.True(columns.All(r => r["table_name"].Equals("data")));
+                Assert.True(columns.All(r => r["index_name"].Equals("idx_unique")));
 
-                Assert.That(columns[0]["column_name"], Is.EqualTo("f1"));
-                Assert.That(columns[1]["column_name"], Is.EqualTo("f2"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("f1", columns[0]["column_name"]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("f2", columns[1]["column_name"]);
 
-                string[] indexColumnRestrictions3 = { (string) database! , "gaussdb", "data", "idx_unique", "f1" };
+                string[] indexColumnRestrictions3 = { (string)database!, "gaussdb", "data", "idx_unique", "f1" };
                 var dataTable3 = await GetSchema(conn, "INDEXCOLUMNS", indexColumnRestrictions3);
                 var columns3 = dataTable3.Rows.Cast<DataRow>().ToList();
-                Assert.That(columns3.Count, Is.EqualTo(1));
-                Assert.That(columns3.Single()["column_name"], Is.EqualTo("f1"));
+                Assert.Single(columns3);
+                Assert.Equal("f1", columns3.Single()["column_name"]);
             }
             finally
             {
@@ -673,4 +673,14 @@ CREATE TABLE types_table
         async Task<DataTable> GetSchema(OpenGaussConnection conn, string collectionName, string?[] restrictions)
             => IsAsync ? await conn.GetSchemaAsync(collectionName, restrictions) : conn.GetSchema(collectionName, restrictions);
     }
+    public class SchemaTests_Case0 : SchemaTests
+    {
+        public SchemaTests_Case0() : base(SyncOrAsync.Sync) { }
+    }
+
+    public class SchemaTests_Case1 : SchemaTests
+    {
+        public SchemaTests_Case1() : base(SyncOrAsync.Async) { }
+    }
+
 }

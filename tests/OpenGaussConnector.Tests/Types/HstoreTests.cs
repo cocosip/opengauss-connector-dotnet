@@ -2,21 +2,22 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    public class HstoreTests : MultiplexingTestBase
+    public abstract class HstoreTests : MultiplexingTestBase
+    , IAsyncLifetime
     {
-        [Test]
+        [SkippableFact]
         public async Task Basic()
         {
             using var conn = await OpenConnectionAsync();
 
-            var expected = new Dictionary<string, string?> {
+            var expected = new Dictionary<string, string> {
                 {"a", "3"},
-                {"b", null},
+                {"b", null!},
                 {"cd", "hello"}
             };
 
@@ -28,18 +29,18 @@ namespace OpenGaussConnector.Tests.Types
             reader.Read();
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(Dictionary<string, string>)));
-                Assert.That(reader.GetFieldValue<Dictionary<string, string>>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldValue<IDictionary<string, string>>(i), Is.EqualTo(expected));
+                Assert.Equal(typeof(Dictionary<string, string>), reader.GetFieldType(i));
+                Assert.Equal(expected, reader.GetFieldValue<Dictionary<string, string>>(i));
+                Assert.Equal(expected, reader.GetFieldValue<IDictionary<string, string>>(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Empty()
         {
             using var conn = await OpenConnectionAsync();
 
-            var expected = new Dictionary<string, string?>();
+            var expected = new Dictionary<string, string>();
 
             using var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
             cmd.Parameters.AddWithValue("p1", OpenGaussDbType.Hstore, expected);
@@ -49,13 +50,13 @@ namespace OpenGaussConnector.Tests.Types
             reader.Read();
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(Dictionary<string, string>)));
-                Assert.That(reader.GetFieldValue<Dictionary<string, string>>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldValue<IDictionary<string, string>>(i), Is.EqualTo(expected));
+                Assert.Equal(typeof(Dictionary<string, string>), reader.GetFieldType(i));
+                Assert.Equal(expected, reader.GetFieldValue<Dictionary<string, string>>(i));
+                Assert.Equal(expected, reader.GetFieldValue<IDictionary<string, string>>(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task ImmutableDictionary()
         {
             using var conn = await OpenConnectionAsync();
@@ -74,13 +75,12 @@ namespace OpenGaussConnector.Tests.Types
             reader.Read();
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(Dictionary<string, string>)));
-                Assert.That(reader.GetFieldValue<ImmutableDictionary<string, string?>>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldValue<ImmutableDictionary<string, string?>>(i), Is.EqualTo(expected));
+                Assert.Equal(typeof(Dictionary<string, string>), reader.GetFieldType(i));
+                Assert.Equal(expected, reader.GetFieldValue<ImmutableDictionary<string, string?>>(i));
+                Assert.Equal(expected, reader.GetFieldValue<ImmutableDictionary<string, string?>>(i));
             }
         }
 
-        [OneTimeSetUp]
         public async Task SetUp()
         {
             using var conn = await OpenConnectionAsync();
@@ -88,6 +88,26 @@ namespace OpenGaussConnector.Tests.Types
             await TestUtil.EnsureExtensionAsync(conn, "hstore", "9.1");
         }
 
-        public HstoreTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public HstoreTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
+
+        public async Task InitializeAsync()
+        {
+            await SetUp();
+        }
+
+        public Task DisposeAsync()
+        {
+            return Task.CompletedTask;
+        }
     }
+    public class HstoreTests_Case0 : HstoreTests
+    {
+        public HstoreTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class HstoreTests_Case1 : HstoreTests
+    {
+        public HstoreTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

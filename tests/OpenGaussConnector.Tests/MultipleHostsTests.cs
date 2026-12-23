@@ -2,7 +2,7 @@
 using OpenGaussConnector;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.Tests.Support;
-using NUnit.Framework;
+using Xunit;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -19,10 +19,9 @@ using static OpenGaussConnector.Tests.TestUtil;
 
 namespace OpenGaussConnector.Tests
 {
-    [Timeout(60000)]
     public class MultipleHostsTests : TestBase
     {
-        static readonly object[] MyCases =
+        public static readonly object[][] MyCases =
         {
             new object[] { "standby",        new[] { Primary,         Standby         }, 1 },
             new object[] { "standby",        new[] { PrimaryReadOnly, Standby         }, 1 },
@@ -43,8 +42,8 @@ namespace OpenGaussConnector.Tests
             new object[] { "read-only",      new[] { PrimaryReadOnly, Standby         }, 0 }
         };
 
-        [Test]
-        [TestCaseSource(nameof(MyCases))]
+        [SkippableTheory(Timeout = 60000)]
+        [MemberData(nameof(MyCases))]
         public async Task Connect_to_correct_host_pooled(string targetSessionAttributes, MockState[] servers, int expectedServer)
         {
             var postmasters = servers.Select(s => PgPostmasterMock.Start(state: s)).ToArray();
@@ -61,14 +60,14 @@ namespace OpenGaussConnector.Tests
             using var pool = CreateTempPool(connectionStringBuilder, out var connectionString);
             await using var conn = await OpenConnectionAsync(connectionString);
 
-            Assert.That(conn.Port, Is.EqualTo(postmasters[expectedServer].Port));
+            Assert.Equal(postmasters[expectedServer].Port, conn.Port);
 
             for (var i = 0; i <= expectedServer; i++)
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [Test]
-        [TestCaseSource(nameof(MyCases))]
+        [SkippableTheory(Timeout = 60000)]
+        [MemberData(nameof(MyCases))]
         public async Task Connect_to_correct_host_unpooled(string targetSessionAttributes, MockState[] servers, int expectedServer)
         {
             var postmasters = servers.Select(s => PgPostmasterMock.Start(state: s)).ToArray();
@@ -85,16 +84,16 @@ namespace OpenGaussConnector.Tests
             using var pool = CreateTempPool(connectionStringBuilder, out var connectionString);
             await using var conn = await OpenConnectionAsync(connectionString);
 
-            Assert.That(conn.Port, Is.EqualTo(postmasters[expectedServer].Port));
+            Assert.Equal(postmasters[expectedServer].Port, conn.Port);
 
             for (var i = 0; i <= expectedServer; i++)
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [Test]
-        [TestCaseSource(nameof(MyCases))]
+        [SkippableTheory(Timeout = 60000)]
+        [MemberData(nameof(MyCases))]
         public async Task Connect_to_correct_host_with_available_idle(
-            string targetSessionAttributes, MockState[] servers, int expectedServer)
+    string targetSessionAttributes, MockState[] servers, int expectedServer)
         {
             var postmasters = servers.Select(s => PgPostmasterMock.Start(state: s)).ToArray();
             await using var __ = new DisposableWrapper(postmasters);
@@ -128,17 +127,17 @@ namespace OpenGaussConnector.Tests
 
             await using var conn = await OpenConnectionAsync(connectionString);
 
-            Assert.That(conn.Port, Is.EqualTo(postmasters[expectedServer].Port));
+            Assert.Equal(postmasters[expectedServer].Port, conn.Port);
 
             for (var i = 0; i <= expectedServer; i++)
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [Test]
-        [TestCase("standby",   new[] { Primary,         Primary })]
-        [TestCase("primary",   new[] { Standby,         Standby })]
-        [TestCase("read-write", new[] { PrimaryReadOnly, Standby })]
-        [TestCase("read-only",  new[] { Primary,         Primary })]
+        [SkippableTheory(Timeout = 60000)]
+        [InlineData("standby", new[] { Primary, Primary })]
+        [InlineData("primary", new[] { Standby, Standby })]
+        [InlineData("read-write", new[] { PrimaryReadOnly, Standby })]
+        [InlineData("read-only", new[] { Primary, Primary })]
         public async Task Valid_host_not_found(string targetSessionAttributes, MockState[] servers)
         {
             var postmasters = servers.Select(s => PgPostmasterMock.Start(state: s)).ToArray();
@@ -153,16 +152,15 @@ namespace OpenGaussConnector.Tests
 
             using var pool = CreateTempPool(connectionStringBuilder.ConnectionString, out var connectionString);
 
-            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await OpenConnectionAsync(connectionString))!;
-            Assert.That(exception.Message, Is.EqualTo("No suitable host was found."));
-            Assert.That(exception.InnerException, Is.Null);
+            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await OpenConnectionAsync(connectionString)).GetAwaiter().GetResult()!;
+            Assert.Equal("No suitable host was found.", exception.Message);
+            Assert.Null(exception.InnerException);
 
             for (var i = 0; i < servers.Length; i++)
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [Test]
-        [Description("Test that enlist returns a new connector if a previous connector is for an incompatible server type")]
+        [SkippableFact(Timeout = 60000)]
         public async Task Enlist_depends_on_session_attributes()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary);
@@ -210,12 +208,12 @@ namespace OpenGaussConnector.Tests
 
             using (var preferPrimaryConnection = await OpenConnectionAsync(preferPrimaryCsb.ConnectionString))
             {
-                Assert.AreSame(primaryConnector, preferPrimaryConnection.Connector);
+                Assert.Same(primaryConnector, preferPrimaryConnection.Connector);
             }
 
             using (var preferStandbyConnection = await OpenConnectionAsync(preferStandbyCsb.ConnectionString))
             {
-                Assert.AreSame(primaryConnector, preferStandbyConnection.Connector);
+                Assert.Same(primaryConnector, preferStandbyConnection.Connector);
             }
 
             using (var standbyConnection = await OpenConnectionAsync(standbyCsb.ConnectionString))
@@ -225,21 +223,21 @@ namespace OpenGaussConnector.Tests
 
             using (var preferPrimaryConnection = await OpenConnectionAsync(preferPrimaryCsb.ConnectionString))
             {
-                Assert.AreSame(standbyConnector, preferPrimaryConnection.Connector);
+                Assert.Same(standbyConnector, preferPrimaryConnection.Connector);
             }
 
             using (var preferStandbyConnection = await OpenConnectionAsync(preferStandbyCsb.ConnectionString))
             {
-                Assert.AreSame(standbyConnector, preferStandbyConnection.Connector);
+                Assert.Same(standbyConnector, preferStandbyConnection.Connector);
             }
 
-            Assert.AreNotSame(primaryConnector, standbyConnector);
+            Assert.NotSame(primaryConnector, standbyConnector);
 
             await primaryPostmaster.WaitForServerConnection();
             await standbyPostmaster.WaitForServerConnection();
         }
 
-        [Test, Platform(Exclude = "MacOsX", Reason = "#3786")]
+        [SkippableFact]
         public void All_hosts_are_down()
         {
             var endpoint = new IPEndPoint(IPAddress.Loopback, 0);
@@ -259,22 +257,27 @@ namespace OpenGaussConnector.Tests
                 Host = $"{localEndPoint1.Address}:{localEndPoint1.Port},{localEndPoint2.Address}:{localEndPoint2.Port}"
             }.ConnectionString;
 
-            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await OpenConnectionAsync(connectionString))!;
+            var exception = Assert.ThrowsAsync<OpenGaussException>(async () => await OpenConnectionAsync(connectionString)).GetAwaiter().GetResult()!;
             var aggregateException = (AggregateException)exception.InnerException!;
-            Assert.That(aggregateException.InnerExceptions, Has.Count.EqualTo(2));
+            Assert.Equal(2, aggregateException.InnerExceptions.Count);
 
             for (var i = 0; i < aggregateException.InnerExceptions.Count; i++)
             {
-                Assert.That(aggregateException.InnerExceptions[i], Is.TypeOf<OpenGaussException>()
-                    .With.InnerException.TypeOf<SocketException>()
-                    .With.InnerException.Property(nameof(SocketException.SocketErrorCode)).EqualTo(SocketError.ConnectionRefused));
+                {
+                    var __ex = Assert.IsType<OpenGaussException>(aggregateException.InnerExceptions[i]);
+                    Assert.IsType<SocketException>(__ex.InnerException);
+                    Assert.Equal(SocketError.ConnectionRefused, ((SocketException)__ex.InnerException!).SocketErrorCode);
+                }
+
             }
         }
 
-        [Test]
-        public async Task All_hosts_are_unavailable(
-            [Values] bool pooling,
-            [Values(PostgresErrorCodes.InvalidCatalogName, PostgresErrorCodes.CannotConnectNow)] string errorCode)
+        [SkippableTheory(Timeout = 60000)]
+        [InlineData(true, PostgresErrorCodes.InvalidCatalogName)]
+        [InlineData(true, PostgresErrorCodes.CannotConnectNow)]
+        [InlineData(false, PostgresErrorCodes.InvalidCatalogName)]
+        [InlineData(false, PostgresErrorCodes.CannotConnectNow)]
+        public async Task All_hosts_are_unavailable(bool pooling, string errorCode)
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary, startupErrorCode: errorCode);
             await using var standbyPostmaster = PgPostmasterMock.Start(state: Standby, startupErrorCode: errorCode);
@@ -289,11 +292,11 @@ namespace OpenGaussConnector.Tests
 
             using var _ = CreateTempPool(builder.ConnectionString, out var connectionString);
 
-            var ex = Assert.ThrowsAsync<PostgresException>(async () => await OpenConnectionAsync(connectionString))!;
-            Assert.That(ex.SqlState, Is.EqualTo(errorCode));
+            var ex = Assert.ThrowsAsync<PostgresException>(async () => await OpenConnectionAsync(connectionString)).GetAwaiter().GetResult()!;
+            Assert.Equal(errorCode, ex.SqlState);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task First_host_is_down()
         {
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
@@ -311,17 +314,17 @@ namespace OpenGaussConnector.Tests
             }.ConnectionString;
 
             await using var conn = await OpenConnectionAsync(connectionString);
-            Assert.That(conn.Port, Is.EqualTo(postmaster.Port));
+            Assert.Equal(postmaster.Port, conn.Port);
         }
 
-        [Test]
-        [TestCase("any")]
-        [TestCase("primary")]
-        [TestCase("standby")]
-        [TestCase("prefer-primary")]
-        [TestCase("prefer-standby")]
-        [TestCase("read-write")]
-        [TestCase("read-only")]
+        [SkippableTheory(Timeout = 60000)]
+        [InlineData("any")]
+        [InlineData("primary")]
+        [InlineData("standby")]
+        [InlineData("prefer-primary")]
+        [InlineData("prefer-standby")]
+        [InlineData("read-write")]
+        [InlineData("read-only")]
         public async Task TargetSessionAttributes_with_single_host(string targetSessionAttributes)
         {
             var connectionString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -338,15 +341,16 @@ namespace OpenGaussConnector.Tests
             }
             else
             {
-                Assert.That(() => OpenConnectionAsync(connectionString), Throws.Exception.TypeOf<NotSupportedException>());
+                Assert.ThrowsAsync<NotSupportedException>(async () => await OpenConnectionAsync(connectionString))
+                    .GetAwaiter().GetResult();
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void TargetSessionAttributes_default_is_null()
-            => Assert.That(new OpenGaussConnectionStringBuilder().TargetSessionAttributes, Is.Null);
+    => Assert.Null(new OpenGaussConnectionStringBuilder().TargetSessionAttributes);
 
-        [Test, NonParallelizable]
+        [SkippableFact(Timeout = 60000)]
         public async Task TargetSessionAttributes_uses_environment_variable()
         {
             using var envVarResetter = SetEnvironmentVariable("PGTARGETSESSIONATTRS", "prefer-standby");
@@ -360,50 +364,50 @@ namespace OpenGaussConnector.Tests
                 ServerCompatibilityMode = ServerCompatibilityMode.NoTypeLoading
             };
 
-            Assert.That(builder.TargetSessionAttributes, Is.Null);
+            Assert.Null(builder.TargetSessionAttributes);
 
             using var _ = CreateTempPool(builder.ConnectionString, out var connectionString);
 
             await using var conn = await OpenConnectionAsync(connectionString);
-            Assert.That(conn.Port, Is.EqualTo(standbyPostmaster.Port));
+            Assert.Equal(standbyPostmaster.Port, conn.Port);
         }
 
-        [Test]
+        [SkippableFact]
         public void TargetSessionAttributes_invalid_throws()
-            => Assert.Throws<ArgumentException>(() =>
-                new OpenGaussConnectionStringBuilder
-                {
-                    TargetSessionAttributes = nameof(TargetSessionAttributes_invalid_throws)
-                });
+    => Assert.Throws<ArgumentException>(() =>
+        new OpenGaussConnectionStringBuilder
+        {
+            TargetSessionAttributes = nameof(TargetSessionAttributes_invalid_throws)
+        });
 
-        [Test]
+        [SkippableFact]
         public void HostRecheckSeconds_default_value()
         {
             var builder = new OpenGaussConnectionStringBuilder();
-            Assert.That(builder.HostRecheckSeconds, Is.EqualTo(10));
-            Assert.That(builder.HostRecheckSecondsTranslated, Is.EqualTo(TimeSpan.FromSeconds(10)));
+            Assert.Equal(10, builder.HostRecheckSeconds);
+            Assert.Equal(TimeSpan.FromSeconds(10), builder.HostRecheckSecondsTranslated);
         }
 
-        [Test]
+        [SkippableFact]
         public void HostRecheckSeconds_zero_value()
         {
             var builder = new OpenGaussConnectionStringBuilder
             {
                 HostRecheckSeconds = 0,
             };
-            Assert.That(builder.HostRecheckSeconds, Is.EqualTo(0));
-            Assert.That(builder.HostRecheckSecondsTranslated, Is.EqualTo(TimeSpan.FromSeconds(-1)));
+            Assert.Equal(0, builder.HostRecheckSeconds);
+            Assert.Equal(TimeSpan.FromSeconds(-1), builder.HostRecheckSecondsTranslated);
         }
 
-        [Test]
+        [SkippableFact]
         public void HostRecheckSeconds_invalid_throws()
-            => Assert.Throws<ArgumentException>(() =>
-                new OpenGaussConnectionStringBuilder
-                {
-                    HostRecheckSeconds = -1
-                });
+    => Assert.Throws<ArgumentException>(() =>
+        new OpenGaussConnectionStringBuilder
+        {
+            HostRecheckSeconds = -1
+        });
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Connect_with_load_balancing()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary);
@@ -432,25 +436,25 @@ namespace OpenGaussConnector.Tests
                 secondConnector = secondConnection.Connector!;
             }
 
-            Assert.AreNotSame(firstConnector, secondConnector);
+            Assert.NotSame(firstConnector, secondConnector);
 
             await using (var firstBalancedConnection = await OpenConnectionAsync(defaultConnectionString))
             {
-                Assert.AreSame(firstConnector, firstBalancedConnection.Connector);
+                Assert.Same(firstConnector, firstBalancedConnection.Connector);
             }
 
             await using (var secondBalancedConnection = await OpenConnectionAsync(defaultConnectionString))
             {
-                Assert.AreSame(secondConnector, secondBalancedConnection.Connector);
+                Assert.Same(secondConnector, secondBalancedConnection.Connector);
             }
 
             await using (var thirdBalancedConnection = await OpenConnectionAsync(defaultConnectionString))
             {
-                Assert.AreSame(firstConnector, thirdBalancedConnection.Connector);
+                Assert.Same(firstConnector, thirdBalancedConnection.Connector);
             }
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Connect_without_load_balancing()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary);
@@ -475,7 +479,7 @@ namespace OpenGaussConnector.Tests
             }
             await using (var secondConnection = await OpenConnectionAsync(defaultConnectionString))
             {
-                Assert.AreSame(firstConnector, secondConnection.Connector);
+                Assert.Same(firstConnector, secondConnection.Connector);
             }
             await using (var firstConnection = await OpenConnectionAsync(defaultConnectionString))
             await using (var secondConnection = await OpenConnectionAsync(defaultConnectionString))
@@ -483,21 +487,23 @@ namespace OpenGaussConnector.Tests
                 secondConnector = secondConnection.Connector!;
             }
 
-            Assert.AreNotSame(firstConnector, secondConnector);
+            Assert.NotSame(firstConnector, secondConnector);
 
             await using (var firstUnbalancedConnection = await OpenConnectionAsync(defaultConnectionString))
             {
-                Assert.AreSame(firstConnector, firstUnbalancedConnection.Connector);
+                Assert.Same(firstConnector, firstUnbalancedConnection.Connector);
             }
 
             await using (var secondUnbalancedConnection = await OpenConnectionAsync(defaultConnectionString))
             {
-                Assert.AreSame(firstConnector, secondUnbalancedConnection.Connector);
+                Assert.Same(firstConnector, secondUnbalancedConnection.Connector);
             }
         }
 
-        [Test]
-        public async Task Connect_state_changing_hosts([Values] bool alwaysCheckHostState)
+        [SkippableTheory(Timeout = 60000)]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Connect_state_changing_hosts(bool alwaysCheckHostState)
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary);
             await using var standbyPostmaster = PgPostmasterMock.Start(state: Standby);
@@ -545,65 +551,65 @@ namespace OpenGaussConnector.Tests
             }
 
             await using var thirdConnection = await OpenConnectionAsync(defaultConnectionString);
-            Assert.AreSame(alwaysCheckHostState ? secondConnector : firstConnector, thirdConnection.Connector);
+            Assert.Same(alwaysCheckHostState ? secondConnector : firstConnector, thirdConnection.Connector);
 
             await firstServerTask;
             await secondServerTask;
         }
 
-        [Test]
+        [SkippableFact]
         public void Cluster_state_cache_basic()
         {
             const string host = nameof(Cluster_state_cache_basic);
             var timeStamp = DateTime.UtcNow;
 
             ClusterStateCache.UpdateClusterState(host, 5432, ClusterState.PrimaryReadWrite, timeStamp, TimeSpan.Zero);
-            Assert.AreEqual(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
+            Assert.Equal(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
 
             // Update with the same timestamp - shouldn't change anything
             ClusterStateCache.UpdateClusterState(host, 5432, ClusterState.Standby, timeStamp, TimeSpan.Zero);
-            Assert.AreEqual(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
+            Assert.Equal(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
             // Update with a new timestamp
             timeStamp = timeStamp.AddSeconds(1);
             ClusterStateCache.UpdateClusterState(host, 5432, ClusterState.PrimaryReadOnly, timeStamp, TimeSpan.Zero);
-            Assert.AreEqual(ClusterState.PrimaryReadOnly, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
+            Assert.Equal(ClusterState.PrimaryReadOnly, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
 
             // Expired state returns as Unknown (depending on ignoreExpiration)
             timeStamp = timeStamp.AddSeconds(1);
             ClusterStateCache.UpdateClusterState(host, 5432, ClusterState.PrimaryReadWrite, timeStamp, TimeSpan.FromSeconds(-1));
-            Assert.AreEqual(ClusterState.Unknown, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
-            Assert.AreEqual(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: true));
+            Assert.Equal(ClusterState.Unknown, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: false));
+            Assert.Equal(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: true));
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_connection_failure()
         {
             await using var server = PgPostmasterMock.Start(ConnectionString, startupErrorCode: PostgresErrorCodes.ConnectionFailure);
             var csb = new OpenGaussConnectionStringBuilder(server.ConnectionString);
             await using var conn = new OpenGaussConnection(csb.ConnectionString);
 
-            var ex = Assert.ThrowsAsync<PostgresException>(conn.OpenAsync)!;
-            Assert.That(ex.SqlState, Is.EqualTo(PostgresErrorCodes.ConnectionFailure));
+            var ex = Assert.ThrowsAsync<PostgresException>(conn.OpenAsync).GetAwaiter().GetResult()!;
+            Assert.Equal(PostgresErrorCodes.ConnectionFailure, ex.SqlState);
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Offline));
+            Assert.Equal(ClusterState.Offline, state);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_connection_authentication_failure()
         {
             await using var server = PgPostmasterMock.Start(ConnectionString, startupErrorCode: PostgresErrorCodes.InvalidAuthorizationSpecification);
             var csb = new OpenGaussConnectionStringBuilder(server.ConnectionString);
             await using var conn = new OpenGaussConnection(csb.ConnectionString);
 
-            var ex = Assert.ThrowsAsync<PostgresException>(conn.OpenAsync)!;
-            Assert.That(ex.SqlState, Is.EqualTo(PostgresErrorCodes.InvalidAuthorizationSpecification));
+            var ex = Assert.ThrowsAsync<PostgresException>(conn.OpenAsync).GetAwaiter().GetResult()!;
+            Assert.Equal(PostgresErrorCodes.InvalidAuthorizationSpecification, ex.SqlState);
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
+            Assert.Equal(ClusterState.Unknown, state);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_pg_critical_failure()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -613,22 +619,22 @@ namespace OpenGaussConnector.Tests
             await anotherConn.CloseAsync();
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(2));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(2, conn.Pool.Statistics.Total);
 
             var server = await postmaster.WaitForServerConnection();
             await server.WriteErrorResponse(PostgresErrorCodes.CrashShutdown).FlushAsync();
 
-            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync("SELECT 1"))!;
-            Assert.That(ex.SqlState, Is.EqualTo(PostgresErrorCodes.CrashShutdown));
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync("SELECT 1")).GetAwaiter().GetResult()!;
+            Assert.Equal(PostgresErrorCodes.CrashShutdown, ex.SqlState);
+            Assert.Equal(ConnectionState.Closed, conn.State);
 
             state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Offline));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(0));
+            Assert.Equal(ClusterState.Offline, state);
+            Assert.Equal(0, conn.Pool.Statistics.Total);
         }
 
-        [Test, NonParallelizable]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_pg_non_critical_failure()
         {
             PoolManager.Reset();
@@ -643,19 +649,19 @@ namespace OpenGaussConnector.Tests
             var expectedState = conn.PostgreSqlVersion.Major > 13 ? ClusterState.PrimaryReadWrite : ClusterState.Unknown;
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(expectedState));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(1));
+            Assert.Equal(expectedState, state);
+            Assert.Equal(1, conn.Pool.Statistics.Total);
 
-            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync("SELECT abc"))!;
-            Assert.That(ex.SqlState, Is.EqualTo(PostgresErrorCodes.UndefinedColumn));
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Open));
+            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync("SELECT abc")).GetAwaiter().GetResult()!;
+            Assert.Equal(PostgresErrorCodes.UndefinedColumn, ex.SqlState);
+            Assert.Equal(ConnectionState.Open, conn.State);
 
             state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(expectedState));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(1));
+            Assert.Equal(expectedState, state);
+            Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_IOException()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -665,22 +671,22 @@ namespace OpenGaussConnector.Tests
             await anotherConn.CloseAsync();
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(2));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(2, conn.Pool.Statistics.Total);
 
             var server = await postmaster.WaitForServerConnection();
             server.Close();
 
-            var ex = Assert.ThrowsAsync<OpenGaussException>(() => conn.ExecuteNonQueryAsync("SELECT 1"))!;
-            Assert.That(ex.InnerException, Is.InstanceOf<IOException>());
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            var ex = Assert.ThrowsAsync<OpenGaussException>(() => conn.ExecuteNonQueryAsync("SELECT 1")).GetAwaiter().GetResult()!;
+            Assert.IsAssignableFrom<IOException>(ex.InnerException);
+            Assert.Equal(ConnectionState.Closed, conn.State);
 
             state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Offline));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(0));
+            Assert.Equal(ClusterState.Offline, state);
+            Assert.Equal(0, conn.Pool.Statistics.Total);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_TimeoutException()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -694,19 +700,19 @@ namespace OpenGaussConnector.Tests
             await anotherConn.CloseAsync();
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(2));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(2, conn.Pool.Statistics.Total);
 
-            var ex = Assert.ThrowsAsync<OpenGaussException>(() => conn.ExecuteNonQueryAsync("SELECT 1"))!;
-            Assert.That(ex.InnerException, Is.TypeOf<TimeoutException>());
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            var ex = Assert.ThrowsAsync<OpenGaussException>(() => conn.ExecuteNonQueryAsync("SELECT 1")).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(ex.InnerException);
+            Assert.Equal(ConnectionState.Closed, conn.State);
 
             state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Offline));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(0));
+            Assert.Equal(ClusterState.Offline, state);
+            Assert.Equal(0, conn.Pool.Statistics.Total);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_query_execution_TimeoutException_with_disabled_cancellation()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -720,19 +726,19 @@ namespace OpenGaussConnector.Tests
             await anotherConn.CloseAsync();
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(2));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(2, conn.Pool.Statistics.Total);
 
-            var ex = Assert.ThrowsAsync<OpenGaussException>(() => conn.ExecuteNonQueryAsync("SELECT 1"))!;
-            Assert.That(ex.InnerException, Is.TypeOf<TimeoutException>());
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            var ex = Assert.ThrowsAsync<OpenGaussException>(() => conn.ExecuteNonQueryAsync("SELECT 1")).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(ex.InnerException);
+            Assert.Equal(ConnectionState.Closed, conn.State);
 
             state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(1));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_query_execution_cancellation_with_disabled_cancellation_timeout()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -746,23 +752,23 @@ namespace OpenGaussConnector.Tests
             await anotherConn.CloseAsync();
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(2));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(2, conn.Pool.Statistics.Total);
 
             using var cts = new CancellationTokenSource();
 
             var query = conn.ExecuteNonQueryAsync("SELECT 1", cancellationToken: cts.Token);
             cts.Cancel();
-            var ex = Assert.ThrowsAsync<OperationCanceledException>(async () => await query)!;
-            Assert.That(ex.InnerException, Is.TypeOf<TimeoutException>());
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            var ex = Assert.ThrowsAsync<OperationCanceledException>(async () => await query).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(ex.InnerException);
+            Assert.Equal(ConnectionState.Closed, conn.State);
 
             state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(1));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_query_execution_TimeoutException_with_cancellation_failure()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -774,8 +780,8 @@ namespace OpenGaussConnector.Tests
             await using var conn = await OpenConnectionAsync(csb);
 
             var state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(1));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(1, conn.Pool.Statistics.Total);
 
             var server = await postmaster.WaitForServerConnection();
 
@@ -784,16 +790,16 @@ namespace OpenGaussConnector.Tests
             await postmaster.WaitForCancellationRequest();
             await server.WriteCancellationResponse().WriteReadyForQuery().FlushAsync();
 
-            var ex = Assert.ThrowsAsync<OpenGaussException>(async () => await query)!;
-            Assert.That(ex.InnerException, Is.TypeOf<TimeoutException>());
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Open));
+            var ex = Assert.ThrowsAsync<OpenGaussException>(async () => await query).GetAwaiter().GetResult()!;
+            Assert.IsType<TimeoutException>(ex.InnerException);
+            Assert.Equal(ConnectionState.Open, conn.State);
 
             state = ClusterStateCache.GetClusterState(csb.Host!, csb.Port, ignoreExpiration: false);
-            Assert.That(state, Is.EqualTo(ClusterState.Unknown));
-            Assert.That(conn.Pool.Statistics.Total, Is.EqualTo(1));
+            Assert.Equal(ClusterState.Unknown, state);
+            Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [Test]
+        [SkippableFact(Timeout = 60000)]
         public async Task Clear_pool_one_host_only_on_admin_shutdown()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(ConnectionString, state: Primary);
@@ -811,29 +817,29 @@ namespace OpenGaussConnector.Tests
             await anotherPrimaryConn.CloseAsync();
             await standbyConn.CloseAsync();
 
-            Assert.That(ClusterStateCache.GetClusterState(primaryPostmaster.Host, primaryPostmaster.Port, ignoreExpiration: false),
-                Is.EqualTo(ClusterState.PrimaryReadWrite));
-            Assert.That(ClusterStateCache.GetClusterState(standbyPostmaster.Host, standbyPostmaster.Port, ignoreExpiration: false),
-                Is.EqualTo(ClusterState.Standby));
-            Assert.That(primaryConn.Pool.Statistics.Total, Is.EqualTo(3));
+            Assert.Equal(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(primaryPostmaster.Host, primaryPostmaster.Port, ignoreExpiration: false));
+            Assert.Equal(ClusterState.Standby, ClusterStateCache.GetClusterState(standbyPostmaster.Host, standbyPostmaster.Port, ignoreExpiration: false));
+            Assert.Equal(3, primaryConn.Pool.Statistics.Total);
 
             var server = await primaryPostmaster.WaitForServerConnection();
             await server.WriteErrorResponse(PostgresErrorCodes.AdminShutdown).FlushAsync();
 
-            var ex = Assert.ThrowsAsync<PostgresException>(() => primaryConn.ExecuteNonQueryAsync("SELECT 1"))!;
-            Assert.That(ex.SqlState, Is.EqualTo(PostgresErrorCodes.AdminShutdown));
-            Assert.That(primaryConn.State, Is.EqualTo(ConnectionState.Closed));
+            var ex = Assert.ThrowsAsync<PostgresException>(() => primaryConn.ExecuteNonQueryAsync("SELECT 1")).GetAwaiter().GetResult()!;
+            Assert.Equal(PostgresErrorCodes.AdminShutdown, ex.SqlState);
+            Assert.Equal(ConnectionState.Closed, primaryConn.State);
 
-            Assert.That(ClusterStateCache.GetClusterState(primaryPostmaster.Host, primaryPostmaster.Port, ignoreExpiration: false),
-                Is.EqualTo(ClusterState.Offline));
-            Assert.That(ClusterStateCache.GetClusterState(standbyPostmaster.Host, standbyPostmaster.Port, ignoreExpiration: false),
-                Is.EqualTo(ClusterState.Standby));
-            Assert.That(primaryConn.Pool.Statistics.Total, Is.EqualTo(1));
+            Assert.Equal(ClusterState.Offline, ClusterStateCache.GetClusterState(primaryPostmaster.Host, primaryPostmaster.Port, ignoreExpiration: false));
+            Assert.Equal(ClusterState.Standby, ClusterStateCache.GetClusterState(standbyPostmaster.Host, standbyPostmaster.Port, ignoreExpiration: false));
+            Assert.Equal(1, primaryConn.Pool.Statistics.Total);
         }
 
         // This is the only test in this class which actually connects to PostgreSQL (the others use the PostgreSQL mock)
-        [Test, Timeout(10000), NonParallelizable]
-        public void IntegrationTest([Values] bool loadBalancing, [Values] bool alwaysCheckHostState)
+        [SkippableTheory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public void IntegrationTest(bool loadBalancing, bool alwaysCheckHostState)
         {
             PoolManager.Reset();
             // We reset the cluster's state for multiple hosts
@@ -863,12 +869,12 @@ namespace OpenGaussConnector.Tests
             var onlyStandbyClient = Client(csb, "standby");
             var readOnlyClient = Client(csb, "read-only");
 
-            Assert.DoesNotThrowAsync(() => clientsTask);
-            Assert.ThrowsAsync<OpenGaussException>(() => onlyStandbyClient);
-            Assert.ThrowsAsync<OpenGaussException>(() => readOnlyClient);
-            Assert.AreEqual(125, queriesDone);
+            Assert.Null(Record.ExceptionAsync(() => clientsTask).GetAwaiter().GetResult());
+            Assert.ThrowsAsync<OpenGaussException>(() => onlyStandbyClient).GetAwaiter().GetResult();
+            Assert.ThrowsAsync<OpenGaussException>(() => readOnlyClient).GetAwaiter().GetResult();
+            Assert.Equal(125, queriesDone);
 
-            Assert.AreEqual(8, PoolManager.Pools.Count(x => x.Key is not null));
+            Assert.Equal(8, PoolManager.Pools.Count(x => x.Key is not null));
 
             PoolManager.Reset();
 

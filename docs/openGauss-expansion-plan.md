@@ -1,12 +1,22 @@
 # openGauss Connector — Remaining Scope and Release Notes
 
-Updated 2026-12-22. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment and account details are kept in the deployment manual outside this repository.
+Updated 2026-12-23. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment and account details are kept in the deployment manual outside this repository.
 
 ## Release position
 
 The current preview release covers the capabilities verified on the supplied openGauss 7.0.0 single-node instance. It does not claim full openGauss 6.0.6/7.0.0 compatibility. The release checklist is: Release build with 0 warnings/errors, offline tests, seven-package verification, the current live core results, and these documented limitations.
 
 Some capabilities only work with a non-default server setting. Notifications/Wait and logical replication are verified with `enable_thread_pool=off` on port 5432; the default `enable_thread_pool=on` deployment rejects `LISTEN` with SQLSTATE 0A000 and requires HA port 5433 for replication. Those default-mode paths are marked **temporarily not done** below.
+
+## 0.2.2 release notes
+
+Prepared 2026-12-23. The version is single-sourced from `<Version>` in `Directory.Build.props`; pushing the matching `v0.2.2` tag after merging is the publication trigger. No tag or NuGet publication is performed by this preparation.
+
+- Migrated all test projects from NUnit to xUnit (`xunit` 2.9.3, `xunit.runner.visualstudio` 2.8.2 and `Xunit.SkippableFact` 1.4.13). NUnit and NUnit3TestAdapter are removed; assertions, parameterized tests, fixture cases, setup/teardown and dynamic skips use xUnit equivalents. Test execution is serialized per assembly to preserve the live-suite database isolation.
+- No public API, package content or runtime behavior changes from 0.2.1. The package version is bumped to publish the verified test infrastructure.
+- Restored `CS1591` as non-fatal in `src/Directory.Build.props` after the repository-level `.editorconfig` was removed, so the existing incomplete XML documentation does not break Release builds.
+
+Verification for this release is recorded in the [development progress](opengauss-connector-progress.md); it includes the Release build, 900 offline cases, seven-package verification and the live openGauss 7.0.0 matrix.
 
 ## 0.2.1 release notes
 

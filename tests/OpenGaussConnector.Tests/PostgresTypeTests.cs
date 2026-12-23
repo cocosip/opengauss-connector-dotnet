@@ -2,55 +2,55 @@ using System.Linq;
 using System.Threading.Tasks;
 using OpenGaussConnector;
 using OpenGaussConnector.TypeMapping;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector.Internal;
 
 namespace OpenGaussConnector.Tests
 {
     public class PostgresTypeTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Base()
         {
             var databaseInfo = await GetDatabaseInfo();
 
             var text = databaseInfo.BaseTypes.Single(a => a.Name == "text");
-            Assert.That(text.DisplayName, Is.EqualTo("text"));
-            Assert.That(text.Namespace, Is.EqualTo("pg_catalog"));
-            Assert.That(text.FullName, Is.EqualTo("pg_catalog.text"));
+            Assert.Equal("text", text.DisplayName);
+            Assert.Equal("pg_catalog", text.Namespace);
+            Assert.Equal("pg_catalog.text", text.FullName);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Array()
         {
             var databaseInfo = await GetDatabaseInfo();
 
             var textArray = databaseInfo.ArrayTypes.Single(a => a.Name == "text[]");
-            Assert.That(textArray.DisplayName, Is.EqualTo("text[]"));
-            Assert.That(textArray.Namespace, Is.EqualTo("pg_catalog"));
-            Assert.That(textArray.FullName, Is.EqualTo("pg_catalog.text[]"));
+            Assert.Equal("text[]", textArray.DisplayName);
+            Assert.Equal("pg_catalog", textArray.Namespace);
+            Assert.Equal("pg_catalog.text[]", textArray.FullName);
 
             var text = databaseInfo.BaseTypes.Single(a => a.Name == "text");
-            Assert.That(textArray.Element, Is.SameAs(text));
-            Assert.That(text.Array, Is.SameAs(textArray));
+            Assert.Same(text, textArray.Element);
+            Assert.Same(textArray, text.Array);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Range()
         {
             var databaseInfo = await GetDatabaseInfo();
 
             var intRange = databaseInfo.RangeTypes.Single(a => a.Name == "int4range");
-            Assert.That(intRange.DisplayName, Is.EqualTo("int4range"));
-            Assert.That(intRange.Namespace, Is.EqualTo("pg_catalog"));
-            Assert.That(intRange.FullName, Is.EqualTo("pg_catalog.int4range"));
+            Assert.Equal("int4range", intRange.DisplayName);
+            Assert.Equal("pg_catalog", intRange.Namespace);
+            Assert.Equal("pg_catalog.int4range", intRange.FullName);
 
             var integer = databaseInfo.BaseTypes.Single(a => a.Name == "integer");
-            Assert.That(intRange.Subtype, Is.SameAs(integer));
-            Assert.That(integer.Range, Is.SameAs(intRange));
+            Assert.Same(integer, intRange.Subtype);
+            Assert.Same(intRange, integer.Range);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Multirange()
         {
             await using (var conn = await OpenConnectionAsync())
@@ -59,13 +59,13 @@ namespace OpenGaussConnector.Tests
             var databaseInfo = await GetDatabaseInfo();
 
             var intMultirange = databaseInfo.MultirangeTypes.Single(a => a.Name == "int4multirange");
-            Assert.That(intMultirange.DisplayName, Is.EqualTo("int4multirange"));
-            Assert.That(intMultirange.Namespace, Is.EqualTo("pg_catalog"));
-            Assert.That(intMultirange.FullName, Is.EqualTo("pg_catalog.int4multirange"));
+            Assert.Equal("int4multirange", intMultirange.DisplayName);
+            Assert.Equal("pg_catalog", intMultirange.Namespace);
+            Assert.Equal("pg_catalog.int4multirange", intMultirange.FullName);
 
             var intRange = databaseInfo.RangeTypes.Single(a => a.Name == "int4range");
-            Assert.That(intMultirange.Subrange, Is.SameAs(intRange));
-            Assert.That(intRange.Multirange, Is.SameAs(intMultirange));
+            Assert.Same(intRange, intMultirange.Subrange);
+            Assert.Same(intMultirange, intRange.Multirange);
         }
 
         async Task<OpenGaussDatabaseInfo> GetDatabaseInfo()

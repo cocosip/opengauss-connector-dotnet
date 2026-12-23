@@ -4,19 +4,14 @@ using NodaTime;
 using OpenGaussConnector.Tests;
 using OpenGaussConnector.Util;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.NodaTime.Internal.NodaTimeUtils;
 
 namespace OpenGaussConnector.NodaTime.Tests
 {
-    [TestFixture(true)]
-#if DEBUG
-    [TestFixture(false)]
-#endif
-    [NonParallelizable]
-    public class NodaTimeInfinityTests : TestBase
+    public abstract class NodaTimeInfinityTests : TestBase, IDisposable
     {
-        [Test]
+        [SkippableFact]
         public async Task Timestamptz_read_values()
         {
             if (DisableDateTimeInfinityConversions)
@@ -28,13 +23,13 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader.GetFieldValue<Instant>(0), Is.EqualTo(Instant.MaxValue));
-            Assert.That(reader.GetFieldValue<DateTime>(0), Is.EqualTo(DateTime.MaxValue));
-            Assert.That(reader.GetFieldValue<Instant>(1), Is.EqualTo(Instant.MinValue));
-            Assert.That(reader.GetFieldValue<DateTime>(1), Is.EqualTo(DateTime.MinValue));
+            Assert.Equal(Instant.MaxValue, reader.GetFieldValue<Instant>(0));
+            Assert.Equal(DateTime.MaxValue, reader.GetFieldValue<DateTime>(0));
+            Assert.Equal(Instant.MinValue, reader.GetFieldValue<Instant>(1));
+            Assert.Equal(DateTime.MinValue, reader.GetFieldValue<DateTime>(1));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamptz_write_values()
         {
             if (DisableDateTimeInfinityConversions)
@@ -54,13 +49,13 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader[0], Is.EqualTo("infinity"));
-            Assert.That(reader[1], Is.EqualTo("infinity"));
-            Assert.That(reader[2], Is.EqualTo("-infinity"));
-            Assert.That(reader[3], Is.EqualTo("-infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader[1]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[2]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[3]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamptz_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -73,12 +68,15 @@ namespace OpenGaussConnector.NodaTime.Tests
             if (DisableDateTimeInfinityConversions)
             {
                 // NodaTime Instant.MinValue is outside the PG timestamp range.
-                Assert.That(async () => await cmd.ExecuteScalarAsync(),
-                    Throws.Exception.TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo("22020"));
+                {
+                    var __ex = Assert.ThrowsAsync<PostgresException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+                    Assert.Equal("22020", __ex.SqlState);
+                }
+
             }
             else
             {
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("-infinity"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", await cmd.ExecuteScalarAsync());
             }
 
             await using var cmd2 = new OpenGaussCommand("SELECT ($1 AT TIME ZONE 'UTC')::text", conn)
@@ -86,10 +84,10 @@ namespace OpenGaussConnector.NodaTime.Tests
                 Parameters = { new() { Value = Instant.MaxValue, OpenGaussDbType = OpenGaussDbType.TimestampTz } }
             };
 
-            Assert.That(await cmd2.ExecuteScalarAsync(), Is.EqualTo(DisableDateTimeInfinityConversions ? "9999-12-31 23:59:59.999999" : "infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "9999-12-31 23:59:59.999999" : "infinity", await cmd2.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamptz_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -101,17 +99,23 @@ namespace OpenGaussConnector.NodaTime.Tests
 
             if (DisableDateTimeInfinityConversions)
             {
-                Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidCastException>());
-                Assert.That(() => reader[1], Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[0]);
+                }
+
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[1]);
+                }
+
             }
             else
             {
-                Assert.That(reader[0], Is.EqualTo(Instant.MinValue));
-                Assert.That(reader[1], Is.EqualTo(Instant.MaxValue));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Instant.MinValue, reader[0]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Instant.MaxValue, reader[1]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamp_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -126,12 +130,15 @@ namespace OpenGaussConnector.NodaTime.Tests
             if (DisableDateTimeInfinityConversions)
             {
                 // NodaTime LocalDateTime.MinValue is outside the PG timestamp range.
-                Assert.That(async () => await cmd.ExecuteScalarAsync(),
-                    Throws.Exception.TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo("22020"));
+                {
+                    var __ex = Assert.ThrowsAsync<PostgresException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+                    Assert.Equal("22020", __ex.SqlState);
+                }
+
             }
             else
             {
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("-infinity"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", await cmd.ExecuteScalarAsync());
             }
 
             await using var cmd2 = new OpenGaussCommand("SELECT $1::text", conn)
@@ -139,12 +146,12 @@ namespace OpenGaussConnector.NodaTime.Tests
                 Parameters = { new() { Value = LocalDate.MaxIsoValue + LocalTime.MaxValue, OpenGaussDbType = OpenGaussDbType.Timestamp } }
             };
 
-            Assert.That(await cmd2.ExecuteScalarAsync(), Is.EqualTo(DisableDateTimeInfinityConversions
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions
                 ? "9999-12-31 23:59:59.999999"
-                : "infinity"));
+                : "infinity", await cmd2.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamp_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -156,18 +163,24 @@ namespace OpenGaussConnector.NodaTime.Tests
 
             if (DisableDateTimeInfinityConversions)
             {
-                Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidCastException>());
-                Assert.That(() => reader[1], Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[0]);
+                }
+
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[1]);
+                }
+
             }
             else
             {
                 // TODO: Switch to use LocalDateTime.MinMaxValue when available (#4061)
-                Assert.That(reader[0], Is.EqualTo(LocalDate.MinIsoValue + LocalTime.MinValue));
-                Assert.That(reader[1], Is.EqualTo(LocalDate.MaxIsoValue + LocalTime.MaxValue));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(LocalDate.MinIsoValue + LocalTime.MinValue, reader[0]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(LocalDate.MaxIsoValue + LocalTime.MaxValue, reader[1]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Date_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -179,17 +192,20 @@ namespace OpenGaussConnector.NodaTime.Tests
 
             // LocalDate.MinIsoValue is outside of the PostgreSQL date range
             if (DisableDateTimeInfinityConversions)
-                Assert.That(async () => await cmd.ExecuteScalarAsync(),
-                    Throws.Exception.TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo("22020"));
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+                Assert.Equal("22020", __ex.SqlState);
+            }
+
             else
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("-infinity"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", await cmd.ExecuteScalarAsync());
 
             cmd.Parameters[0].Value = LocalDate.MaxIsoValue;
 
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity", await cmd.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Date_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -201,17 +217,23 @@ namespace OpenGaussConnector.NodaTime.Tests
 
             if (DisableDateTimeInfinityConversions)
             {
-                Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidCastException>());
-                Assert.That(() => reader[1], Throws.Exception.TypeOf<InvalidCastException>());
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[0]);
+                }
+
+                {
+                    var __ex = Assert.Throws<InvalidCastException>(() => reader[1]);
+                }
+
             }
             else
             {
-                Assert.That(reader[0], Is.EqualTo(LocalDate.MinIsoValue));
-                Assert.That(reader[1], Is.EqualTo(LocalDate.MaxIsoValue));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(LocalDate.MinIsoValue, reader[0]);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(LocalDate.MaxIsoValue, reader[1]);
             }
         }
 
-        [Test, Description("Makes sure that when ConvertInfinityDateTime is true, infinity values are properly converted")]
+        [SkippableFact]
         public async Task DateConvertInfinity()
         {
             if (DisableDateTimeInfinityConversions)
@@ -233,20 +255,20 @@ namespace OpenGaussConnector.NodaTime.Tests
             using (var reader = cmd.ExecuteReader())
             {
                 reader.Read();
-                Assert.That(reader.GetValue(0), Is.EqualTo("infinity"));
-                Assert.That(reader.GetValue(1), Is.EqualTo("-infinity"));
-                Assert.That(reader.GetValue(2), Is.EqualTo("infinity"));
-                Assert.That(reader.GetValue(3), Is.EqualTo("-infinity"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader.GetValue(0));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader.GetValue(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader.GetValue(2));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader.GetValue(3));
             }
 
             using (var cmd = new OpenGaussCommand("SELECT * FROM data", conn))
             using (var reader = cmd.ExecuteReader())
             {
                 reader.Read();
-                Assert.That(reader.GetFieldValue<LocalDate>(0), Is.EqualTo(LocalDate.MaxIsoValue));
-                Assert.That(reader.GetFieldValue<LocalDate>(1), Is.EqualTo(LocalDate.MinIsoValue));
-                Assert.That(reader.GetFieldValue<DateTime>(2), Is.EqualTo(DateTime.MaxValue));
-                Assert.That(reader.GetFieldValue<DateTime>(3), Is.EqualTo(DateTime.MinValue));
+                Assert.Equal(LocalDate.MaxIsoValue, reader.GetFieldValue<LocalDate>(0));
+                Assert.Equal(LocalDate.MinIsoValue, reader.GetFieldValue<LocalDate>(1));
+                Assert.Equal(DateTime.MaxValue, reader.GetFieldValue<DateTime>(2));
+                Assert.Equal(DateTime.MinValue, reader.GetFieldValue<DateTime>(3));
             }
         }
 
@@ -269,7 +291,7 @@ namespace OpenGaussConnector.NodaTime.Tests
 #else
             if (disableDateTimeInfinityConversions)
             {
-                Assert.Ignore(
+                Skip.If(true,
                     "NodaTimeInfinityTests rely on the OpenGaussConnector.DisableDateTimeInfinityConversions AppContext switch and can only be run in DEBUG builds");
             }
 #endif
@@ -283,4 +305,16 @@ namespace OpenGaussConnector.NodaTime.Tests
 #endif
         }
     }
+
+    public class NodaTimeInfinityTests_DisabledConversions : NodaTimeInfinityTests
+    {
+        public NodaTimeInfinityTests_DisabledConversions() : base(true) { }
+    }
+
+#if DEBUG
+    public class NodaTimeInfinityTests_EnabledConversions : NodaTimeInfinityTests
+    {
+        public NodaTimeInfinityTests_EnabledConversions() : base(false) { }
+    }
+#endif
 }

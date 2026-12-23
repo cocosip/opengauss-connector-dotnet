@@ -2,14 +2,14 @@ using System;
 using System.Data;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    public class MoneyTests : MultiplexingTestBase
+    public abstract class MoneyTests : MultiplexingTestBase
     {
-        static readonly object[] ReadWriteCases = new[]
+        public static readonly object[][] ReadWriteCases = new[]
         {
             new object[] { "1.22::money", 1.22M },
             new object[] { "1000.22::money", 1000.22M },
@@ -22,19 +22,17 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { "(-92233720368547758.08::numeric)::money", -92233720368547758.08M },
         };
 
-        [Test]
-        [TestCaseSource(nameof(ReadWriteCases))]
+        [SkippableTheory]
+        [MemberData(nameof(ReadWriteCases))]
         public async Task Read(string query, decimal expected)
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT " + query, conn);
-            Assert.That(
-                decimal.GetBits((decimal)(await cmd.ExecuteScalarAsync())!),
-                Is.EqualTo(decimal.GetBits(expected)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(decimal.GetBits(expected), decimal.GetBits((decimal)(await cmd.ExecuteScalarAsync())!));
         }
 
-        [Test]
-        [TestCaseSource(nameof(ReadWriteCases))]
+        [SkippableTheory]
+        [MemberData(nameof(ReadWriteCases))]
         public async Task Write(string query, decimal expected)
         {
             using var conn = await OpenConnectionAsync();
@@ -42,18 +40,18 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.Add(new OpenGaussParameter("p", OpenGaussDbType.Money) { Value = expected });
             using var rdr = await cmd.ExecuteReaderAsync();
             rdr.Read();
-            Assert.That(decimal.GetBits(rdr.GetFieldValue<decimal>(0)), Is.EqualTo(decimal.GetBits(expected)));
-            Assert.That(rdr.GetFieldValue<bool>(1));
+            Assert.Equal(decimal.GetBits(expected), decimal.GetBits(rdr.GetFieldValue<decimal>(0)));
+            Assert.True(rdr.GetFieldValue<bool>(1));
         }
 
-        static readonly object[] WriteWithLargeScaleCases = new[]
+        public static readonly object[][] WriteWithLargeScaleCases = new[]
         {
             new object[] { "0.004::money", 0.004M, 0.00M },
             new object[] { "0.005::money", 0.005M, 0.01M },
         };
 
-        [Test]
-        [TestCaseSource(nameof(WriteWithLargeScaleCases))]
+        [SkippableTheory]
+        [MemberData(nameof(WriteWithLargeScaleCases))]
         public async Task Write_with_large_scale(string query, decimal parameter, decimal expected)
         {
             using var conn = await OpenConnectionAsync();
@@ -61,11 +59,11 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.Add(new OpenGaussParameter("p", OpenGaussDbType.Money) { Value = parameter });
             using var rdr = await cmd.ExecuteReaderAsync();
             rdr.Read();
-            Assert.That(decimal.GetBits(rdr.GetFieldValue<decimal>(0)), Is.EqualTo(decimal.GetBits(expected)));
-            Assert.That(rdr.GetFieldValue<bool>(1));
+            Assert.Equal(decimal.GetBits(expected), decimal.GetBits(rdr.GetFieldValue<decimal>(0)));
+            Assert.True(rdr.GetFieldValue<bool>(1));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Mapping()
         {
             using var conn = await OpenConnectionAsync();
@@ -77,20 +75,48 @@ namespace OpenGaussConnector.Tests.Types
             rdr.Read();
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(rdr.GetFieldType(i), Is.EqualTo(typeof(decimal)));
-                Assert.That(rdr.GetDataTypeName(i), Is.EqualTo("money"));
-                Assert.That(rdr.GetValue(i), Is.EqualTo(8M));
-                Assert.That(rdr.GetProviderSpecificValue(i), Is.EqualTo(8M));
-                Assert.That(rdr.GetFieldValue<decimal>(i), Is.EqualTo(8M));
-                Assert.That(() => rdr.GetFieldValue<byte>(i), Throws.InstanceOf<InvalidCastException>());
-                Assert.That(() => rdr.GetFieldValue<short>(i), Throws.InstanceOf<InvalidCastException>());
-                Assert.That(() => rdr.GetFieldValue<int>(i), Throws.InstanceOf<InvalidCastException>());
-                Assert.That(() => rdr.GetFieldValue<long>(i), Throws.InstanceOf<InvalidCastException>());
-                Assert.That(() => rdr.GetFieldValue<float>(i), Throws.InstanceOf<InvalidCastException>());
-                Assert.That(() => rdr.GetFieldValue<double>(i), Throws.InstanceOf<InvalidCastException>());
+                Assert.Equal(typeof(decimal), rdr.GetFieldType(i));
+                Assert.Equal("money", rdr.GetDataTypeName(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8M, rdr.GetValue(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8M, rdr.GetProviderSpecificValue(i));
+                Assert.Equal(8M, rdr.GetFieldValue<decimal>(i));
+                {
+                    var __ex = Assert.ThrowsAny<InvalidCastException>(() => rdr.GetFieldValue<byte>(i));
+                }
+
+                {
+                    var __ex = Assert.ThrowsAny<InvalidCastException>(() => rdr.GetFieldValue<short>(i));
+                }
+
+                {
+                    var __ex = Assert.ThrowsAny<InvalidCastException>(() => rdr.GetFieldValue<int>(i));
+                }
+
+                {
+                    var __ex = Assert.ThrowsAny<InvalidCastException>(() => rdr.GetFieldValue<long>(i));
+                }
+
+                {
+                    var __ex = Assert.ThrowsAny<InvalidCastException>(() => rdr.GetFieldValue<float>(i));
+                }
+
+                {
+                    var __ex = Assert.ThrowsAny<InvalidCastException>(() => rdr.GetFieldValue<double>(i));
+                }
+
             }
         }
 
-        public MoneyTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public MoneyTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class MoneyTests_Case0 : MoneyTests
+    {
+        public MoneyTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class MoneyTests_Case1 : MoneyTests
+    {
+        public MoneyTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

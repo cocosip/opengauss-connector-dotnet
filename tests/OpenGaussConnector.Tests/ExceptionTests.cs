@@ -5,7 +5,7 @@ using System.IO;
 using System.Net.Sockets;
 using System.Runtime.Serialization;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using static OpenGaussConnector.Tests.TestUtil;
 
@@ -13,7 +13,7 @@ namespace OpenGaussConnector.Tests
 {
     public class ExceptionTests : TestBase
     {
-        [Test, Description("Generates a basic server-side exception, checks that it's properly raised and populated")]
+        [SkippableFact]
         public void Basic()
         {
             using var conn = OpenConnection(new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -38,27 +38,27 @@ namespace OpenGaussConnector.Tests
                 ex = e;
             }
 
-            Assert.That(ex.MessageText, Is.EqualTo("testexception"));
-            Assert.That(ex.Severity, Is.EqualTo("ERROR"));
-            Assert.That(ex.InvariantSeverity, Is.EqualTo("ERROR"));
-            Assert.That(ex.SqlState, Is.EqualTo("12345"));
-            Assert.That(ex.Position, Is.EqualTo(0));
-            Assert.That(ex.Message, Does.StartWith("12345: testexception"));
+            Assert.Equal("testexception", ex.MessageText);
+            Assert.Equal("ERROR", ex.Severity);
+            Assert.Equal("ERROR", ex.InvariantSeverity);
+            Assert.Equal("12345", ex.SqlState);
+            Assert.Equal(0, ex.Position);
+            Assert.StartsWith("12345: testexception", ex.Message);
 
             var data = ex.Data;
-            Assert.That(data[nameof(PostgresException.Severity)], Is.EqualTo("ERROR"));
-            Assert.That(data[nameof(PostgresException.SqlState)], Is.EqualTo("12345"));
-            Assert.That(data.Contains(nameof(PostgresException.Position)), Is.False);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("ERROR", data[nameof(PostgresException.Severity)]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("12345", data[nameof(PostgresException.SqlState)]);
+            Assert.False(data.Contains(nameof(PostgresException.Position)));
 
             var exString = ex.ToString();
-            Assert.That(exString, Does.StartWith("OpenGaussConnector.PostgresException (0x80004005): 12345: testexception"));
-            Assert.That(exString, Contains.Substring(nameof(PostgresException.Severity) + ": ERROR"));
-            Assert.That(exString, Contains.Substring(nameof(PostgresException.SqlState) + ": 12345"));
+            Assert.StartsWith("OpenGaussConnector.PostgresException (0x80004005): 12345: testexception", exString);
+            Assert.Contains(nameof(PostgresException.Severity) + ": ERROR", exString);
+            Assert.Contains(nameof(PostgresException.SqlState) + ": 12345", exString);
 
-            Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1), "Connection in bad state after an exception");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar("SELECT 1"));
         }
 
-        [Test, Description("Ensures Detail is redacted by default in PostgresException and PostgresNotice")]
+        [SkippableFact]
         public async Task Error_details_are_redacted()
         {
             await using var conn = await OpenConnectionAsync();
@@ -78,19 +78,19 @@ BEGIN
 END;
 $$ LANGUAGE 'plpgsql';");
 
-            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync($"SELECT * FROM {raiseExceptionFunc}()"))!;
-            Assert.That(ex.Detail, Does.Not.Contain("secret"));
-            Assert.That(ex.Message, Does.Not.Contain("secret"));
-            Assert.That(ex.Data[nameof(PostgresException.Detail)], Does.Not.Contain("secret"));
-            Assert.That(ex.ToString(), Does.Not.Contain("secret"));
+            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync($"SELECT * FROM {raiseExceptionFunc}()")).GetAwaiter().GetResult()!;
+            Assert.DoesNotContain("secret", ex.Detail);
+            Assert.DoesNotContain("secret", ex.Message);
+            Assert.DoesNotContain("secret", (string)ex.Data[nameof(PostgresException.Detail)]!);
+            Assert.DoesNotContain("secret", ex.ToString());
 
             PostgresNotice? notice = null;
             conn.Notice += (___, a) => notice = a.Notice;
             await conn.ExecuteNonQueryAsync($"SELECT * FROM {raiseNoticeFunc}()");
-            Assert.That(notice!.Detail, Does.Not.Contain("secret"));
+            Assert.DoesNotContain("secret", notice!.Detail);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task IncludeErrorDetail()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString) { IncludeErrorDetail = true };
@@ -112,28 +112,28 @@ BEGIN
 END;
 $$ LANGUAGE 'plpgsql';");
 
-            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync($"SELECT * FROM {raiseExceptionFunc}()"))!;
-            Assert.That(ex.Detail, Does.Contain("secret"));
-            Assert.That(ex.Message, Does.Contain("secret"));
-            Assert.That(ex.Data[nameof(PostgresException.Detail)], Does.Contain("secret"));
-            Assert.That(ex.ToString(), Does.Contain("secret"));
+            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync($"SELECT * FROM {raiseExceptionFunc}()")).GetAwaiter().GetResult()!;
+            Assert.Contains("secret", ex.Detail);
+            Assert.Contains("secret", ex.Message);
+            Assert.Contains("secret", (string)ex.Data[nameof(PostgresException.Detail)]!);
+            Assert.Contains("secret", ex.ToString());
 
             PostgresNotice? notice = null;
             conn.Notice += (____, a) => notice = a.Notice;
             await conn.ExecuteNonQueryAsync($"SELECT * FROM {raiseNoticeFunc}()");
-            Assert.That(notice!.Detail, Does.Contain("secret"));
+            Assert.Contains("secret", notice!.Detail);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Error_position()
         {
             await using var conn = await OpenConnectionAsync();
 
-            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync("SELECT 1; SELECT * FROM \"NonExistingTable\""))!;
-            Assert.That(ex.Message, Does.Contain("POSITION: 15"));
+            var ex = Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteNonQueryAsync("SELECT 1; SELECT * FROM \"NonExistingTable\"")).GetAwaiter().GetResult()!;
+            Assert.Contains("POSITION: 15", ex.Message);
         }
 
-        [Test]
+        [SkippableFact]
         public void Exception_fields_are_populated()
         {
             using var conn = OpenConnection();
@@ -146,15 +146,15 @@ $$ LANGUAGE 'plpgsql';");
             }
             catch (PostgresException ex)
             {
-                Assert.That(ex.ColumnName, Is.Null, "ColumnName should not be populated for unique violations");
-                Assert.That(ex.TableName, Is.EqualTo("uniqueviolation"));
-                Assert.That(ex.SchemaName, Does.StartWith("pg_temp"));
-                Assert.That(ex.ConstraintName, Is.EqualTo("uniqueviolation_pkey"));
-                Assert.That(ex.DataTypeName, Is.Null, "DataTypeName should not be populated for unique violations");
+                Assert.Null(ex.ColumnName);
+                Assert.Equal("uniqueviolation", ex.TableName);
+                Assert.StartsWith("pg_temp", ex.SchemaName);
+                Assert.Equal("uniqueviolation_pkey", ex.ConstraintName);
+                Assert.Null(ex.DataTypeName);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Column_name_exception_field_is_populated()
         {
             using var conn = OpenConnection();
@@ -166,14 +166,13 @@ $$ LANGUAGE 'plpgsql';");
             }
             catch (PostgresException ex)
             {
-                Assert.That(ex.SchemaName, Does.StartWith("pg_temp"));
-                Assert.That(ex.TableName, Is.EqualTo("notnullviolation"));
-                Assert.That(ex.ColumnName, Is.EqualTo("id"));
+                Assert.StartsWith("pg_temp", ex.SchemaName);
+                Assert.Equal("notnullviolation", ex.TableName);
+                Assert.Equal("id", ex.ColumnName);
             }
         }
 
-        [Test]
-        [NonParallelizable]
+        [SkippableFact]
         public void DataTypeName_is_populated()
         {
             // On reading the source code for PostgreSQL9.3beta1, the only time that the
@@ -201,22 +200,24 @@ $$ LANGUAGE 'plpgsql';");
             }
             catch (PostgresException ex)
             {
-                Assert.AreEqual("public", ex.SchemaName);
-                Assert.AreEqual("intnotnull", ex.DataTypeName);
+                Assert.Equal("public", ex.SchemaName);
+                Assert.Equal("intnotnull", ex.DataTypeName);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void OpenGaussException_with_async()
         {
             using var conn = OpenConnection();
-            Assert.That(async () => await conn.ExecuteNonQueryAsync("MALFORMED"),
-                Throws.Exception.TypeOf<PostgresException>());
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await conn.ExecuteNonQueryAsync("MALFORMED")).GetAwaiter().GetResult();
+            }
+
             // Just in case, anything but a PostgresException would trigger the connection breaking, check that
-            Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open));
+            Assert.Equal(ConnectionState.Open, conn.FullState);
         }
 
-        [Test]
+        [SkippableFact]
         public void OpenGaussException_IsTransient()
         {
             Assert.True(new OpenGaussException("", new IOException()).IsTransient);
@@ -226,7 +227,7 @@ $$ LANGUAGE 'plpgsql';");
             Assert.False(new OpenGaussException("", new Exception("Inner Exception")).IsTransient);
         }
 
-        [Test]
+        [SkippableFact]
         public void PostgresException_IsTransient()
         {
             Assert.True(CreateWithSqlState("53300").IsTransient);
@@ -262,15 +263,15 @@ $$ LANGUAGE 'plpgsql';");
 
 #pragma warning disable SYSLIB0011
 #pragma warning disable 618
-        [Test]
+        [SkippableFact]
         public void Serialization()
-            => Assert.Ignore("BinaryFormatter serialization is disabled on .NET 8 and later by default.");
+    => Skip.If(true, "BinaryFormatter serialization is disabled on .NET 8 and later by default.");
 
         SerializationInfo CreateSerializationInfo() => new(typeof(PostgresException), new FormatterConverter());
 #pragma warning restore 618
 #pragma warning restore SYSLIB0011
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3204")]
         public void Base_exception_property_serialization()
         {
@@ -281,11 +282,11 @@ $$ LANGUAGE 'plpgsql';");
 
             // Check virtual base properties, which can be incorrectly deserialized if overridden, because the base
             // Exception.GetObjectData() method writes the fields, not the properties (e.g. "_message" instead of "Message").
-            Assert.That(ex.Data, Is.EquivalentTo((IDictionary?)info.GetValue("Data", typeof(IDictionary))));
-            Assert.That(ex.HelpLink, Is.EqualTo(info.GetValue("HelpURL", typeof(string))));
-            Assert.That(ex.Message, Is.EqualTo(info.GetValue("Message", typeof(string))));
-            Assert.That(ex.Source, Is.EqualTo(info.GetValue("Source", typeof(string))));
-            Assert.That(ex.StackTrace, Is.EqualTo(info.GetValue("StackTraceString", typeof(string))));
+            Assert.Equivalent((IDictionary?)info.GetValue("Data", typeof(IDictionary)), ex.Data);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(info.GetValue("HelpURL", typeof(string)), ex.HelpLink);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(info.GetValue("Message", typeof(string)), ex.Message);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(info.GetValue("Source", typeof(string)), ex.Source);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(info.GetValue("StackTraceString", typeof(string)), ex.StackTrace);
         }
     }
 }

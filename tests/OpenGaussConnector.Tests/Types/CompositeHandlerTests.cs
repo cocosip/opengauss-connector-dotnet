@@ -2,6 +2,7 @@ using System;
 using OpenGaussConnector;
 using OpenGaussConnector.NameTranslation;
 using OpenGaussConnector.Types;
+using Xunit;
 
 namespace OpenGaussConnector.Tests.Types
 {

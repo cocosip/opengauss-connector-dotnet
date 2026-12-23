@@ -1,17 +1,19 @@
+using System.Threading.Tasks;
 using System;
 using System.Data;
 using System.Transactions;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
     // This test suite contains ambient transaction tests, except those involving distributed transactions which are only
     // supported on .NET Framework / Windows. Distributed transaction tests are in DistributedTransactionTests.
-    [NonParallelizable]
+
     public class SystemTransactionTests : TestBase
+    , IAsyncLifetime
     {
-        [Test, Description("Single connection enlisting explicitly, committing")]
+        [SkippableFact]
         public void Explicit_enlist()
         {
             using var conn = new OpenGaussConnection(ConnectionStringEnlistOff);
@@ -19,7 +21,7 @@ namespace OpenGaussConnector.Tests
             using (var scope = new TransactionScope())
             {
                 conn.EnlistTransaction(Transaction.Current);
-                Assert.That(conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"), Is.EqualTo(1), "Unexpected insert rowcount");
+                Assert.Equal(1, conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"));
                 AssertNoDistributedIdentifier();
                 AssertNoPreparedTransactions();
                 scope.Complete();
@@ -28,71 +30,73 @@ namespace OpenGaussConnector.Tests
             AssertNoPreparedTransactions();
             using (var tx = conn.BeginTransaction())
             {
-                Assert.That(conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"), Is.EqualTo(1), "Unexpected data count");
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"));
                 tx.Rollback();
             }
         }
 
-        [Test, Description("Single connection enlisting implicitly, committing")]
+        [SkippableFact]
         public void Implicit_enlist()
         {
             var conn = new OpenGaussConnection(ConnectionStringEnlistOn);
             using (var scope = new TransactionScope())
             {
                 conn.Open();
-                Assert.That(conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"), Is.EqualTo(1), "Unexpected insert rowcount");
+                Assert.Equal(1, conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"));
                 AssertNoDistributedIdentifier();
                 AssertNoPreparedTransactions();
                 scope.Complete();
             }
             using (var tx = conn.BeginTransaction())
             {
-                Assert.That(conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"), Is.EqualTo(1), "Unexpected data count");
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"));
                 tx.Rollback();
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Enlist_Off()
         {
             using (new TransactionScope())
             using (var conn1 = OpenConnection(ConnectionStringEnlistOff))
             using (var conn2 = OpenConnection(ConnectionStringEnlistOff))
             {
-                Assert.That(conn1.EnlistedTransaction, Is.Null);
-                Assert.That(conn1.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"), Is.EqualTo(1), "Unexpected insert rowcount");
-                Assert.That(conn2.ExecuteScalar("SELECT COUNT(*) FROM data"), Is.EqualTo(1), "Unexpected data count");
+                Assert.Null(conn1.EnlistedTransaction);
+                Assert.Equal(1, conn1.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn2.ExecuteScalar("SELECT COUNT(*) FROM data"));
             }
 
             // Scope disposed and not completed => rollback, but no enlistment, so changes should still be there.
             using (var conn3 = OpenConnection(ConnectionStringEnlistOff))
             {
-                Assert.That(conn3.ExecuteScalar("SELECT COUNT(*) FROM data"), Is.EqualTo(1), "Insert unexpectedly rollback-ed");
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn3.ExecuteScalar("SELECT COUNT(*) FROM data"));
             }
         }
 
-        [Test, Description("Single connection enlisting explicitly, rollback")]
+        [SkippableFact]
         public void Rollback_explicit_enlist()
         {
             using var conn = OpenConnection();
             using (new TransactionScope())
             {
                 conn.EnlistTransaction(Transaction.Current);
-                Assert.That(conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"), Is.EqualTo(1), "Unexpected insert rowcount");
+                Assert.Equal(1, conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"));
                 // No commit
             }
             AssertNoDistributedIdentifier();
             AssertNoPreparedTransactions();
             using (var tx = conn.BeginTransaction())
             {
-                Assert.That(conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"), Is.EqualTo(0), "Unexpected data count");
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"));
                 tx.Rollback();
             }
         }
 
-        [Test, Description("Single connection enlisting implicitly, rollback")]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2408")]
-        public void Rollback_implicit_enlist([Values(true, false)] bool pooling)
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Rollback_implicit_enlist(bool pooling)
         {
             var connectionString = new OpenGaussConnectionStringBuilder(ConnectionStringEnlistOn)
             {
@@ -102,7 +106,7 @@ namespace OpenGaussConnector.Tests
             using (new TransactionScope())
             using (var conn = OpenConnection(connectionString))
             {
-                Assert.That(conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"), Is.EqualTo(1), "Unexpected insert rowcount");
+                Assert.Equal(1, conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"));
                 AssertNoDistributedIdentifier();
                 AssertNoPreparedTransactions();
                 // No commit
@@ -111,19 +115,19 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(0);
         }
 
-        [Test]
+        [SkippableFact]
         public void Two_consecutive_connections()
         {
             using (var scope = new TransactionScope())
             {
                 using (var conn1 = OpenConnection(ConnectionStringEnlistOn))
                 {
-                    Assert.That(conn1.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test1')"), Is.EqualTo(1), "Unexpected first insert rowcount");
+                    Assert.Equal(1, conn1.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test1')"));
                 }
 
                 using (var conn2 = OpenConnection(ConnectionStringEnlistOn))
                 {
-                    Assert.That(conn2.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test2')"), Is.EqualTo(1), "Unexpected second insert rowcount");
+                    Assert.Equal(1, conn2.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test2')"));
                 }
 
                 // Consecutive connections used in same scope should not promote the
@@ -135,7 +139,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(2);
         }
 
-        [Test]
+        [SkippableFact]
         public void Close_connection()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionStringEnlistOn)
@@ -145,7 +149,7 @@ namespace OpenGaussConnector.Tests
             using (var scope = new TransactionScope())
             using (var conn = OpenConnection(connString))
             {
-                Assert.That(conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"), Is.EqualTo(1), "Unexpected insert rowcount");
+                Assert.Equal(1, conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test')"));
                 conn.Close();
                 AssertNoDistributedIdentifier();
                 AssertNoPreparedTransactions();
@@ -153,27 +157,30 @@ namespace OpenGaussConnector.Tests
             }
             AssertNumberOfRows(1);
             Assert.True(PoolManager.TryGetValue(connString, out var pool));
-            Assert.That(pool!.Statistics.Idle, Is.EqualTo(1));
+            Assert.Equal(1, pool!.Statistics.Idle);
 
             using (var conn = new OpenGaussConnection(connString))
                 OpenGaussConnection.ClearPool(conn);
         }
 
-        [Test]
+        [SkippableFact]
         public void Enlist_to_two_transactions()
         {
             using var conn = OpenConnection(ConnectionStringEnlistOff);
             var ctx = new CommittableTransaction();
             conn.EnlistTransaction(ctx);
-            Assert.That(() => conn.EnlistTransaction(new CommittableTransaction()), Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => conn.EnlistTransaction(new CommittableTransaction()));
+            }
+
             ctx.Rollback();
 
             using var tx = conn.BeginTransaction();
-            Assert.That(conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"));
             tx.Rollback();
         }
 
-        [Test]
+        [SkippableFact]
         public void Enlist_twice_to_same_transaction()
         {
             using var conn = OpenConnection(ConnectionStringEnlistOff);
@@ -183,11 +190,11 @@ namespace OpenGaussConnector.Tests
             ctx.Rollback();
 
             using var tx = conn.BeginTransaction();
-            Assert.That(conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"));
             tx.Rollback();
         }
 
-        [Test]
+        [SkippableFact]
         public void Scope_after_scope()
         {
             using var conn = OpenConnection(ConnectionStringEnlistOff);
@@ -198,12 +205,12 @@ namespace OpenGaussConnector.Tests
 
             using (var tx = conn.BeginTransaction())
             {
-                Assert.That(conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"), Is.EqualTo(0));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar(@"SELECT COUNT(*) FROM data"));
                 tx.Rollback();
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Reuse_connection()
         {
             using (var scope = new TransactionScope())
@@ -215,7 +222,7 @@ namespace OpenGaussConnector.Tests
                 conn.Close();
 
                 conn.Open();
-                Assert.That(conn.ProcessID, Is.EqualTo(processId));
+                Assert.Equal(processId, conn.ProcessID);
                 conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test2')");
                 conn.Close();
 
@@ -224,7 +231,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(2);
         }
 
-        [Test]
+        [SkippableFact]
         public void Reuse_connection_rollback()
         {
             using (new TransactionScope())
@@ -236,7 +243,7 @@ namespace OpenGaussConnector.Tests
                 conn.Close();
 
                 conn.Open();
-                Assert.That(conn.ProcessID, Is.EqualTo(processId));
+                Assert.Equal(processId, conn.ProcessID);
                 conn.ExecuteNonQuery(@"INSERT INTO data (name) VALUES ('test2')");
                 conn.Close();
 
@@ -245,7 +252,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(0);
         }
 
-        [Test, Ignore("Timeout doesn't seem to fire on .NET Core / Linux")]
+        [SkippableFact(Skip = "Timeout doesn't seem to fire on .NET Core / Linux")]
         public void Timeout_triggers_rollback_while_busy()
         {
             using (var conn = OpenConnection(ConnectionStringEnlistOff))
@@ -253,17 +260,19 @@ namespace OpenGaussConnector.Tests
                 using (new TransactionScope(TransactionScopeOption.Required, TimeSpan.FromSeconds(1)))
                 {
                     conn.EnlistTransaction(Transaction.Current);
-                    Assert.That(() => CreateSleepCommand(conn, 5).ExecuteNonQuery(),
-                        Throws.Exception.TypeOf<PostgresException>()
-                            .With.Property(nameof(PostgresException.SqlState))
-                            .EqualTo(PostgresErrorCodes.QueryCanceled));
+                    {
+                        var __ex = Assert.Throws<PostgresException>(() => CreateSleepCommand(conn, 5).ExecuteNonQuery());
+                        Assert.Equal(PostgresErrorCodes.QueryCanceled, __ex.SqlState);
+                    }
+
 
                 }
             }
             AssertNumberOfRows(0);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1579")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1579")]
         public void Schema_connection_should_not_enlist()
         {
             using var tran = new TransactionScope();
@@ -276,7 +285,8 @@ namespace OpenGaussConnector.Tests
             tran.Complete();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1737")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1737")]
         public void Single_unpooled_connection()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -295,9 +305,11 @@ namespace OpenGaussConnector.Tests
             scope.Complete();
         }
 
-        [Test]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3863")]
-        public void Break_connector_while_in_transaction_scope_with_rollback([Values] bool pooling)
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Break_connector_while_in_transaction_scope_with_rollback(bool pooling)
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionStringEnlistOn)
             {
@@ -311,9 +323,11 @@ namespace OpenGaussConnector.Tests
             conn.Connector!.Break(new Exception(nameof(Break_connector_while_in_transaction_scope_with_rollback)));
         }
 
-        [Test]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3863")]
-        public void Break_connector_while_in_transaction_scope_with_commit([Values] bool pooling)
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Break_connector_while_in_transaction_scope_with_commit(bool pooling)
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionStringEnlistOn)
             {
@@ -330,12 +344,12 @@ namespace OpenGaussConnector.Tests
 
                 scope.Complete();
             })!;
-            Assert.That(ex.InnerException, Is.TypeOf<ObjectDisposedException>());
-            Assert.That(ex.InnerException!.InnerException, Is.TypeOf<Exception>());
-            Assert.That(ex.InnerException!.InnerException!.Message, Is.EqualTo(nameof(Break_connector_while_in_transaction_scope_with_commit)));
+            Assert.IsType<ObjectDisposedException>(ex.InnerException);
+            Assert.IsType<Exception>(ex.InnerException!.InnerException);
+            Assert.Equal(nameof(Break_connector_while_in_transaction_scope_with_commit), ex.InnerException!.InnerException!.Message);
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4085")]
         public void Open_connection_with_enlist_and_aborted_TransactionScope()
         {
@@ -358,14 +372,14 @@ namespace OpenGaussConnector.Tests
                 }
 
                 var ex = Assert.Throws<TransactionException>(() => OpenConnection(csb))!;
-                Assert.That(ex.Message, Is.EqualTo("The operation is not valid for the state of the transaction."));
+                Assert.Equal("The operation is not valid for the state of the transaction.", ex.Message);
             }
         }
 
         #region Utilities
 
         void AssertNoPreparedTransactions()
-            => Assert.That(GetNumberOfPreparedTransactions(), Is.EqualTo(0), "Prepared transactions found");
+            => Assert.Equal(0, GetNumberOfPreparedTransactions());
 
         int GetNumberOfPreparedTransactions()
         {
@@ -376,10 +390,10 @@ namespace OpenGaussConnector.Tests
         }
 
         void AssertNumberOfRows(int expected)
-          => Assert.That(_controlConn.ExecuteScalar(@"SELECT COUNT(*) FROM data"), Is.EqualTo(expected), "Unexpected data count");
+          => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, _controlConn.ExecuteScalar(@"SELECT COUNT(*) FROM data"));
 
         static void AssertNoDistributedIdentifier()
-            => Assert.That(Transaction.Current?.TransactionInformation.DistributedIdentifier ?? Guid.Empty, Is.EqualTo(Guid.Empty), "Distributed identifier found");
+            => Assert.Equal(Guid.Empty, Transaction.Current?.TransactionInformation.DistributedIdentifier ?? Guid.Empty);
 
         public readonly string ConnectionStringEnlistOn;
         public readonly string ConnectionStringEnlistOff;
@@ -396,7 +410,6 @@ namespace OpenGaussConnector.Tests
 
         OpenGaussConnection _controlConn = default!;
 
-        [OneTimeSetUp]
         public void OneTimeSetUp()
         {
             _controlConn = OpenConnection();
@@ -410,21 +423,40 @@ namespace OpenGaussConnector.Tests
             _controlConn.ExecuteNonQuery("CREATE TABLE data (name TEXT)");
         }
 
-        [SetUp]
         public void SetUp()
         {
             _controlConn.ExecuteNonQuery("TRUNCATE data");
         }
 
 #pragma warning disable CS8625
-        [OneTimeTearDown]
         public void OneTimeTearDown()
         {
-            _controlConn?.Close();
-            _controlConn = null;
+            try
+            {
+                if (_controlConn?.State == ConnectionState.Open)
+                    _controlConn.ExecuteNonQuery("SELECT pg_advisory_unlock(666)");
+            }
+            finally
+            {
+                _controlConn?.Close();
+                _controlConn = null!;
+            }
         }
 #pragma warning restore CS8625
 
         #endregion
+
+        public Task InitializeAsync()
+        {
+            OneTimeSetUp();
+            SetUp();
+            return Task.CompletedTask;
+        }
+
+        public Task DisposeAsync()
+        {
+            OneTimeTearDown();
+            return Task.CompletedTask;
+        }
     }
 }

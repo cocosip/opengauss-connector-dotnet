@@ -1,19 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using static OpenGaussConnector.Tests.TestUtil;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture(MultiplexingMode.NonMultiplexing)]
-    [TestFixture(MultiplexingMode.Multiplexing)]
-    public class BatchInsertRewriteTests : MultiplexingTestBase
+
+    public abstract class BatchInsertRewriteTests : MultiplexingTestBase
     {
         public BatchInsertRewriteTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
 
-        [Test]
+        [SkippableFact]
         public async Task Rewrites_consecutive_single_row_inserts()
         {
             await using var conn = await OpenConnectionAsync(b => b.ReWriteBatchedInserts = true);
@@ -32,13 +31,13 @@ namespace OpenGaussConnector.Tests
             await using (var reader = await batch.ExecuteReaderAsync())
                 await reader.CloseAsync();
 
-            Assert.That(batch.BatchCommands.Count, Is.EqualTo(1));
-            Assert.That(batch.BatchCommands[0].RecordsAffected, Is.EqualTo(3));
-            Assert.That(Convert.ToInt32(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}")), Is.EqualTo(3));
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT name FROM {table} WHERE id = 2"), Is.EqualTo("two"));
+            Assert.Equal(1, batch.BatchCommands.Count);
+            Assert.Equal(3, batch.BatchCommands[0].RecordsAffected);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(3, Convert.ToInt32(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}")));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("two", await conn.ExecuteScalarAsync($"SELECT name FROM {table} WHERE id = 2"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Returns_rows_from_returning_and_keeps_parameter_order()
         {
             await using var conn = await OpenConnectionAsync(b => b.ReWriteBatchedInserts = true);
@@ -59,14 +58,14 @@ namespace OpenGaussConnector.Tests
             {
                 while (await reader.ReadAsync())
                     ids.Add(reader.GetInt32(0));
-                Assert.That(await reader.NextResultAsync(), Is.False);
+                Assert.False(await reader.NextResultAsync());
             }
 
-            Assert.That(ids, Is.EqualTo(new[] { 10, 20, 30 }));
-            Assert.That(batch.BatchCommands.Count, Is.EqualTo(1));
+            Assert.Equal(new[] { 10, 20, 30 }, ids);
+            Assert.Equal(1, batch.BatchCommands.Count);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Disabled_by_default_and_incompatible_shapes_are_not_rewritten()
         {
             await using var conn = await OpenConnectionAsync();
@@ -82,7 +81,7 @@ namespace OpenGaussConnector.Tests
             };
             await using (var reader = await batch.ExecuteReaderAsync())
                 await reader.CloseAsync();
-            Assert.That(batch.BatchCommands.Count, Is.EqualTo(2));
+            Assert.Equal(2, batch.BatchCommands.Count);
 
             await using var mixed = new OpenGaussBatch(conn)
             {
@@ -94,10 +93,10 @@ namespace OpenGaussConnector.Tests
             };
             await using (var reader = await mixed.ExecuteReaderAsync())
                 await reader.CloseAsync();
-            Assert.That(mixed.BatchCommands.Count, Is.EqualTo(2));
+            Assert.Equal(2, mixed.BatchCommands.Count);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Duplicate_key_fails_the_whole_rewritten_statement()
         {
             await using var conn = await OpenConnectionAsync(b => b.ReWriteBatchedInserts = true);
@@ -112,8 +111,21 @@ namespace OpenGaussConnector.Tests
                 }
             };
 
-            Assert.That(async () => await batch.ExecuteNonQueryAsync(), Throws.InstanceOf<PostgresException>());
-            Assert.That(Convert.ToInt32(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}")), Is.EqualTo(0));
+            {
+                var __ex = Assert.ThrowsAnyAsync<PostgresException>(async () => await batch.ExecuteNonQueryAsync()).GetAwaiter().GetResult();
+            }
+
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, Convert.ToInt32(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}")));
         }
     }
+    public class BatchInsertRewriteTests_Case0 : BatchInsertRewriteTests
+    {
+        public BatchInsertRewriteTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class BatchInsertRewriteTests_Case1 : BatchInsertRewriteTests
+    {
+        public BatchInsertRewriteTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

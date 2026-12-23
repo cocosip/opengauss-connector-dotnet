@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.PostgresTypes;
@@ -13,95 +13,100 @@ namespace OpenGaussConnector.Tests
     /// Offline coverage for the CompatibilityMode connection setting, server-mode validation and mode-aware
     /// placeholder handling. Needs no server.
     /// </summary>
-    class CompatibilityModeTests
+    public class CompatibilityModeTests
     {
-        [Test]
+        [SkippableFact]
         public void Defaults_to_Auto_and_keeps_it_out_of_the_connection_string()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "h" };
 
-            Assert.That(builder.CompatibilityMode, Is.EqualTo(OpenGaussCompatibilityMode.Auto));
-            Assert.That(builder.ConnectionString, Does.Not.Contain("CompatibilityMode"));
+            Assert.Equal(OpenGaussCompatibilityMode.Auto, builder.CompatibilityMode);
+            Assert.DoesNotContain("CompatibilityMode", builder.ConnectionString);
 
             builder.CompatibilityMode = OpenGaussCompatibilityMode.Auto;
-            Assert.That(builder.ConnectionString, Does.Not.Contain("CompatibilityMode"));
+            Assert.DoesNotContain("CompatibilityMode", builder.ConnectionString);
         }
 
-        [TestCase("Auto", OpenGaussCompatibilityMode.Auto)]
-        [TestCase("auto", OpenGaussCompatibilityMode.Auto)]
-        [TestCase("PG", OpenGaussCompatibilityMode.PG)]
-        [TestCase("pg", OpenGaussCompatibilityMode.PG)]
-        [TestCase("A", OpenGaussCompatibilityMode.A)]
-        [TestCase("b", OpenGaussCompatibilityMode.B)]
-        [TestCase("C", OpenGaussCompatibilityMode.C)]
-        [TestCase("d", OpenGaussCompatibilityMode.D)]
+        [SkippableTheory]
+        [InlineData("Auto", OpenGaussCompatibilityMode.Auto)]
+        [InlineData("auto", OpenGaussCompatibilityMode.Auto)]
+        [InlineData("PG", OpenGaussCompatibilityMode.PG)]
+        [InlineData("pg", OpenGaussCompatibilityMode.PG)]
+        [InlineData("A", OpenGaussCompatibilityMode.A)]
+        [InlineData("b", OpenGaussCompatibilityMode.B)]
+        [InlineData("C", OpenGaussCompatibilityMode.C)]
+        [InlineData("d", OpenGaussCompatibilityMode.D)]
         public void Connection_string_parses_mode_names_case_insensitively(string text, OpenGaussCompatibilityMode expected)
         {
             var builder = new OpenGaussConnectionStringBuilder("Host=h;CompatibilityMode=" + text);
 
-            Assert.That(builder.CompatibilityMode, Is.EqualTo(expected));
+            Assert.Equal(expected, builder.CompatibilityMode);
             if (expected == OpenGaussCompatibilityMode.Auto)
-                Assert.That(builder.ConnectionString, Does.Not.Contain("CompatibilityMode"));
+                Assert.DoesNotContain("CompatibilityMode", builder.ConnectionString);
             else
-                Assert.That(builder.ConnectionString, Does.Contain("CompatibilityMode=" + expected));
+                Assert.Contains("CompatibilityMode=" + expected, builder.ConnectionString);
         }
 
-        [Test]
+        [SkippableFact]
         public void Connection_string_round_trips_an_explicit_mode()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "h", CompatibilityMode = OpenGaussCompatibilityMode.B };
 
-            Assert.That(builder.ConnectionString, Does.Contain("CompatibilityMode=B"));
-            Assert.That(new OpenGaussConnectionStringBuilder(builder.ConnectionString).CompatibilityMode,
-                Is.EqualTo(OpenGaussCompatibilityMode.B));
+            Assert.Contains("CompatibilityMode=B", builder.ConnectionString);
+            Assert.Equal(OpenGaussCompatibilityMode.B, new OpenGaussConnectionStringBuilder(builder.ConnectionString).CompatibilityMode);
         }
 
-        [TestCase("M")]
-        [TestCase("not-a-mode")]
+        [SkippableTheory]
+        [InlineData("M")]
+        [InlineData("not-a-mode")]
         public void Connection_string_rejects_an_unknown_mode(string text)
-            => Assert.That(
-                () => new OpenGaussConnectionStringBuilder("Host=h;CompatibilityMode=" + text),
-                Throws.ArgumentException);
+        {
+            var __ex = Assert.Throws<ArgumentException>(() => new OpenGaussConnectionStringBuilder("Host=h;CompatibilityMode=" + text));
+        }
 
-        [TestCase("PG", OpenGaussCompatibilityMode.PG)]
-        [TestCase("pg", OpenGaussCompatibilityMode.PG)]
-        [TestCase("A", OpenGaussCompatibilityMode.A)]
-        [TestCase("ORA", OpenGaussCompatibilityMode.A)]
-        [TestCase("B", OpenGaussCompatibilityMode.B)]
-        [TestCase("C", OpenGaussCompatibilityMode.C)]
-        [TestCase("D", OpenGaussCompatibilityMode.D)]
+        [SkippableTheory]
+        [InlineData("PG", OpenGaussCompatibilityMode.PG)]
+        [InlineData("pg", OpenGaussCompatibilityMode.PG)]
+        [InlineData("A", OpenGaussCompatibilityMode.A)]
+        [InlineData("ORA", OpenGaussCompatibilityMode.A)]
+        [InlineData("B", OpenGaussCompatibilityMode.B)]
+        [InlineData("C", OpenGaussCompatibilityMode.C)]
+        [InlineData("D", OpenGaussCompatibilityMode.D)]
         public void Parses_the_server_reported_mode(string text, OpenGaussCompatibilityMode expected)
         {
-            Assert.That(OpenGaussServerVersion.TryParseCompatibilityMode(text, out var mode), Is.True);
-            Assert.That(mode, Is.EqualTo(expected));
+            Assert.True(OpenGaussServerVersion.TryParseCompatibilityMode(text, out var mode));
+            Assert.Equal(expected, mode);
         }
 
-        [TestCase(null)]
-        [TestCase("")]
-        [TestCase("M")]
-        [TestCase("unknown")]
+        [SkippableTheory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("M")]
+        [InlineData("unknown")]
         public void Unknown_server_mode_is_not_guessed(string? text)
-            => Assert.That(OpenGaussServerVersion.TryParseCompatibilityMode(text, out _), Is.False);
+    => Assert.False(OpenGaussServerVersion.TryParseCompatibilityMode(text, out _));
 
-        [TestCase("PG", OpenGaussCompatibilityMode.Auto, OpenGaussCompatibilityMode.PG)]
-        [TestCase("B", OpenGaussCompatibilityMode.Auto, OpenGaussCompatibilityMode.B)]
-        [TestCase("A", OpenGaussCompatibilityMode.A, OpenGaussCompatibilityMode.A)]
-        [TestCase("B", OpenGaussCompatibilityMode.B, OpenGaussCompatibilityMode.B)]
-        [TestCase(null, OpenGaussCompatibilityMode.Auto, null)]
-        [TestCase(null, OpenGaussCompatibilityMode.B, OpenGaussCompatibilityMode.B)]
+        [SkippableTheory]
+        [InlineData("PG", OpenGaussCompatibilityMode.Auto, OpenGaussCompatibilityMode.PG)]
+        [InlineData("B", OpenGaussCompatibilityMode.Auto, OpenGaussCompatibilityMode.B)]
+        [InlineData("A", OpenGaussCompatibilityMode.A, OpenGaussCompatibilityMode.A)]
+        [InlineData("B", OpenGaussCompatibilityMode.B, OpenGaussCompatibilityMode.B)]
+        [InlineData(null, OpenGaussCompatibilityMode.Auto, null)]
+        [InlineData(null, OpenGaussCompatibilityMode.B, OpenGaussCompatibilityMode.B)]
         public void Resolves_auto_or_matching_explicit_mode(
-            string? reported, OpenGaussCompatibilityMode configured, OpenGaussCompatibilityMode? expected)
+    string? reported, OpenGaussCompatibilityMode configured, OpenGaussCompatibilityMode? expected)
         {
             var settings = new OpenGaussConnectionStringBuilder { Host = "h", CompatibilityMode = configured };
             var database = new FakeDatabaseInfo(reported);
 
-            Assert.That(OpenGaussServerVersion.ResolveCompatibilityMode(settings, database, 0), Is.EqualTo(expected));
+            Assert.Equal(expected, OpenGaussServerVersion.ResolveCompatibilityMode(settings, database, 0));
         }
 
-        [TestCase("PG", OpenGaussCompatibilityMode.A)]
-        [TestCase("A", OpenGaussCompatibilityMode.B)]
-        [TestCase("ORA", OpenGaussCompatibilityMode.B)]
-        [TestCase("M", OpenGaussCompatibilityMode.A)]
+        [SkippableTheory]
+        [InlineData("PG", OpenGaussCompatibilityMode.A)]
+        [InlineData("A", OpenGaussCompatibilityMode.B)]
+        [InlineData("ORA", OpenGaussCompatibilityMode.B)]
+        [InlineData("M", OpenGaussCompatibilityMode.A)]
         public void Explicit_mode_conflicting_with_the_server_fails(string reported, OpenGaussCompatibilityMode configured)
         {
             var settings = new OpenGaussConnectionStringBuilder { Host = "h", CompatibilityMode = configured };
@@ -109,11 +114,11 @@ namespace OpenGaussConnector.Tests
 
             var ex = Assert.Throws<OpenGaussException>(
                 () => OpenGaussServerVersion.ResolveCompatibilityMode(settings, database, 0))!;
-            Assert.That(ex.Message, Does.Contain($"CompatibilityMode {configured} was configured"));
-            Assert.That(ex.Message, Does.Contain(reported));
+            Assert.Contains($"CompatibilityMode {configured} was configured", ex.Message);
+            Assert.Contains(reported, ex.Message);
         }
 
-        [Test]
+        [SkippableFact]
         public void B_mode_passes_question_mark_sql_through_and_binds_parameters_in_order()
         {
             var first = new OpenGaussParameter("@user_variable", 40);
@@ -128,11 +133,11 @@ namespace OpenGaussConnector.Tests
                 OpenGaussCompatibilityMode.B, batchCommand: null);
 
             var batch = command.InternalBatchCommands.Single();
-            Assert.That(batch.FinalCommandText, Is.EqualTo("SELECT @user_variable, ? + ?"));
-            Assert.That(batch.PositionalParameters, Is.EqualTo(new[] { first, second }));
+            Assert.Equal("SELECT @user_variable, ? + ?", batch.FinalCommandText);
+            Assert.Equal(new[] { first, second }, batch.PositionalParameters);
         }
 
-        [Test]
+        [SkippableFact]
         public void PG_mode_still_rewrites_named_parameters_to_dollar_placeholders()
         {
             var parameter = new OpenGaussParameter("@p", 42);
@@ -144,11 +149,11 @@ namespace OpenGaussConnector.Tests
                 OpenGaussCompatibilityMode.PG, batchCommand: null);
 
             var batch = command.InternalBatchCommands.Single();
-            Assert.That(batch.FinalCommandText, Is.EqualTo("SELECT $1"));
-            Assert.That(batch.PositionalParameters, Is.EqualTo(new[] { parameter }));
+            Assert.Equal("SELECT $1", batch.FinalCommandText);
+            Assert.Equal(new[] { parameter }, batch.PositionalParameters);
         }
 
-        [Test]
+        [SkippableFact]
         public void B_mode_without_question_mark_keeps_named_parameter_rewriting()
         {
             var parameter = new OpenGaussParameter("@p", 42);
@@ -160,11 +165,11 @@ namespace OpenGaussConnector.Tests
                 OpenGaussCompatibilityMode.B, batchCommand: null);
 
             var batch = command.InternalBatchCommands.Single();
-            Assert.That(batch.FinalCommandText, Is.EqualTo("SELECT $1"));
-            Assert.That(batch.PositionalParameters, Is.EqualTo(new[] { parameter }));
+            Assert.Equal("SELECT $1", batch.FinalCommandText);
+            Assert.Equal(new[] { parameter }, batch.PositionalParameters);
         }
 
-        [Test]
+        [SkippableFact]
         public void B_mode_ignores_a_question_mark_inside_a_string_literal()
         {
             var parameter = new OpenGaussParameter("@p", 42);
@@ -176,31 +181,31 @@ namespace OpenGaussConnector.Tests
                 OpenGaussCompatibilityMode.B, batchCommand: null);
 
             var batch = command.InternalBatchCommands.Single();
-            Assert.That(batch.FinalCommandText, Is.EqualTo("SELECT $1, 'what?'"));
-            Assert.That(batch.PositionalParameters, Is.EqualTo(new[] { parameter }));
+            Assert.Equal("SELECT $1, 'what?'", batch.FinalCommandText);
+            Assert.Equal(new[] { parameter }, batch.PositionalParameters);
         }
 
-        [TestCase("SELECT ?", true)]
-        [TestCase("SELECT 1; SELECT ?", true)]
-        [TestCase("SELECT $1", false)]
-        [TestCase("SELECT '?'", false)]
-        [TestCase("SELECT \"?\"", false)]
-        [TestCase("SELECT $$?$$", false)]
-        [TestCase("SELECT $tag$?$tag$", false)]
-        [TestCase("SELECT 1 -- ?", false)]
-        [TestCase("SELECT /* ? */ 1", false)]
-        [TestCase("SELECT /* /* ? */ */ 1", false)]
+        [SkippableTheory]
+        [InlineData("SELECT ?", true)]
+        [InlineData("SELECT 1; SELECT ?", true)]
+        [InlineData("SELECT $1", false)]
+        [InlineData("SELECT '?'", false)]
+        [InlineData("SELECT \"?\"", false)]
+        [InlineData("SELECT $$?$$", false)]
+        [InlineData("SELECT $tag$?$tag$", false)]
+        [InlineData("SELECT 1 -- ?", false)]
+        [InlineData("SELECT /* ? */ 1", false)]
+        [InlineData("SELECT /* /* ? */ */ 1", false)]
         public void Question_mark_scanner_ignores_literals_and_comments(string sql, bool expected)
-            => Assert.That(SqlQueryParser.ContainsQuestionMarkPlaceholder(sql, standardConformingStrings: true),
-                Is.EqualTo(expected));
+    => Assert.Equal(expected, SqlQueryParser.ContainsQuestionMarkPlaceholder(sql, standardConformingStrings: true));
 
-        [Test]
+        [SkippableFact]
         public void Parameter_clone_preserves_the_mode_snapshot()
         {
             var parameter = new OpenGaussParameter("p", 1) { CompatibilityMode = OpenGaussCompatibilityMode.B };
 
-            Assert.That(new OpenGaussParameter("p", 1).CompatibilityMode, Is.Null);
-            Assert.That(parameter.Clone().CompatibilityMode, Is.EqualTo(OpenGaussCompatibilityMode.B));
+            Assert.Null(new OpenGaussParameter("p", 1).CompatibilityMode);
+            Assert.Equal(OpenGaussCompatibilityMode.B, parameter.Clone().CompatibilityMode);
         }
 
         sealed class FakeDatabaseInfo : OpenGaussDatabaseInfo

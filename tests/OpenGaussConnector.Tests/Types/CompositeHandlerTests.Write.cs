@@ -1,5 +1,5 @@
 using System;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
@@ -29,82 +29,82 @@ namespace OpenGaussConnector.Tests.Types
             }, composite);
         }
 
-        [Test]
+        [SkippableFact]
         public void Write_class_with_property() =>
-            Write<ClassWithProperty>((execute, expected) => Assert.AreEqual(expected.Value, execute().GetString(0)));
+    Write<ClassWithProperty>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().GetString(0)));
 
-        [Test]
+        [SkippableFact]
         public void Write_class_with_field() =>
-            Write<ClassWithField>((execute, expected) => Assert.AreEqual(expected.Value, execute().GetString(0)));
+    Write<ClassWithField>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().GetString(0)));
 
-        [Test]
+        [SkippableFact]
         public void Write_struct_with_property() =>
-            Write<StructWithProperty>((execute, expected) => Assert.AreEqual(expected.Value, execute().GetString(0)));
+    Write<StructWithProperty>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().GetString(0)));
 
-        [Test]
+        [SkippableFact]
         public void Write_struct_with_field() =>
-            Write<StructWithField>((execute, expected) => Assert.AreEqual(expected.Value, execute().GetString(0)));
+    Write<StructWithField>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().GetString(0)));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_two_properties() =>
-            Write<TypeWithTwoProperties>((execute, expected) =>
-            {
-                var actual = execute();
-                Assert.AreEqual(expected.IntValue, actual.GetInt32(0));
-                Assert.AreEqual(expected.StringValue, actual.GetString(1));
-            });
+    Write<TypeWithTwoProperties>((execute, expected) =>
+    {
+        var actual = execute();
+        Assert.Equal(expected.IntValue, actual.GetInt32(0));
+        Assert.Equal(expected.StringValue, actual.GetString(1));
+    });
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_two_properties_inverted() =>
-            Write<TypeWithTwoPropertiesReversed>((execute, expected) =>
-            {
-                var actual = execute();
-                Assert.AreEqual(expected.IntValue, actual.GetInt32(1));
-                Assert.AreEqual(expected.StringValue, actual.GetString(0));
-            });
+    Write<TypeWithTwoPropertiesReversed>((execute, expected) =>
+    {
+        var actual = execute();
+        Assert.Equal(expected.IntValue, actual.GetInt32(1));
+        Assert.Equal(expected.StringValue, actual.GetString(0));
+    });
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_private_property_throws() =>
-            Write(new TypeWithPrivateProperty(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Write(new TypeWithPrivateProperty(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_private_getter_throws() =>
-            Write(new TypeWithPrivateGetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Write(new TypeWithPrivateGetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_private_setter() =>
-            Write(new TypeWithPrivateSetter(), (execute, expected) => execute());
+    Write(new TypeWithPrivateSetter(), (execute, expected) => execute());
 
-        [Test]
+        [SkippableFact]
         public void Write_type_without_getter_throws() =>
-            Write(new TypeWithoutGetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Write(new TypeWithoutGetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_without_setter() =>
-            Write(new TypeWithoutSetter(), (execute, expected) => execute());
+    Write(new TypeWithoutSetter(), (execute, expected) => execute());
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_explicit_property_name() =>
-            Write(new TypeWithExplicitPropertyName { MyValue = HelloSlonik }, (execute, expected) => Assert.That(execute().GetString(0), Is.EqualTo(expected.MyValue)));
+    Write(new TypeWithExplicitPropertyName { MyValue = HelloSlonik }, (execute, expected) => Assert.Equal(expected.MyValue, execute().GetString(0)));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_explicit_parameter_name() =>
-            Write(new TypeWithExplicitParameterName(HelloSlonik), (execute, expected) => Assert.That(execute().GetString(0), Is.EqualTo(expected.Value)));
+    Write(new TypeWithExplicitParameterName(HelloSlonik), (execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().GetString(0)));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_more_properties_than_attributes() =>
-            Write(new TypeWithMorePropertiesThanAttributes(), (execute, expected) => execute());
+    Write(new TypeWithMorePropertiesThanAttributes(), (execute, expected) => execute());
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_less_properties_than_attributes_throws() =>
-            Write(new TypeWithLessPropertiesThanAttributes(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Write(new TypeWithLessPropertiesThanAttributes(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_less_parameters_than_attributes_throws() =>
-            Write(new TypeWithLessParametersThanAttributes(TheAnswer), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Write(new TypeWithLessParametersThanAttributes(TheAnswer), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Write_type_with_more_parameters_than_attributes_throws() =>
-            Write(new TypeWithMoreParametersThanAttributes(TheAnswer, HelloSlonik), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Write(new TypeWithMoreParametersThanAttributes(TheAnswer, HelloSlonik), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
     }
 }

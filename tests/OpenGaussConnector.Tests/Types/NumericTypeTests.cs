@@ -4,7 +4,7 @@ using System.Data;
 using System.Globalization;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector;
 
@@ -16,9 +16,9 @@ namespace OpenGaussConnector.Tests.Types
     /// <summary>
     /// https://www.postgresql.org/docs/current/static/datatype-numeric.html
     /// </summary>
-    public class NumericTypeTests : MultiplexingTestBase
+    public abstract class NumericTypeTests : MultiplexingTestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Int16()
         {
             using var conn = await OpenConnectionAsync();
@@ -27,9 +27,9 @@ namespace OpenGaussConnector.Tests.Types
             var p2 = new OpenGaussParameter("p2", DbType.Int16);
             var p3 = new OpenGaussParameter("p3", DbType.Byte);
             var p4 = new OpenGaussParameter { ParameterName = "p4", Value = (short)8 };
-            var p5 = new OpenGaussParameter { ParameterName = "p5", Value = (byte)8  };
-            Assert.That(p4.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));
-            Assert.That(p4.DbType, Is.EqualTo(DbType.Int16));
+            var p5 = new OpenGaussParameter { ParameterName = "p5", Value = (byte)8 };
+            Assert.Equal(OpenGaussDbType.Smallint, p4.OpenGaussDbType);
+            Assert.Equal(DbType.Int16, p4.DbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             cmd.Parameters.Add(p3);
@@ -41,21 +41,21 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetInt16(i), Is.EqualTo(8));
-                Assert.That(reader.GetInt32(i), Is.EqualTo(8));
-                Assert.That(reader.GetInt64(i), Is.EqualTo(8));
-                Assert.That(reader.GetByte(i), Is.EqualTo(8));
-                Assert.That(reader.GetFloat(i), Is.EqualTo(8.0f));
-                Assert.That(reader.GetDouble(i), Is.EqualTo(8.0d));
-                Assert.That(reader.GetDecimal(i), Is.EqualTo(8.0m));
-                Assert.That(reader.GetValue(i), Is.EqualTo(8));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo(8));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(short)));
-                Assert.That(reader.GetDataTypeName(i), Is.EqualTo("smallint"));
+                Assert.Equal(8, reader.GetInt16(i));
+                Assert.Equal(8, reader.GetInt32(i));
+                Assert.Equal(8, reader.GetInt64(i));
+                Assert.Equal(8, reader.GetByte(i));
+                Assert.Equal(8.0f, reader.GetFloat(i));
+                Assert.Equal(8.0d, reader.GetDouble(i));
+                Assert.Equal(8.0m, reader.GetDecimal(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader.GetValue(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader.GetProviderSpecificValue(i));
+                Assert.Equal(typeof(short), reader.GetFieldType(i));
+                Assert.Equal("smallint", reader.GetDataTypeName(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Int32()
         {
             using var conn = await OpenConnectionAsync();
@@ -63,8 +63,8 @@ namespace OpenGaussConnector.Tests.Types
             var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Integer);
             var p2 = new OpenGaussParameter("p2", DbType.Int32);
             var p3 = new OpenGaussParameter { ParameterName = "p3", Value = 8 };
-            Assert.That(p3.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
-            Assert.That(p3.DbType, Is.EqualTo(DbType.Int32));
+            Assert.Equal(OpenGaussDbType.Integer, p3.OpenGaussDbType);
+            Assert.Equal(DbType.Int32, p3.DbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             cmd.Parameters.Add(p3);
@@ -74,24 +74,23 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetInt32(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetInt64(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetInt16(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetByte(i),                  Is.EqualTo(8));
-                Assert.That(reader.GetFloat(i),                 Is.EqualTo(8.0f));
-                Assert.That(reader.GetDouble(i),                Is.EqualTo(8.0d));
-                Assert.That(reader.GetDecimal(i),               Is.EqualTo(8.0m));
-                Assert.That(reader.GetValue(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo(8));
-                Assert.That(reader.GetFieldType(i),             Is.EqualTo(typeof(int)));
-                Assert.That(reader.GetDataTypeName(i),          Is.EqualTo("integer"));
+                Assert.Equal(8, reader.GetInt32(i));
+                Assert.Equal(8, reader.GetInt64(i));
+                Assert.Equal(8, reader.GetInt16(i));
+                Assert.Equal(8, reader.GetByte(i));
+                Assert.Equal(8.0f, reader.GetFloat(i));
+                Assert.Equal(8.0d, reader.GetDouble(i));
+                Assert.Equal(8.0m, reader.GetDecimal(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader.GetValue(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader.GetProviderSpecificValue(i));
+                Assert.Equal(typeof(int), reader.GetFieldType(i));
+                Assert.Equal("integer", reader.GetDataTypeName(i));
             }
         }
 
-        [Test, Description("Tests some types which are aliased to UInt32")]
-        [TestCase(OpenGaussDbType.Oid, TestName="OID")]
-        //[TestCase(OpenGaussDbType.Xid, TestName="XID")]
-        [TestCase(OpenGaussDbType.Cid, TestName="CID")]
+        [SkippableTheory]
+        [InlineData(OpenGaussDbType.Oid)]
+        [InlineData(OpenGaussDbType.Cid)]
         public async Task UInt32(OpenGaussDbType opengaussDbType)
         {
             var expected = 8u;
@@ -100,9 +99,9 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.Add(new OpenGaussParameter("p", opengaussDbType) { Value = expected });
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader[0], Is.EqualTo(expected));
-            Assert.That(reader.GetProviderSpecificValue(0), Is.EqualTo(expected));
-            Assert.That(reader.GetFieldType(0), Is.EqualTo(typeof(uint)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetProviderSpecificValue(0));
+            Assert.Equal(typeof(uint), reader.GetFieldType(0));
         }
 
         //[Test]
@@ -117,12 +116,12 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.Add(new OpenGaussParameter("p", opengaussDbType) { Value = expected });
             await using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader[0], Is.EqualTo(expected));
-            Assert.That(reader.GetProviderSpecificValue(0), Is.EqualTo(expected));
-            Assert.That(reader.GetFieldType(0), Is.EqualTo(typeof(ulong)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetProviderSpecificValue(0));
+            Assert.Equal(typeof(ulong), reader.GetFieldType(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Int64()
         {
             using var conn = await OpenConnectionAsync();
@@ -139,21 +138,21 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetInt64(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetInt16(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetInt32(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetByte(i),                  Is.EqualTo(8));
-                Assert.That(reader.GetFloat(i),                 Is.EqualTo(8.0f));
-                Assert.That(reader.GetDouble(i),                Is.EqualTo(8.0d));
-                Assert.That(reader.GetDecimal(i),               Is.EqualTo(8.0m));
-                Assert.That(reader.GetValue(i),                 Is.EqualTo(8));
-                Assert.That(reader.GetProviderSpecificValue(i), Is.EqualTo(8));
-                Assert.That(reader.GetFieldType(i),             Is.EqualTo(typeof(long)));
-                Assert.That(reader.GetDataTypeName(i),          Is.EqualTo("bigint"));
+                Assert.Equal(8, reader.GetInt64(i));
+                Assert.Equal(8, reader.GetInt16(i));
+                Assert.Equal(8, reader.GetInt32(i));
+                Assert.Equal(8, reader.GetByte(i));
+                Assert.Equal(8.0f, reader.GetFloat(i));
+                Assert.Equal(8.0d, reader.GetDouble(i));
+                Assert.Equal(8.0m, reader.GetDecimal(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader.GetValue(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, reader.GetProviderSpecificValue(i));
+                Assert.Equal(typeof(long), reader.GetFieldType(i));
+                Assert.Equal("bigint", reader.GetDataTypeName(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Double()
         {
             using var conn = await OpenConnectionAsync();
@@ -161,7 +160,7 @@ namespace OpenGaussConnector.Tests.Types
             const double expected = 4.123456789012345;
             var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Double);
             var p2 = new OpenGaussParameter("p2", DbType.Double);
-            var p3 = new OpenGaussParameter {ParameterName = "p3", Value = expected};
+            var p3 = new OpenGaussParameter { ParameterName = "p3", Value = expected };
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             cmd.Parameters.Add(p3);
@@ -171,25 +170,25 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetDouble(i), Is.EqualTo(expected).Within(10E-07));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(double)));
+                Assert.Equal(expected, reader.GetDouble(i), 10E-07);
+                Assert.Equal(typeof(double), reader.GetFieldType(i));
             }
         }
 
-        [Test]
-        [TestCase(double.NaN)]
-        [TestCase(double.PositiveInfinity)]
-        [TestCase(double.NegativeInfinity)]
+        [SkippableTheory]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(double.NegativeInfinity)]
         public async Task Double_special_values(double value)
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT @p", conn);
             cmd.Parameters.AddWithValue("p", OpenGaussDbType.Double, value);
             var actual = await cmd.ExecuteScalarAsync();
-            Assert.That(actual, Is.EqualTo(value));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, actual);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Float()
         {
             const float expected = .123456F;
@@ -197,7 +196,7 @@ namespace OpenGaussConnector.Tests.Types
             using var cmd = new OpenGaussCommand("SELECT @p1, @p2, @p3", conn);
             var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Real);
             var p2 = new OpenGaussParameter("p2", DbType.Single);
-            var p3 = new OpenGaussParameter {ParameterName = "p3", Value = expected};
+            var p3 = new OpenGaussParameter { ParameterName = "p3", Value = expected };
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             cmd.Parameters.Add(p3);
@@ -207,35 +206,35 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFloat(i), Is.EqualTo(expected).Within(10E-07));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(float)));
+                Assert.Equal(expected, reader.GetFloat(i), 10E-07);
+                Assert.Equal(typeof(float), reader.GetFieldType(i));
             }
         }
 
-        [Test]
-        [TestCase(double.NaN)]
-        [TestCase(double.PositiveInfinity)]
-        [TestCase(double.NegativeInfinity)]
+        [SkippableTheory]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(double.NegativeInfinity)]
         public async Task Double_as_float(double value)
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT @p", conn);
             cmd.Parameters.AddWithValue("p", OpenGaussDbType.Real, value);
             var actual = await cmd.ExecuteScalarAsync();
-            Assert.That(actual, Is.EqualTo(value));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, actual);
         }
 
-        [Test, Description("Tests handling of numeric overflow when writing data")]
-        [TestCase(OpenGaussDbType.Smallint, 1 + short.MaxValue)]
-        [TestCase(OpenGaussDbType.Smallint, 1L + short.MaxValue)]
-        [TestCase(OpenGaussDbType.Smallint, 1F + short.MaxValue)]
-        [TestCase(OpenGaussDbType.Smallint, 1D + short.MaxValue)]
-        [TestCase(OpenGaussDbType.Integer, 1L + int.MaxValue)]
-        [TestCase(OpenGaussDbType.Integer, 1F + int.MaxValue)]
-        [TestCase(OpenGaussDbType.Integer, 1D + int.MaxValue)]
-        [TestCase(OpenGaussDbType.Bigint, 1F + long.MaxValue)]
-        [TestCase(OpenGaussDbType.Bigint, 1D + long.MaxValue)]
-        [TestCase(OpenGaussDbType.InternalChar, 1 + byte.MaxValue)]
+        [SkippableTheory]
+        [InlineData(OpenGaussDbType.Smallint, 1 + short.MaxValue)]
+        [InlineData(OpenGaussDbType.Smallint, 1L + short.MaxValue)]
+        [InlineData(OpenGaussDbType.Smallint, 1F + short.MaxValue)]
+        [InlineData(OpenGaussDbType.Smallint, 1D + short.MaxValue)]
+        [InlineData(OpenGaussDbType.Integer, 1L + int.MaxValue)]
+        [InlineData(OpenGaussDbType.Integer, 1F + int.MaxValue)]
+        [InlineData(OpenGaussDbType.Integer, 1D + int.MaxValue)]
+        [InlineData(OpenGaussDbType.Bigint, 1F + long.MaxValue)]
+        [InlineData(OpenGaussDbType.Bigint, 1D + long.MaxValue)]
+        [InlineData(OpenGaussDbType.InternalChar, 1 + byte.MaxValue)]
         public async Task Write_overflow(OpenGaussDbType type, object value)
         {
             using var conn = await OpenConnectionAsync();
@@ -246,64 +245,58 @@ namespace OpenGaussConnector.Tests.Types
                 Value = value
             };
             cmd.Parameters.Add(p1);
-            Assert.ThrowsAsync<OverflowException>(async () => await cmd.ExecuteScalarAsync());
-            Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+            Assert.ThrowsAsync<OverflowException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        static IEnumerable<TestCaseData> ReadOverflowTestCases
-        {
-            get
-            {
-                yield return new TestCaseData(OpenGaussDbType.Smallint, 1D + byte.MaxValue){ };
-            }
-        }
-        [Test, Description("Tests handling of numeric overflow when reading data")]
-        [TestCase((byte)0, OpenGaussDbType.Smallint, 1D + byte.MaxValue)]
-        [TestCase((sbyte)0, OpenGaussDbType.Smallint, 1D + sbyte.MaxValue)]
-        [TestCase((byte)0, OpenGaussDbType.Integer, 1D + byte.MaxValue)]
-        [TestCase((short)0, OpenGaussDbType.Integer, 1D + short.MaxValue)]
-        [TestCase((byte)0, OpenGaussDbType.Bigint, 1D + byte.MaxValue)]
-        [TestCase((short)0, OpenGaussDbType.Bigint, 1D + short.MaxValue)]
-        [TestCase(0, OpenGaussDbType.Bigint, 1D + int.MaxValue)]
+        [SkippableTheory]
+        [InlineData((byte)0, OpenGaussDbType.Smallint, 1D + byte.MaxValue)]
+        [InlineData((sbyte)0, OpenGaussDbType.Smallint, 1D + sbyte.MaxValue)]
+        [InlineData((byte)0, OpenGaussDbType.Integer, 1D + byte.MaxValue)]
+        [InlineData((short)0, OpenGaussDbType.Integer, 1D + short.MaxValue)]
+        [InlineData((byte)0, OpenGaussDbType.Bigint, 1D + byte.MaxValue)]
+        [InlineData((short)0, OpenGaussDbType.Bigint, 1D + short.MaxValue)]
+        [InlineData(0, OpenGaussDbType.Bigint, 1D + int.MaxValue)]
         public async Task Read_overflow<T>(T readingType, OpenGaussDbType type, double value)
         {
+            _ = readingType;
             var typeString = GetTypeAsString(type);
             using (var conn = await OpenConnectionAsync())
             using (var cmd = new OpenGaussCommand($"SELECT {value}::{typeString}", conn))
             {
-                Assert.ThrowsAsync<OverflowException>(async() =>
+                Assert.ThrowsAsync<OverflowException>(async () =>
                 {
                     using var reader = await cmd.ExecuteReaderAsync();
                     Assert.True(reader.Read());
                     reader.GetFieldValue<T>(0);
-                });
+                }).GetAwaiter().GetResult();
             }
 
             string GetTypeAsString(OpenGaussDbType dbType)
                 => dbType switch
                 {
                     OpenGaussDbType.Smallint => "int2",
-                    OpenGaussDbType.Integer  => "int4",
-                    OpenGaussDbType.Bigint   => "int8",
-                    _                     => throw new NotSupportedException()
+                    OpenGaussDbType.Integer => "int4",
+                    OpenGaussDbType.Bigint => "int8",
+                    _ => throw new NotSupportedException()
                 };
         }
 
         // Older tests
 
-        [Test]
+        [SkippableFact]
         public async Task Double_without_prepared()
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand("select :field_float8", conn);
             command.Parameters.Add(new OpenGaussParameter(":field_float8", OpenGaussDbType.Double));
-            var x = 1d/7d;
+            var x = 1d / 7d;
             command.Parameters[0].Value = x;
             var valueReturned = await command.ExecuteScalarAsync();
-            Assert.That(valueReturned, Is.EqualTo(x).Within(100).Ulps);
+            TestUtil.AssertUlpsEqual(x, (double)valueReturned!, 100);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Money()
         {
             using var conn = await OpenConnectionAsync();
@@ -311,11 +304,21 @@ namespace OpenGaussConnector.Tests.Types
             cmd.CommandText = "select '1'::MONEY, '12345'::MONEY / 100, '123456789012345'::MONEY / 100";
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.AreEqual(1M, reader.GetValue(0));
-            Assert.AreEqual(123.45M, reader.GetValue(1));
-            Assert.AreEqual(1234567890123.45M, reader.GetValue(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1M, reader.GetValue(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(123.45M, reader.GetValue(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1234567890123.45M, reader.GetValue(2));
         }
 
-        public NumericTypeTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public NumericTypeTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class NumericTypeTests_Case0 : NumericTypeTests
+    {
+        public NumericTypeTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class NumericTypeTests_Case1 : NumericTypeTests
+    {
+        public NumericTypeTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

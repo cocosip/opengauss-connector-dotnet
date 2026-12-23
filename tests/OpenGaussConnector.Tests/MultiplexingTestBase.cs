@@ -1,11 +1,10 @@
 using System.Collections.Concurrent;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture(MultiplexingMode.NonMultiplexing)]
-    [TestFixture(MultiplexingMode.Multiplexing)]
+
     public abstract class MultiplexingTestBase : TestBase
     {
         protected bool IsMultiplexing => MultiplexingMode == MultiplexingMode.Multiplexing;

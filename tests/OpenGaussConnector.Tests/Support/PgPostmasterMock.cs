@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using OpenGaussConnector;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.Util;
+using Xunit;
 
 namespace OpenGaussConnector.Tests.Support
 {
@@ -68,7 +69,7 @@ namespace OpenGaussConnector.Tests.Support
 
             _socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
             var endpoint = new IPEndPoint(IPAddress.Loopback, 0);
-            _socket.Bind(endpoint);   
+            _socket.Bind(endpoint);
 
             var localEndPoint = (IPEndPoint)_socket.LocalEndPoint!;
             Host = localEndPoint.Address.ToString();

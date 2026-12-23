@@ -1,12 +1,14 @@
-using NUnit.Framework;
+using System.Threading.Tasks;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
-    [NonParallelizable]
-    class PoolManagerTests : TestBase
+
+    public class PoolManagerTests : TestBase
+    , IAsyncLifetime
     {
-        [Test]
+        [SkippableFact]
         public void With_canonical_connection_string()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString).ToString();
@@ -21,7 +23,7 @@ namespace OpenGaussConnector.Tests
         }
 
 #if DEBUG
-        [Test]
+        [SkippableFact]
         public void Many_pools()
         {
             PoolManager.Reset();
@@ -38,20 +40,20 @@ namespace OpenGaussConnector.Tests
         }
 #endif
 
-        [Test]
+        [SkippableFact]
         public void ClearAllPools()
         {
-            using (OpenConnection()) {}
+            using (OpenConnection()) { }
             // Now have one connection in the pool
-            Assert.That(PoolManager.TryGetValue(ConnectionString, out var pool), Is.True);
-            Assert.That(pool!.Statistics.Idle, Is.EqualTo(1));
+            Assert.True(PoolManager.TryGetValue(ConnectionString, out var pool));
+            Assert.Equal(1, pool!.Statistics.Idle);
 
             OpenGaussConnection.ClearAllPools();
-            Assert.That(pool.Statistics.Idle, Is.Zero);
-            Assert.That(pool.Statistics.Total, Is.Zero);
+            Assert.Equal(0, pool.Statistics.Idle);
+            Assert.Equal(0, pool.Statistics.Total);
         }
 
-        [Test]
+        [SkippableFact]
         public void ClearAllPools_with_busy()
         {
             ConnectorSource? pool;
@@ -61,18 +63,28 @@ namespace OpenGaussConnector.Tests
                 // We have one idle, one busy
 
                 OpenGaussConnection.ClearAllPools();
-                Assert.That(PoolManager.TryGetValue(ConnectionString, out pool), Is.True);
-                Assert.That(pool!.Statistics.Idle, Is.Zero);
-                Assert.That(pool.Statistics.Total, Is.EqualTo(1));
+                Assert.True(PoolManager.TryGetValue(ConnectionString, out pool));
+                Assert.Equal(0, pool!.Statistics.Idle);
+                Assert.Equal(1, pool.Statistics.Total);
             }
-            Assert.That(pool.Statistics.Idle, Is.Zero);
-            Assert.That(pool.Statistics.Total, Is.Zero);
+            Assert.Equal(0, pool.Statistics.Idle);
+            Assert.Equal(0, pool.Statistics.Total);
         }
 
-        [SetUp]
         public void Setup() => PoolManager.Reset();
 
-        [TearDown]
         public void Teardown() => PoolManager.Reset();
+
+        public Task InitializeAsync()
+        {
+            Setup();
+            return Task.CompletedTask;
+        }
+
+        public Task DisposeAsync()
+        {
+            Teardown();
+            return Task.CompletedTask;
+        }
     }
 }

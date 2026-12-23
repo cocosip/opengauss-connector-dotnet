@@ -4,14 +4,14 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    public class NumericTests : MultiplexingTestBase
+    public abstract class NumericTests : MultiplexingTestBase
     {
-        static readonly object[] ReadWriteCases = new[]
+        public static readonly object[][] ReadWriteCases = new[]
         {
             new object[] { "0.0000000000000000000000000001::numeric", 0.0000000000000000000000000001M },
             new object[] { "0.000000000000000000000001::numeric", 0.000000000000000000000001M },
@@ -84,19 +84,17 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { "0::numeric", 0M },
         };
 
-        [Test]
-        [TestCaseSource(nameof(ReadWriteCases))]
+        [SkippableTheory]
+        [MemberData(nameof(ReadWriteCases))]
         public async Task Read_decimal(string query, decimal expected)
         {
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT " + query, conn);
-            Assert.That(
-                decimal.GetBits((decimal)(await cmd.ExecuteScalarAsync())!),
-                Is.EqualTo(decimal.GetBits(expected)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(decimal.GetBits(expected), decimal.GetBits((decimal)(await cmd.ExecuteScalarAsync())!));
         }
 
-        [Test]
-        [TestCaseSource(nameof(ReadWriteCases))]
+        [SkippableTheory]
+        [MemberData(nameof(ReadWriteCases))]
         public async Task Write_decimal(string query, decimal expected)
         {
             using var conn = await OpenConnectionAsync();
@@ -104,11 +102,11 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.AddWithValue("p", expected);
             using var rdr = await cmd.ExecuteReaderAsync();
             rdr.Read();
-            Assert.That(decimal.GetBits(rdr.GetFieldValue<decimal>(0)), Is.EqualTo(decimal.GetBits(expected)));
-            Assert.That(rdr.GetFieldValue<bool>(1));
+            Assert.Equal(decimal.GetBits(expected), decimal.GetBits(rdr.GetFieldValue<decimal>(0)));
+            Assert.True(rdr.GetFieldValue<bool>(1));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Mapping()
         {
             using var conn = await OpenConnectionAsync();
@@ -122,22 +120,21 @@ namespace OpenGaussConnector.Tests.Types
             rdr.Read();
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(rdr.GetFieldType(i), Is.EqualTo(typeof(decimal)));
-                Assert.That(rdr.GetDataTypeName(i), Is.EqualTo("numeric"));
-                Assert.That(rdr.GetValue(i), Is.EqualTo(8M));
-                Assert.That(rdr.GetProviderSpecificValue(i), Is.EqualTo(8M));
-                Assert.That(rdr.GetFieldValue<decimal>(i), Is.EqualTo(8M));
-                Assert.That(rdr.GetFieldValue<byte>(i), Is.EqualTo(8));
-                Assert.That(rdr.GetFieldValue<short>(i), Is.EqualTo(8));
-                Assert.That(rdr.GetFieldValue<int>(i), Is.EqualTo(8));
-                Assert.That(rdr.GetFieldValue<long>(i), Is.EqualTo(8));
-                Assert.That(rdr.GetFieldValue<float>(i), Is.EqualTo(8.0f));
-                Assert.That(rdr.GetFieldValue<double>(i), Is.EqualTo(8.0d));
+                Assert.Equal(typeof(decimal), rdr.GetFieldType(i));
+                Assert.Equal("numeric", rdr.GetDataTypeName(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8M, rdr.GetValue(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8M, rdr.GetProviderSpecificValue(i));
+                Assert.Equal(8M, rdr.GetFieldValue<decimal>(i));
+                Assert.Equal(8, rdr.GetFieldValue<byte>(i));
+                Assert.Equal(8, rdr.GetFieldValue<short>(i));
+                Assert.Equal(8, rdr.GetFieldValue<int>(i));
+                Assert.Equal(8, rdr.GetFieldValue<long>(i));
+                Assert.Equal(8.0f, rdr.GetFieldValue<float>(i));
+                Assert.Equal(8.0d, rdr.GetFieldValue<double>(i));
             }
         }
 
-        [Test, Description("Tests that when Numeric value does not fit in a System.Decimal and reader is in ReaderState.InResult, the value was read wholly and it is safe to continue reading")]
-        [Timeout(5000)]
+        [SkippableFact(Timeout = 5000)]
         public async Task Read_overflow_is_safe()
         {
             using var conn = await OpenConnectionAsync();
@@ -148,21 +145,22 @@ namespace OpenGaussConnector.Tests.Types
 
             while (reader.Read())
             {
-                Assert.That(() => reader.GetDecimal(0),
-                    Throws.Exception
-                        .With.TypeOf<OverflowException>()
-                        .With.Message.EqualTo("Numeric value does not fit in a System.Decimal"));
+                {
+                    var __ex = Assert.Throws<OverflowException>(() => reader.GetDecimal(0));
+                    Assert.Equal("Numeric value does not fit in a System.Decimal", __ex.Message);
+                }
+
                 var intValue = reader.GetInt32(1);
 
-                Assert.That(intValue, Is.EqualTo(i++));
-                Assert.That(conn.FullState, Is.EqualTo(ConnectionState.Open | ConnectionState.Fetching));
-                Assert.That(conn.State, Is.EqualTo(ConnectionState.Open));
-                Assert.That(reader.State, Is.EqualTo(ReaderState.InResult));
+                Assert.Equal(i++, intValue);
+                Assert.Equal(ConnectionState.Open | ConnectionState.Fetching, conn.FullState);
+                Assert.Equal(ConnectionState.Open, conn.State);
+                Assert.Equal(ReaderState.InResult, reader.State);
             }
         }
 
-        [Test]
-        [TestCaseSource(nameof(ReadWriteCases))]
+        [SkippableTheory]
+        [MemberData(nameof(ReadWriteCases))]
         public async Task Read_BigInteger(string query, decimal expected)
         {
             if (decimal.Floor(expected) == expected)
@@ -172,12 +170,12 @@ namespace OpenGaussConnector.Tests.Types
                 using var cmd = new OpenGaussCommand("SELECT " + query, conn);
                 using var rdr = await cmd.ExecuteReaderAsync();
                 await rdr.ReadAsync();
-                Assert.That(rdr.GetFieldValue<BigInteger>(0), Is.EqualTo(bigInt));
+                Assert.Equal(bigInt, rdr.GetFieldValue<BigInteger>(0));
             }
         }
 
-        [Test]
-        [TestCaseSource(nameof(ReadWriteCases))]
+        [SkippableTheory]
+        [MemberData(nameof(ReadWriteCases))]
         public async Task Write_BigInteger(string query, decimal expected)
         {
             if (decimal.Floor(expected) == expected)
@@ -188,12 +186,12 @@ namespace OpenGaussConnector.Tests.Types
                 cmd.Parameters.AddWithValue("p", bigInt);
                 using var rdr = await cmd.ExecuteReaderAsync();
                 await rdr.ReadAsync();
-                Assert.That(rdr.GetFieldValue<BigInteger>(0), Is.EqualTo(bigInt));
-                Assert.That(rdr.GetFieldValue<bool>(1));
+                Assert.Equal(bigInt, rdr.GetFieldValue<BigInteger>(0));
+                Assert.True(rdr.GetFieldValue<bool>(1));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task BigInteger_large()
         {
             var num = BigInteger.Parse(string.Join("", Enumerable.Range(0, 17).Select(i => ((i + 1) % 10).ToString())));
@@ -203,9 +201,19 @@ namespace OpenGaussConnector.Tests.Types
             using var rdr = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
             await rdr.ReadAsync();
             Assert.Throws<InvalidCastException>(() => rdr.GetFieldValue<BigInteger>(0));
-            Assert.That(rdr.GetFieldValue<BigInteger>(1), Is.EqualTo(num));
+            Assert.Equal(num, rdr.GetFieldValue<BigInteger>(1));
         }
 
-        public NumericTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public NumericTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class NumericTests_Case0 : NumericTests
+    {
+        public NumericTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class NumericTests_Case1 : NumericTests
+    {
+        public NumericTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

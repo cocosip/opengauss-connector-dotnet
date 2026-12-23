@@ -2,15 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
 {
     public class MultirangeTests : TestBase
+    , IAsyncLifetime
     {
-        [Test]
+        [SkippableFact]
         public async Task Read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -18,20 +19,20 @@ namespace OpenGaussConnector.Tests.Types
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo("int4multirange"));
+            Assert.Equal("int4multirange", reader.GetDataTypeName(0));
 
             var multirangeArray = (OpenGaussRange<int>[])reader[0];
-            Assert.That(multirangeArray.Length, Is.EqualTo(2));
-            Assert.That(multirangeArray[0], Is.EqualTo(new OpenGaussRange<int>(3, true, false, 7, false, false)));
-            Assert.That(multirangeArray[1], Is.EqualTo(new OpenGaussRange<int>(9, true, false, 0, false, true)));
+            Assert.Equal(2, multirangeArray.Length);
+            Assert.Equal(new OpenGaussRange<int>(3, true, false, 7, false, false), multirangeArray[0]);
+            Assert.Equal(new OpenGaussRange<int>(9, true, false, 0, false, true), multirangeArray[1]);
 
             var multirangeList = reader.GetFieldValue<List<OpenGaussRange<int>>>(0);
-            Assert.That(multirangeList.Count, Is.EqualTo(2));
-            Assert.That(multirangeList[0], Is.EqualTo(new OpenGaussRange<int>(3, true, false, 7, false, false)));
-            Assert.That(multirangeList[1], Is.EqualTo(new OpenGaussRange<int>(9, true, false, 0, false, true)));
+            Assert.Equal(2, multirangeList.Count);
+            Assert.Equal(new OpenGaussRange<int>(3, true, false, 7, false, false), multirangeList[0]);
+            Assert.Equal(new OpenGaussRange<int>(9, true, false, 0, false, true), multirangeList[1]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Write()
         {
             var multirangeArray = new OpenGaussRange<int>[]
@@ -52,19 +53,19 @@ namespace OpenGaussConnector.Tests.Types
             {
                 conn.ReloadTypes();
                 cmd.Parameters.Add(new() { Value = multirange });
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[3,7),[9,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[3,7),[9,)}", await cmd.ExecuteScalarAsync());
 
                 conn.ReloadTypes();
                 cmd.Parameters[0] = new() { Value = multirange, OpenGaussDbType = OpenGaussDbType.IntegerMultirange };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[3,7),[9,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[3,7),[9,)}", await cmd.ExecuteScalarAsync());
 
                 conn.ReloadTypes();
                 cmd.Parameters[0] = new() { Value = multirange, DataTypeName = "int4multirange" };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[3,7),[9,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[3,7),[9,)}", await cmd.ExecuteScalarAsync());
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Write_nummultirange()
         {
             var multirangeArray = new OpenGaussRange<decimal>[]
@@ -85,19 +86,19 @@ namespace OpenGaussConnector.Tests.Types
             {
                 conn.ReloadTypes();
                 cmd.Parameters.Add(new() { Value = multirange });
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[3,7),(8,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[3,7),(8,)}", await cmd.ExecuteScalarAsync());
 
                 conn.ReloadTypes();
                 cmd.Parameters[0] = new() { Value = multirange, OpenGaussDbType = OpenGaussDbType.NumericMultirange };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[3,7),(8,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[3,7),(8,)}", await cmd.ExecuteScalarAsync());
 
                 conn.ReloadTypes();
                 cmd.Parameters[0] = new() { Value = multirange, DataTypeName = "nummultirange" };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[3,7),(8,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[3,7),(8,)}", await cmd.ExecuteScalarAsync());
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Read_Datemultirange()
         {
             await using var conn = await OpenConnectionAsync();
@@ -105,32 +106,32 @@ namespace OpenGaussConnector.Tests.Types
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo("datemultirange"));
+            Assert.Equal("datemultirange", reader.GetDataTypeName(0));
 
             var multirangeDateTimeArray = (OpenGaussRange<DateTime>[])reader[0];
-            Assert.That(multirangeDateTimeArray.Length, Is.EqualTo(2));
-            Assert.That(multirangeDateTimeArray[0], Is.EqualTo(new OpenGaussRange<DateTime>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false)));
-            Assert.That(multirangeDateTimeArray[1], Is.EqualTo(new OpenGaussRange<DateTime>(new(2020, 1, 11), true, false, default, false, true)));
+            Assert.Equal(2, multirangeDateTimeArray.Length);
+            Assert.Equal(new OpenGaussRange<DateTime>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false), multirangeDateTimeArray[0]);
+            Assert.Equal(new OpenGaussRange<DateTime>(new(2020, 1, 11), true, false, default, false, true), multirangeDateTimeArray[1]);
 
             var multirangeDateTimeList = reader.GetFieldValue<List<OpenGaussRange<DateTime>>>(0);
-            Assert.That(multirangeDateTimeList.Count, Is.EqualTo(2));
-            Assert.That(multirangeDateTimeList[0], Is.EqualTo(new OpenGaussRange<DateTime>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false)));
-            Assert.That(multirangeDateTimeList[1], Is.EqualTo(new OpenGaussRange<DateTime>(new(2020, 1, 11), true, false, default, false, true)));
+            Assert.Equal(2, multirangeDateTimeList.Count);
+            Assert.Equal(new OpenGaussRange<DateTime>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false), multirangeDateTimeList[0]);
+            Assert.Equal(new OpenGaussRange<DateTime>(new(2020, 1, 11), true, false, default, false, true), multirangeDateTimeList[1]);
 
 #if NET6_0_OR_GREATER
             var multirangeDateOnlyArray = reader.GetFieldValue<OpenGaussRange<DateOnly>[]>(0);
-            Assert.That(multirangeDateOnlyArray.Length, Is.EqualTo(2));
-            Assert.That(multirangeDateOnlyArray[0], Is.EqualTo(new OpenGaussRange<DateOnly>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false)));
-            Assert.That(multirangeDateOnlyArray[1], Is.EqualTo(new OpenGaussRange<DateOnly>(new(2020, 1, 11), true, false, default, false, true)));
+            Assert.Equal(2, multirangeDateOnlyArray.Length);
+            Assert.Equal(new OpenGaussRange<DateOnly>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false), multirangeDateOnlyArray[0]);
+            Assert.Equal(new OpenGaussRange<DateOnly>(new(2020, 1, 11), true, false, default, false, true), multirangeDateOnlyArray[1]);
 
             var multirangeDateOnlyList = reader.GetFieldValue<List<OpenGaussRange<DateOnly>>>(0);
-            Assert.That(multirangeDateOnlyList.Count, Is.EqualTo(2));
-            Assert.That(multirangeDateOnlyList[0], Is.EqualTo(new OpenGaussRange<DateOnly>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false)));
-            Assert.That(multirangeDateOnlyList[1], Is.EqualTo(new OpenGaussRange<DateOnly>(new(2020, 1, 11), true, false, default, false, true)));
+            Assert.Equal(2, multirangeDateOnlyList.Count);
+            Assert.Equal(new OpenGaussRange<DateOnly>(new(2020, 1, 1), true, false, new(2020, 1, 5), false, false), multirangeDateOnlyList[0]);
+            Assert.Equal(new OpenGaussRange<DateOnly>(new(2020, 1, 11), true, false, default, false, true), multirangeDateOnlyList[1]);
 #endif
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Write_Datemultirange_DateOnly()
         {
             var multirangeArray = new OpenGaussRange<DateOnly>[]
@@ -151,19 +152,19 @@ namespace OpenGaussConnector.Tests.Types
             {
                 conn.ReloadTypes();
                 cmd.Parameters.Add(new() { Value = multirange });
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[2020-01-01,2020-01-05),[2020-01-11,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[2020-01-01,2020-01-05),[2020-01-11,)}", await cmd.ExecuteScalarAsync());
 
                 conn.ReloadTypes();
                 cmd.Parameters[0] = new() { Value = multirange, OpenGaussDbType = OpenGaussDbType.DateMultirange };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[2020-01-01,2020-01-05),[2020-01-11,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[2020-01-01,2020-01-05),[2020-01-11,)}", await cmd.ExecuteScalarAsync());
 
                 conn.ReloadTypes();
                 cmd.Parameters[0] = new() { Value = multirange, DataTypeName = "datemultirange" };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[2020-01-01,2020-01-05),[2020-01-11,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[2020-01-01,2020-01-05),[2020-01-11,)}", await cmd.ExecuteScalarAsync());
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Write_Datemultirange_DateTime()
         {
             var multirangeArray = new OpenGaussRange<DateTime>[]
@@ -184,19 +185,28 @@ namespace OpenGaussConnector.Tests.Types
             {
                 conn.ReloadTypes();
                 cmd.Parameters.Add(new() { Value = multirange, OpenGaussDbType = OpenGaussDbType.DateMultirange });
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[2020-01-01,2020-01-05),[2020-01-11,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[2020-01-01,2020-01-05),[2020-01-11,)}", await cmd.ExecuteScalarAsync());
 
                 conn.ReloadTypes();
                 cmd.Parameters[0] = new() { Value = multirange, DataTypeName = "datemultirange" };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo("{[2020-01-01,2020-01-05),[2020-01-11,)}"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("{[2020-01-01,2020-01-05),[2020-01-11,)}", await cmd.ExecuteScalarAsync());
             }
         }
 
-        [OneTimeSetUp]
         public async Task Setup()
         {
             await using var conn = await OpenConnectionAsync();
             MinimumPgVersion(conn, "14.0", "Multirange types were introduced in PostgreSQL 14");
+        }
+
+        public async Task InitializeAsync()
+        {
+            await Setup();
+        }
+
+        public Task DisposeAsync()
+        {
+            return Task.CompletedTask;
         }
     }
 }

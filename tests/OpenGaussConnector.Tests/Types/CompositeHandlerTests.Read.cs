@@ -1,5 +1,5 @@
 using System;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
@@ -25,125 +25,124 @@ namespace OpenGaussConnector.Tests.Types
             assert(() => reader.GetFieldValue<T>(0), composite);
         }
 
-        [Test]
+        [SkippableFact]
         public void Read_class_with_property() =>
-            Read<ClassWithProperty>((execute, expected) => Assert.AreEqual(expected.Value, execute().Value));
+    Read<ClassWithProperty>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [Test]
+        [SkippableFact]
         public void Read_class_with_field() =>
-            Read<ClassWithField>((execute, expected) => Assert.AreEqual(expected.Value, execute().Value));
+    Read<ClassWithField>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [Test]
+        [SkippableFact]
         public void Read_struct_with_property() =>
-            Read<StructWithProperty>((execute, expected) => Assert.AreEqual(expected.Value, execute().Value));
+    Read<StructWithProperty>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [Test]
+        [SkippableFact]
         public void Read_struct_with_field() =>
-            Read<StructWithField>((execute, expected) => Assert.AreEqual(expected.Value, execute().Value));
+    Read<StructWithField>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_two_properties() =>
-            Read<TypeWithTwoProperties>((execute, expected) =>
-            {
-                var actual = execute();
-                Assert.AreEqual(expected.IntValue, actual.IntValue);
-                Assert.AreEqual(expected.StringValue, actual.StringValue);
-            });
+    Read<TypeWithTwoProperties>((execute, expected) =>
+    {
+        var actual = execute();
+        Assert.Equal(expected.IntValue, actual.IntValue);
+        Assert.Equal(expected.StringValue, actual.StringValue);
+    });
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_two_properties_inverted() =>
-            Read<TypeWithTwoPropertiesReversed>((execute, expected) =>
-            {
-                var actual = execute();
-                Assert.AreEqual(expected.IntValue, actual.IntValue);
-                Assert.AreEqual(expected.StringValue, actual.StringValue);
-            });
+    Read<TypeWithTwoPropertiesReversed>((execute, expected) =>
+    {
+        var actual = execute();
+        Assert.Equal(expected.IntValue, actual.IntValue);
+        Assert.Equal(expected.StringValue, actual.StringValue);
+    });
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_private_property_throws() =>
-            Read(new TypeWithPrivateProperty(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Read(new TypeWithPrivateProperty(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_private_getter() =>
-            Read(new TypeWithPrivateGetter(), (execute, expected) => execute());
+    Read(new TypeWithPrivateGetter(), (execute, expected) => execute());
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_private_setter_throws() =>
-            Read(new TypeWithPrivateSetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Read(new TypeWithPrivateSetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_without_getter() =>
-            Read(new TypeWithoutGetter(), (execute, expected) => execute());
+    Read(new TypeWithoutGetter(), (execute, expected) => execute());
 
-        [Test]
+        [SkippableFact]
         public void Read_type_without_setter_throws() =>
-            Read(new TypeWithoutSetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Read(new TypeWithoutSetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_explicit_property_name() =>
-            Read(new TypeWithExplicitPropertyName { MyValue = HelloSlonik }, (execute, expected) => Assert.That(execute().MyValue, Is.EqualTo(expected.MyValue)));
+    Read(new TypeWithExplicitPropertyName { MyValue = HelloSlonik }, (execute, expected) => Assert.Equal(expected.MyValue, execute().MyValue));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_explicit_parameter_name() =>
-            Read(new TypeWithExplicitParameterName(HelloSlonik), (execute, expected) => Assert.That(execute().Value, Is.EqualTo(expected.Value)));
+    Read(new TypeWithExplicitParameterName(HelloSlonik), (execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_more_properties_than_attributes() =>
-             Read(new TypeWithMorePropertiesThanAttributes(), (execute, expected) =>
-             {
-                 var actual = execute();
-                 Assert.That(actual.IntValue, Is.Not.Null);
-                 Assert.That(actual.StringValue, Is.Null);
-             });
+     Read(new TypeWithMorePropertiesThanAttributes(), (execute, expected) =>
+     {
+         var actual = execute();
+         Assert.Null(actual.StringValue);
+     });
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_less_properties_than_attributes_throws() =>
-            Read(new TypeWithLessPropertiesThanAttributes(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Read(new TypeWithLessPropertiesThanAttributes(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_less_parameters_than_attributes_throws() =>
-            Read(new TypeWithLessParametersThanAttributes(TheAnswer), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Read(new TypeWithLessParametersThanAttributes(TheAnswer), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_more_parameters_than_attributes_throws() =>
-            Read(new TypeWithMoreParametersThanAttributes(TheAnswer, HelloSlonik), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
+    Read(new TypeWithMoreParametersThanAttributes(TheAnswer, HelloSlonik), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_one_parameter() =>
-            Read(new TypeWithOneParameter(1), (execute, expected) => Assert.That(execute().Value1, Is.EqualTo(expected.Value1)));
+    Read(new TypeWithOneParameter(1), (execute, expected) => Assert.Equal(expected.Value1, execute().Value1));
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_two_parameters() =>
-            Read(new TypeWithTwoParameters(TheAnswer, HelloSlonik), (execute, expected) =>
-            {
-                var actual = execute();
-                Assert.That(actual.IntValue, Is.EqualTo(expected.IntValue));
-                Assert.That(actual.StringValue, Is.EqualTo(expected.StringValue));
-            });
+    Read(new TypeWithTwoParameters(TheAnswer, HelloSlonik), (execute, expected) =>
+    {
+        var actual = execute();
+        Assert.Equal(expected.IntValue, actual.IntValue);
+        Assert.Equal(expected.StringValue, actual.StringValue);
+    });
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_two_parameters_reversed() =>
-            Read(new TypeWithTwoParametersReversed(HelloSlonik, TheAnswer), (execute, expected) =>
-            {
-                var actual = execute();
-                Assert.That(actual.IntValue, Is.EqualTo(expected.IntValue));
-                Assert.That(actual.StringValue, Is.EqualTo(expected.StringValue));
-            });
+    Read(new TypeWithTwoParametersReversed(HelloSlonik, TheAnswer), (execute, expected) =>
+    {
+        var actual = execute();
+        Assert.Equal(expected.IntValue, actual.IntValue);
+        Assert.Equal(expected.StringValue, actual.StringValue);
+    });
 
-        [Test]
+        [SkippableFact]
         public void Read_type_with_nine_parameters() =>
-            Read(new TypeWithNineParameters(1, 2, 3, 4, 5, 6, 7, 8, 9), (execute, expected) =>
-            {
-                var actual = execute();
-                Assert.That(actual.Value1, Is.EqualTo(expected.Value1));
-                Assert.That(actual.Value2, Is.EqualTo(expected.Value2));
-                Assert.That(actual.Value3, Is.EqualTo(expected.Value3));
-                Assert.That(actual.Value4, Is.EqualTo(expected.Value4));
-                Assert.That(actual.Value5, Is.EqualTo(expected.Value5));
-                Assert.That(actual.Value6, Is.EqualTo(expected.Value6));
-                Assert.That(actual.Value7, Is.EqualTo(expected.Value7));
-                Assert.That(actual.Value8, Is.EqualTo(expected.Value8));
-                Assert.That(actual.Value9, Is.EqualTo(expected.Value9));
-            });
+    Read(new TypeWithNineParameters(1, 2, 3, 4, 5, 6, 7, 8, 9), (execute, expected) =>
+    {
+        var actual = execute();
+        Assert.Equal(expected.Value1, actual.Value1);
+        Assert.Equal(expected.Value2, actual.Value2);
+        Assert.Equal(expected.Value3, actual.Value3);
+        Assert.Equal(expected.Value4, actual.Value4);
+        Assert.Equal(expected.Value5, actual.Value5);
+        Assert.Equal(expected.Value6, actual.Value6);
+        Assert.Equal(expected.Value7, actual.Value7);
+        Assert.Equal(expected.Value8, actual.Value8);
+        Assert.Equal(expected.Value9, actual.Value9);
+    });
     }
 }

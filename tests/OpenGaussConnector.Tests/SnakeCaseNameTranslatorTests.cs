@@ -1,22 +1,23 @@
 using System.Collections.Generic;
 using System.Linq;
 using OpenGaussConnector.NameTranslation;
-using NUnit.Framework;
+using Xunit;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture]
     public class SnakeCaseNameTranslatorTests
     {
-        [Test, TestCaseSource(typeof(SnakeCaseNameTranslatorTests), nameof(TestCases))]
-        public string TranslateTypeName(string value, bool legacyMode)
-            => new OpenGaussSnakeCaseNameTranslator(legacyMode).TranslateTypeName(value);
+        [SkippableTheory]
+        [MemberData(nameof(TestCases))]
+        public void TranslateTypeName(string value, bool legacyMode, string expected)
+    => Assert.Equal(expected, new OpenGaussSnakeCaseNameTranslator(legacyMode).TranslateTypeName(value));
 
-        [Test, TestCaseSource(typeof(SnakeCaseNameTranslatorTests), nameof(TestCases))]
-        public string TranslateMemberName(string value, bool legacyMode)
-            => new OpenGaussSnakeCaseNameTranslator(legacyMode).TranslateMemberName(value);
+        [SkippableTheory]
+        [MemberData(nameof(TestCases))]
+        public void TranslateMemberName(string value, bool legacyMode, string expected)
+    => Assert.Equal(expected, new OpenGaussSnakeCaseNameTranslator(legacyMode).TranslateMemberName(value));
 
-        static IEnumerable<TestCaseData> TestCases => new (string value, string legacyResult, string result)[]
+        public static IEnumerable<object[]> TestCases => new (string value, string legacyResult, string result)[]
         {
             ("Hi!! This is text. Time to test.", "hi!! _this is text. _time to test.", "hi_this_is_text_time_to_test"),
             ("9999-12-31T23:59:59.9999999Z", "9999-12-31_t23:59:59.9999999_z", "9999_12_31t23_59_59_9999999z"),
@@ -46,8 +47,8 @@ namespace OpenGaussConnector.Tests
             ("", "", "")
         }.SelectMany(x => new[]
         {
-            new TestCaseData(x.value, true).Returns(x.legacyResult),
-            new TestCaseData(x.value, false).Returns(x.result), 
+            new object[] { x.value, true, x.legacyResult },
+            new object[] { x.value, false, x.result },
         });
     }
 }

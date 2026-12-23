@@ -6,7 +6,7 @@ using OpenGaussConnector;
 using OpenGaussConnector.PostgresTypes;
 using OpenGaussConnector.TypeMapping;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector.Internal.TypeHandling;
 using OpenGaussConnector.Internal.TypeHandlers.NumericHandlers;
@@ -15,10 +15,11 @@ using OpenGaussConnector.Internal.TypeHandlers;
 
 namespace OpenGaussConnector.Tests
 {
-    [NonParallelizable]
+
     public class TypeMapperTests : TestBase
+    , IAsyncLifetime
     {
-        [Test]
+        [SkippableFact]
         public void Global_mapping()
         {
             var myFactory = new MyInt32TypeHandlerResolverFactory();
@@ -46,13 +47,13 @@ namespace OpenGaussConnector.Tests
             {
                 cmd.Parameters.Add(parameters[i]);
                 cmd.ExecuteScalar();
-                Assert.That(myFactory.Reads, Is.EqualTo(i+1));
-                Assert.That(myFactory.Writes, Is.EqualTo(i+1));
+                Assert.Equal(i + 1, myFactory.Reads);
+                Assert.Equal(i + 1, myFactory.Writes);
                 cmd.Parameters.Clear();
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Local_mapping()
         {
             var myFactory = new MyInt32TypeHandlerResolverFactory();
@@ -64,8 +65,8 @@ namespace OpenGaussConnector.Tests
                 conn.TypeMapper.AddTypeResolverFactory(myFactory);
                 cmd.Parameters.AddWithValue("p", 8);
                 cmd.ExecuteScalar();
-                Assert.That(myFactory.Reads, Is.EqualTo(1));
-                Assert.That(myFactory.Writes, Is.EqualTo(1));
+                Assert.Equal(1, myFactory.Reads);
+                Assert.Equal(1, myFactory.Writes);
             }
 
             // Make sure reopening (same physical connection) reverts the mapping
@@ -74,12 +75,12 @@ namespace OpenGaussConnector.Tests
             {
                 cmd.Parameters.AddWithValue("p", 8);
                 cmd.ExecuteScalar();
-                Assert.That(myFactory.Reads, Is.EqualTo(1));
-                Assert.That(myFactory.Writes, Is.EqualTo(1));
+                Assert.Equal(1, myFactory.Reads);
+                Assert.Equal(1, myFactory.Writes);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Global_reset()
         {
             var myFactory = new MyInt32TypeHandlerResolverFactory();
@@ -96,13 +97,13 @@ namespace OpenGaussConnector.Tests
             {
                 // Should be the pooled connector from before, but it should have picked up the reset
                 conn.ExecuteScalar("SELECT 1");
-                Assert.That(myFactory.Reads, Is.Zero);
+                Assert.Equal(0, myFactory.Reads);
 
                 // Now create a second *physical* connection to make sure it picks up the new mapping as well
                 using (var conn2 = OpenConnection(connectionString))
                 {
                     conn2.ExecuteScalar("SELECT 1");
-                    Assert.That(myFactory.Reads, Is.Zero);
+                    Assert.Equal(0, myFactory.Reads);
                 }
 
                 OpenGaussConnection.ClearPool(conn);
@@ -122,7 +123,7 @@ namespace OpenGaussConnector.Tests
                 using (var cmd = new OpenGaussCommand("SELECT @p = 'hello'::citext", conn))
                 {
                     cmd.Parameters.AddWithValue("p", "HeLLo");
-                    Assert.That(cmd.ExecuteScalar(), Is.True);
+                    Assert.True((bool)cmd.ExecuteScalar()!);
                 }
             }
         }
@@ -208,7 +209,17 @@ namespace OpenGaussConnector.Tests
 
         #endregion Support
 
-        [TearDown]
         public void TearDown() => OpenGaussConnection.GlobalTypeMapper.Reset();
+
+        public Task InitializeAsync()
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task DisposeAsync()
+        {
+            TearDown();
+            return Task.CompletedTask;
+        }
     }
 }

@@ -2,68 +2,71 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture]
     public class FetchSizeTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task FetchSize_resumes_suspended_portals_until_the_result_set_ends()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand(
-                "SELECT g FROM generate_series(1, 25) AS g ORDER BY g", conn) { FetchSize = 7 };
+                "SELECT g FROM generate_series(1, 25) AS g ORDER BY g", conn)
+            { FetchSize = 7 };
             await using var reader = await cmd.ExecuteReaderAsync();
             var values = new List<int>();
             while (await reader.ReadAsync())
                 values.Add(reader.GetInt32(0));
 
-            Assert.That(values.Count, Is.EqualTo(25));
-            Assert.That(values[0], Is.EqualTo(1));
-            Assert.That(values[^1], Is.EqualTo(25));
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.Equal(25, values.Count);
+            Assert.Equal(1, values[0]);
+            Assert.Equal(25, values[^1]);
+            Assert.False(await reader.NextResultAsync());
             await reader.DisposeAsync();
             await cmd.DisposeAsync();
 
             await using var check = new OpenGaussCommand("SELECT 1", conn);
-            Assert.That(await check.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await check.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Disposing_a_partially_read_fetch_size_reader_drains_the_portal()
         {
             await using var conn = await OpenConnectionAsync();
             var cmd = new OpenGaussCommand(
-                "SELECT g FROM generate_series(1, 25) AS g ORDER BY g", conn) { FetchSize = 5 };
+                "SELECT g FROM generate_series(1, 25) AS g ORDER BY g", conn)
+            { FetchSize = 5 };
             var reader = await cmd.ExecuteReaderAsync();
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.True(await reader.ReadAsync());
+            Assert.True(await reader.ReadAsync());
             await reader.DisposeAsync();
             await cmd.DisposeAsync();
 
             await using var check = new OpenGaussCommand("SELECT 1", conn);
-            Assert.That(await check.ExecuteScalarAsync(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await check.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task FetchSize_works_with_sequential_access()
         {
             await using var conn = await OpenConnectionAsync();
             await using var cmd = new OpenGaussCommand(
-                "SELECT g FROM generate_series(1, 13) AS g ORDER BY g", conn) { FetchSize = 4 };
+                "SELECT g FROM generate_series(1, 13) AS g ORDER BY g", conn)
+            { FetchSize = 4 };
             await using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
             var values = new List<int>();
             while (await reader.ReadAsync())
                 values.Add(reader.GetInt32(0));
 
-            Assert.That(values, Is.EqualTo(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }));
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, values);
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
+        [SkippableTheory]
+        [InlineData(false)]
+        [InlineData(true)]
         public async Task Batch_FetchSize_streams_each_result_set(bool multiplexing)
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString) { Multiplexing = multiplexing };
@@ -78,22 +81,22 @@ namespace OpenGaussConnector.Tests
             var first = new List<int>();
             while (await reader.ReadAsync())
                 first.Add(reader.GetInt32(0));
-            Assert.That(first, Is.EqualTo(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));
+            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, first);
 
-            Assert.That(await reader.NextResultAsync(), Is.True);
+            Assert.True(await reader.NextResultAsync());
             var second = new List<int>();
             while (await reader.ReadAsync())
                 second.Add(reader.GetInt32(0));
-            Assert.That(second, Is.EqualTo(new[] { 10, 11, 12, 13, 14, 15, 16, 17, 18 }));
-            Assert.That(await reader.NextResultAsync(), Is.False);
+            Assert.Equal(new[] { 10, 11, 12, 13, 14, 15, 16, 17, 18 }, second);
+            Assert.False(await reader.NextResultAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public void FetchSize_rejects_negative_values()
         {
             using var cmd = new OpenGaussCommand();
             Assert.Throws<ArgumentOutOfRangeException>(() => cmd.FetchSize = -1);
-            Assert.That(cmd.FetchSize, Is.Zero);
+            Assert.Equal(0, cmd.FetchSize);
         }
     }
 }

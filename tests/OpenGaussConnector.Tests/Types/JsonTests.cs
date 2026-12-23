@@ -3,18 +3,15 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    [TestFixture(MultiplexingMode.NonMultiplexing, OpenGaussDbType.Json)]
-    [TestFixture(MultiplexingMode.NonMultiplexing, OpenGaussDbType.Jsonb)]
-    [TestFixture(MultiplexingMode.Multiplexing, OpenGaussDbType.Json)]
-    [TestFixture(MultiplexingMode.Multiplexing, OpenGaussDbType.Jsonb)]
-    public class JsonTests : MultiplexingTestBase
+
+    public abstract class JsonTests : MultiplexingTestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Roundtrip_string()
         {
             using var conn = await OpenConnectionAsync();
@@ -26,15 +23,15 @@ namespace OpenGaussConnector.Tests.Types
             reader.Read();
             for (var i = 0; i < 2; i++)
             {
-                Assert.That(reader.GetString(i), Is.EqualTo(value));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(string)));
+                Assert.Equal(value, reader.GetString(i));
+                Assert.Equal(typeof(string), reader.GetFieldType(i));
 
                 using var textReader = reader.GetTextReader(i);
-                Assert.That(textReader.ReadToEnd(), Is.EqualTo(value));
+                Assert.Equal(value, textReader.ReadToEnd());
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Roundtrip_string_long()
         {
             using var conn = await OpenConnectionAsync();
@@ -50,15 +47,16 @@ namespace OpenGaussConnector.Tests.Types
             reader.Read();
             for (var i = 0; i < 2; i++)
             {
-                Assert.That(reader.GetString(i), Is.EqualTo(value));
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(string)));
+                Assert.Equal(value, reader.GetString(i));
+                Assert.Equal(typeof(string), reader.GetFieldType(i));
 
                 using var textReader = reader.GetTextReader(i);
-                Assert.That(textReader.ReadToEnd(), Is.EqualTo(value));
+                Assert.Equal(value, textReader.ReadToEnd());
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3085")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3085")]
         public async Task Roundtrip_string_types()
         {
             var expected = "{\"p\":1}";
@@ -75,12 +73,12 @@ namespace OpenGaussConnector.Tests.Types
 
             await using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetFieldValue<string>(0), Is.EqualTo(expectedString));
-            Assert.That(reader.GetFieldValue<char[]>(1), Is.EqualTo(expectedString.ToCharArray()));
-            Assert.That(reader.GetFieldValue<byte[]>(2), Is.EqualTo(Encoding.ASCII.GetBytes(expectedString)));
+            Assert.Equal(expectedString, reader.GetFieldValue<string>(0));
+            Assert.Equal(expectedString.ToCharArray(), reader.GetFieldValue<char[]>(1));
+            Assert.Equal(Encoding.ASCII.GetBytes(expectedString), reader.GetFieldValue<byte[]>(2));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Roundtrip_ArraySegment()
         {
             var expected = "{\"p\":1}";
@@ -95,11 +93,11 @@ namespace OpenGaussConnector.Tests.Types
 
             await using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetFieldValue<ArraySegment<char>>(0), Is.EqualTo(expectedString));
+            Assert.Equal(expectedString, reader.GetFieldValue<ArraySegment<char>>(0));
         }
 
 
-        [Test]
+        [SkippableFact]
         public async Task Read_JsonDocument()
         {
             using var conn = await OpenConnectionAsync();
@@ -108,14 +106,14 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.Add(new OpenGaussParameter("p", OpenGaussDbType) { Value = value });
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo(PostgresType));
+            Assert.Equal(PostgresType, reader.GetDataTypeName(0));
             var root = reader.GetFieldValue<JsonDocument>(0).RootElement;
-            Assert.That(root.GetProperty("Date").GetDateTime(), Is.EqualTo(new DateTime(2019, 9, 1)));
-            Assert.That(root.GetProperty("Summary").GetString(), Is.EqualTo("Partly cloudy"));
-            Assert.That(root.GetProperty("TemperatureC").GetInt32(), Is.EqualTo(10));
+            Assert.Equal(new DateTime(2019, 9, 1), root.GetProperty("Date").GetDateTime());
+            Assert.Equal("Partly cloudy", root.GetProperty("Summary").GetString());
+            Assert.Equal(10, root.GetProperty("TemperatureC").GetInt32());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Write_JsonDocument()
         {
             using var conn = await OpenConnectionAsync();
@@ -134,13 +132,13 @@ namespace OpenGaussConnector.Tests.Types
             for (var i = 0; i < reader.FieldCount; i++)
             {
                 // Warning: in theory jsonb order and whitespace may change across versions
-                Assert.That(reader.GetString(0), Is.EqualTo(IsJsonb
+                Assert.Equal(IsJsonb
                     ? @"{""Date"": ""2019-09-01T00:00:00"", ""Summary"": ""Partly cloudy"", ""TemperatureC"": 10}"
-                    : @"{""Date"":""2019-09-01T00:00:00"",""Summary"":""Partly cloudy"",""TemperatureC"":10}"));
+                    : @"{""Date"":""2019-09-01T00:00:00"",""Summary"":""Partly cloudy"",""TemperatureC"":10}", reader.GetString(0));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Write_object()
         {
             using var conn = await OpenConnectionAsync();
@@ -158,13 +156,13 @@ namespace OpenGaussConnector.Tests.Types
             for (var i = 0; i < 2; i++)
             {
                 // Warning: in theory jsonb order and whitespace may change across versions
-                Assert.That(reader.GetString(0), Is.EqualTo(IsJsonb
+                Assert.Equal(IsJsonb
                     ? @"{""Date"": ""2019-09-01T00:00:00"", ""Summary"": ""Partly cloudy"", ""TemperatureC"": 10}"
-                    : @"{""Date"":""2019-09-01T00:00:00"",""TemperatureC"":10,""Summary"":""Partly cloudy""}"));
+                    : @"{""Date"":""2019-09-01T00:00:00"",""TemperatureC"":10,""Summary"":""Partly cloudy""}", reader.GetString(0));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Read_object()
         {
             using var conn = await OpenConnectionAsync();
@@ -173,11 +171,11 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.Add(new OpenGaussParameter("p", OpenGaussDbType) { Value = value });
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo(PostgresType));
+            Assert.Equal(PostgresType, reader.GetDataTypeName(0));
             var actual = reader.GetFieldValue<WeatherForecast>(0);
-            Assert.That(actual.Date, Is.EqualTo(new DateTime(2019, 9, 1)));
-            Assert.That(actual.Summary, Is.EqualTo("Partly cloudy"));
-            Assert.That(actual.TemperatureC, Is.EqualTo(10));
+            Assert.Equal(new DateTime(2019, 9, 1), actual.Date);
+            Assert.Equal("Partly cloudy", actual.Summary);
+            Assert.Equal(10, actual.TemperatureC);
         }
 
         class WeatherForecast
@@ -187,7 +185,7 @@ namespace OpenGaussConnector.Tests.Types
             public string Summary { get; set; } = "";
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2811")]
         [IssueLink("https://github.com/opengauss/efcore.pg/issues/1177")]
         [IssueLink("https://github.com/opengauss/efcore.pg/issues/1082")]
@@ -210,7 +208,7 @@ namespace OpenGaussConnector.Tests.Types
                 reader.GetFieldValue<JsonDocument>(0);
             }
 
-            Assert.That(car.RootElement.GetProperty("key").GetString(), Is.EqualTo("foo"));
+            Assert.Equal("foo", car.RootElement.GetProperty("key").GetString());
         }
 
         public JsonTests(MultiplexingMode multiplexingMode, OpenGaussDbType opengaussDbType)
@@ -223,7 +221,7 @@ namespace OpenGaussConnector.Tests.Types
             using (var cmd = new OpenGaussCommand("SELECT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'jsonb')", conn))
             {
                 if (!(bool)cmd.ExecuteScalarAsync().GetAwaiter().GetResult()!)
-                    Assert.Ignore("JSONB data type not yet introduced");
+                    Skip.If(true, "JSONB data type not yet introduced");
             }
         }
 
@@ -231,4 +229,24 @@ namespace OpenGaussConnector.Tests.Types
         string PostgresType => IsJsonb ? "jsonb" : "json";
         readonly OpenGaussDbType OpenGaussDbType;
     }
+    public class JsonTests_Case0 : JsonTests
+    {
+        public JsonTests_Case0() : base(MultiplexingMode.NonMultiplexing, OpenGaussDbType.Json) { }
+    }
+
+    public class JsonTests_Case1 : JsonTests
+    {
+        public JsonTests_Case1() : base(MultiplexingMode.NonMultiplexing, OpenGaussDbType.Jsonb) { }
+    }
+
+    public class JsonTests_Case2 : JsonTests
+    {
+        public JsonTests_Case2() : base(MultiplexingMode.Multiplexing, OpenGaussDbType.Json) { }
+    }
+
+    public class JsonTests_Case3 : JsonTests
+    {
+        public JsonTests_Case3() : base(MultiplexingMode.Multiplexing, OpenGaussDbType.Jsonb) { }
+    }
+
 }

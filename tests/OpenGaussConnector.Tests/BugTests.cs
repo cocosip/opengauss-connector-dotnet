@@ -4,7 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using System.Transactions;
 using OpenGaussConnector.Tests.Support;
 
@@ -19,28 +19,29 @@ namespace OpenGaussConnector.Tests
     {
         #region Sequential reader bugs
 
-        [Test, Description("In sequential access, performing a null check on a non-first field would check the first field")]
+        [SkippableFact]
         public void SequentialNullCheckOnNonFirstField()
         {
             using var conn = OpenConnection();
             using var cmd = new OpenGaussCommand("SELECT 'X', NULL", conn);
             using var dr = cmd.ExecuteReader(CommandBehavior.SequentialAccess);
             dr.Read();
-            Assert.That(dr.IsDBNull(1), Is.True);
+            Assert.True(dr.IsDBNull(1));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1034")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1034")]
         public void SequentialSkipOverFirstRow()
         {
             using var conn = OpenConnection();
             using var cmd = new OpenGaussCommand("SELECT 1; SELECT 2", conn);
             using var reader = cmd.ExecuteReader(CommandBehavior.SequentialAccess);
-            Assert.That(reader.NextResult(), Is.True);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(2));
+            Assert.True(reader.NextResult());
+            Assert.True(reader.Read());
+            Assert.Equal(2, reader.GetInt32(0));
         }
 
-        [Test]
+        [SkippableFact]
         public void SequentialConsumeWithNull()
         {
             using var conn = OpenConnection();
@@ -51,7 +52,8 @@ namespace OpenGaussConnector.Tests
 
         #endregion
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1210")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1210")]
         public void Many_parameters_with_mixed_FormatCode()
         {
             using var conn = OpenConnection();
@@ -68,13 +70,15 @@ namespace OpenGaussConnector.Tests
             }
             cmd.CommandText = sb.ToString();
 
-            Assert.That(() => cmd.ExecuteNonQuery(), Throws.Exception
-                .TypeOf<PostgresException>()
-                .With.Property(nameof(PostgresException.SqlState)).EqualTo("54000")
-            );
+            {
+                var __ex = Assert.Throws<PostgresException>(() => cmd.ExecuteNonQuery());
+                Assert.Equal("54000", __ex.SqlState);
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1238")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1238")]
         public void Record_with_non_int_field()
         {
             using var conn = OpenConnection();
@@ -82,11 +86,12 @@ namespace OpenGaussConnector.Tests
             using var reader = cmd.ExecuteReader();
             reader.Read();
             var record = reader.GetFieldValue<object[]>(0);
-            Assert.That(record[0], Is.EqualTo("one"));
-            Assert.That(record[1], Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("one", record[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, record[1]);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1450")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1450")]
         public void Bug1450()
         {
             using var conn = OpenConnection();
@@ -104,7 +109,8 @@ namespace OpenGaussConnector.Tests
         {
             using var conn = OpenConnection();
             conn.ExecuteNonQuery("CREATE TEMP TABLE data (field_text TEXT, field_int2 SMALLINT, field_int4 INTEGER)");
-            Assert.That(() =>
+            {
+                var __ex = Assert.ThrowsAsync<InvalidOperationException>(() =>
                 {
                     using var writer = conn.BeginBinaryImport("COPY data (field_text, field_int4) FROM STDIN BINARY");
                     writer.StartRow();
@@ -113,14 +119,15 @@ namespace OpenGaussConnector.Tests
 
                     writer.StartRow();
                     throw new InvalidOperationException("Catch me outside the using statement if you can!");
-                }, Throws.Exception
-                    .TypeOf<InvalidOperationException>()
-                    .With.Property(nameof(InvalidOperationException.Message)).EqualTo("Catch me outside the using statement if you can!")
-            );
-            Assert.That(conn.ExecuteScalar("SELECT COUNT(*) FROM data"), Is.Zero);
+                }).GetAwaiter().GetResult();
+                Assert.Equal("Catch me outside the using statement if you can!", __ex.Message);
+            }
+
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar("SELECT COUNT(*) FROM data"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3600")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3600")]
         public async Task Bug3600()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -137,11 +144,12 @@ namespace OpenGaussConnector.Tests
             var ex = Assert.ThrowsAsync<OpenGaussException>(async () =>
             {
                 await using var importer = await conn.BeginTextImportAsync($"COPY SomeTable (field_text, field_int4) FROM STDIN");
-            });
-            Assert.That(ex!.InnerException, Is.TypeOf<TimeoutException>());
+            }).GetAwaiter().GetResult();
+            Assert.IsType<TimeoutException>(ex!.InnerException);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1497")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1497")]
         public void Bug1497()
         {
             using var conn = OpenConnection();
@@ -153,7 +161,8 @@ namespace OpenGaussConnector.Tests
             dt.Load(reader);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1558")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1558")]
         public void Bug1558()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -166,7 +175,7 @@ namespace OpenGaussConnector.Tests
             conn.Open();
         }
 
-        [Test]
+        [SkippableFact]
         public void Bug1695()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -183,13 +192,15 @@ namespace OpenGaussConnector.Tests
                 // Both statements should get prepared. However, purposefully skip processing the
                 // second resultset and make sure the second statement got prepared correctly.
             }
-            Assert.That(conn.ExecuteScalar("SELECT 2"), Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, conn.ExecuteScalar("SELECT 2"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1700")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1700")]
         public void Bug1700()
         {
-            Assert.That(() =>
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() =>
             {
                 using var conn = OpenConnection();
                 using var tx = conn.BeginTransaction();
@@ -210,20 +221,28 @@ namespace OpenGaussConnector.Tests
 
                 // Note, we never get here
                 tx.Commit();
-            }, Throws.InvalidOperationException.With.Message.EqualTo("Some problem parsing the returned data"));
+            });
+                Assert.Equal("Some problem parsing the returned data", __ex.Message);
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1964")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1964")]
         public void Bug1964()
         {
             using var conn = OpenConnection();
             using var cmd = new OpenGaussCommand("INVALID SQL", conn);
             cmd.Parameters.Add(new OpenGaussParameter { ParameterName = "p", Direction = ParameterDirection.Output });
-            Assert.That(() => cmd.ExecuteNonQuery(), Throws.Exception.TypeOf<PostgresException>()
-                .With.Property(nameof(PostgresException.SqlState)).EqualTo("42601"));
+            {
+                var __ex = Assert.Throws<PostgresException>(() => cmd.ExecuteNonQuery());
+                Assert.Equal("42601", __ex.SqlState);
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1986")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1986")]
         public void Bug1986()
         {
             using var conn = OpenConnection();
@@ -240,7 +259,8 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1987")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1987")]
         public void Bug1987()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -258,13 +278,14 @@ namespace OpenGaussConnector.Tests
             {
                 using var cmd = new OpenGaussCommand("SELECT @p", conn);
                 cmd.Parameters.AddWithValue("p", Mood.Happy);
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo(Mood.Happy));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Mood.Happy, cmd.ExecuteScalar());
             }
         }
 
         enum Mood { Sad, Ok, Happy };
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2003")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2003")]
         public void Bug2003()
         {
             // A big RowDescription (larger than buffer size) causes an oversize buffer allocation, but which isn't
@@ -274,10 +295,10 @@ namespace OpenGaussConnector.Tests
             using var cmd = new OpenGaussCommand($"SELECT 8 AS {longFieldName}", conn);
             using var reader = cmd.ExecuteReader(CommandBehavior.SequentialAccess);
             reader.Read();
-            Assert.That(reader.GetInt32(0), Is.EqualTo(8));
+            Assert.Equal(8, reader.GetInt32(0));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Bug2046()
         {
             var expected = 64.27245f;
@@ -286,13 +307,12 @@ namespace OpenGaussConnector.Tests
             cmd.Parameters.AddWithValue("p", expected);
             using var rdr = await cmd.ExecuteReaderAsync();
             rdr.Read();
-            Assert.That(rdr.GetFieldValue<bool>(0));
-            Assert.That(rdr.GetFieldValue<float>(1), Is.EqualTo(expected));
-            Assert.That(rdr.GetFieldValue<float>(2), Is.EqualTo(expected));
+            Assert.True(rdr.GetFieldValue<bool>(0));
+            Assert.Equal(expected, rdr.GetFieldValue<float>(1));
+            Assert.Equal(expected, rdr.GetFieldValue<float>(2));
         }
 
-        [Test]
-        [Ignore("Multiplexing: fails")]
+        [SkippableFact(Skip = "Multiplexing: fails")]
         public void Bug1761()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -329,7 +349,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void Bug2274()
         {
             using var conn = OpenConnection();
@@ -340,10 +360,13 @@ namespace OpenGaussConnector.Tests
                 Direction = ParameterDirection.Output
             });
             using var reader = cmd.ExecuteReader(CommandBehavior.SingleRow);
-            Assert.That(() => reader.GetInt32(0), Throws.Exception.TypeOf<InvalidOperationException>());
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetInt32(0), Is.EqualTo(1));
-            Assert.That(reader.Read(), Is.False);
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => reader.GetInt32(0));
+            }
+
+            Assert.True(reader.Read());
+            Assert.Equal(1, reader.GetInt32(0));
+            Assert.False(reader.Read());
         }
 
         //[Test]
@@ -383,7 +406,7 @@ namespace OpenGaussConnector.Tests
         }
 
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2178")]
         public void Bug2178()
         {
@@ -398,7 +421,7 @@ namespace OpenGaussConnector.Tests
             cmd.CommandText = "SELECT 1";
             cmd.ExecuteScalar();
             cmd.ExecuteScalar();
-            Assert.That(cmd.IsPrepared);
+            Assert.True(cmd.IsPrepared);
 
             // Now executing a faulty command multiple times
             cmd.CommandText = "SELECT * FROM public.dummy_table_name";
@@ -413,7 +436,8 @@ namespace OpenGaussConnector.Tests
 
             cmd.CommandText = "SELECT 1";
             cmd.ExecuteScalar();
-            Assert.That(cmd.IsPrepared);
+            Assert.True(cmd.IsPrepared);
+            conn.UnprepareAll();
         }
 
         //[Test]
@@ -437,7 +461,8 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2660")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2660")]
         public void Standard_conforming_strings()
         {
             using var conn = OpenConnection();
@@ -456,7 +481,8 @@ WHERE table_name LIKE @p0 escape '\' AND (is_updatable = 'NO') = @p1";
 
         #region Bug1285
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1285")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1285")]
         public void Bug1285()
         {
             using var conn = OpenConnection();
@@ -1186,7 +1212,8 @@ CREATE TEMP TABLE ""OrganisatieQmo_Organisatie_QueryModelObjects_Imp""
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2371")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2371")]
         public void NRE_in_BeginTextExport()
         {
             using var conn = OpenConnection();
@@ -1197,10 +1224,11 @@ CREATE TEMP TABLE ""OrganisatieQmo_Organisatie_QueryModelObjects_Imp""
                 command.CommandText = "CREATE OR REPLACE FUNCTION f_test() RETURNS TABLE (i INT) AS $$ BEGIN RETURN QUERY SELECT s.a FROM pg_stat_activity p; end; $$ LANGUAGE plpgsql;";
                 command.ExecuteNonQuery();
                 using var reader = conn.BeginTextExport("copy (select * FROM f_test())  TO STDOUT WITH (format csv)");
-                Assert.That(() => reader.ReadLine(), Throws.Exception
-                    .TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo("42P01")
-                );
+                {
+                    var __ex = Assert.Throws<PostgresException>(() => reader.ReadLine());
+                    Assert.Equal("42P01", __ex.SqlState);
+                }
+
             }
             finally
             {
@@ -1224,7 +1252,7 @@ CREATE TEMP TABLE ""OrganisatieQmo_Organisatie_QueryModelObjects_Imp""
             public string SomeText { get; set; } = "";
         }
 
-        [Test]
+        [SkippableFact]
         public void CompositePostgresType()
         {
             using var conn = OpenConnection();
@@ -1243,10 +1271,13 @@ END;
 $$;");
 
             using var cmd = new OpenGaussCommand("SELECT pg_temp.func(0)", conn);
-            Assert.That(() => cmd.ExecuteScalar(), Throws.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => cmd.ExecuteScalar());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3117")]
         public void Bug3117()
         {
@@ -1260,9 +1291,11 @@ $$;");
                 using (okCommand.ExecuteReader()) { }
 
                 var errorCommand = new OpenGaussCommand(ErrorCommand, conn);
-                Assert.That(() => errorCommand.Prepare(), Throws.Exception
-                    .TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo(PostgresErrorCodes.UndefinedTable));
+                {
+                    var __ex = Assert.Throws<PostgresException>(() => errorCommand.Prepare());
+                    Assert.Equal(PostgresErrorCodes.UndefinedTable, __ex.SqlState);
+                }
+
             }
 
             using (var conn = new OpenGaussConnection(ConnectionString))
@@ -1275,17 +1308,19 @@ $$;");
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3209")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3209")]
         public async Task Bug3209()
         {
             await using var conn = CreateConnection();
             await conn.CloseAsync();
             await conn.OpenAsync();
             await conn.CloseAsync();
-            Assert.That(conn.State, Is.EqualTo(ConnectionState.Closed));
+            Assert.Equal(ConnectionState.Closed, conn.State);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3373")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3373")]
         public async Task Bug3373()
         {
             await using var conn = await OpenConnectionAsync();
@@ -1294,7 +1329,7 @@ $$;");
             cmd.CommandTimeout = 0;
 
             await using var reader = await cmd.ExecuteReaderAsync();
-            Assert.DoesNotThrowAsync(async () => await reader.NextResultAsync());
+            Assert.Null(Record.ExceptionAsync(async () => await reader.NextResultAsync()).GetAwaiter().GetResult());
         }
 
         //[Test, IssueLink("https://github.com/opengauss/opengauss/issues/3649")]
@@ -1317,16 +1352,16 @@ $$;");
             using (var exporter = await conn.BeginBinaryExportAsync($"COPY {table} (value) TO STDIN (FORMAT binary)"))
             {
                 await exporter.StartRowAsync();
-                Assert.IsTrue(exporter.IsNull);
+                Assert.True(exporter.IsNull);
                 await exporter.SkipAsync();
                 await exporter.StartRowAsync();
-                Assert.AreEqual(1, await exporter.ReadAsync<int?>());
+                Assert.Equal(1, await exporter.ReadAsync<int?>());
                 await exporter.StartRowAsync();
-                Assert.AreEqual(2, await exporter.ReadAsync<int?>());
+                Assert.Equal(2, await exporter.ReadAsync<int?>());
             }
         }
 
-        [Test, Timeout(5000)]
+        [SkippableFact(Timeout = 5000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3839")]
         public async Task SingleThreadedSynchronizationContext_deadlock()
         {
@@ -1347,7 +1382,7 @@ $$;");
             await Task.Yield();
         }
 
-        [Test, Timeout(10000)]
+        [SkippableFact(Timeout = 10000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3924")]
         public async Task Bug3924()
         {
@@ -1381,11 +1416,11 @@ $$;");
             {
                 cmd.CommandTimeout = 2;
                 cmd.CommandText = "SELECT 1";
-                Assert.DoesNotThrowAsync(cmd.ExecuteNonQueryAsync);
+                Assert.Null(Record.ExceptionAsync(cmd.ExecuteNonQueryAsync).GetAwaiter().GetResult());
             }
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4099")]
         public async Task Bug4099()
         {
@@ -1426,11 +1461,11 @@ $$;");
                 .WriteReadyForQuery()
                 .FlushAsync();
 
-            Assert.That(data, Is.EquivalentTo((byte[])(await firstQuery)!));
-            Assert.That(otherData, Is.EquivalentTo((byte[])(await secondQuery)!));
+            Assert.Equivalent((byte[])(await firstQuery)!, data);
+            Assert.Equivalent((byte[])(await secondQuery)!, otherData);
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4123")]
         public async Task Bug4123()
         {
@@ -1441,8 +1476,8 @@ $$;");
             await rdr.ReadAsync();
             using var stream = await rdr.GetStreamAsync(0);
 
-            Assert.DoesNotThrowAsync(stream.FlushAsync);
-            Assert.DoesNotThrow(stream.Flush);
+            Assert.Null(Record.ExceptionAsync(stream.FlushAsync).GetAwaiter().GetResult());
+            Assert.Null(Record.Exception(stream.Flush));
         }
     }
 }

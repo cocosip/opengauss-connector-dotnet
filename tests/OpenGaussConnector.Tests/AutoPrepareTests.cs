@@ -4,15 +4,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using OpenGaussConnector;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 
 namespace OpenGaussConnector.Tests
 {
-    [Parallelizable(ParallelScope.None)]
+
     public class AutoPrepareTests : TestBase
     {
-        [Test]
+        [SkippableFact]
         public void Basic()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -26,33 +26,34 @@ namespace OpenGaussConnector.Tests
             checkCmd.Prepare();
 
             conn.ExecuteNonQuery("SELECT 1");
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, checkCmd.ExecuteScalar());
 
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             {
-                Assert.That(cmd.IsPrepared, Is.False);
+                Assert.False(cmd.IsPrepared);
                 cmd.ExecuteScalar();
-                Assert.That(cmd.IsPrepared, Is.True);
-                Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+                Assert.True(cmd.IsPrepared);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
                 cmd.ExecuteScalar();
-                Assert.That(cmd.IsPrepared, Is.True);
-                Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+                Assert.True(cmd.IsPrepared);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
             }
 
             using (var cmd = new OpenGaussCommand("SELECT 1", conn))
             {
                 cmd.ExecuteScalar();
-                Assert.That(cmd.IsPrepared, Is.True);
+                Assert.True(cmd.IsPrepared);
             }
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
             conn.UnprepareAll();
         }
 
-        [Test, Description("Passes the maximum limit for autoprepared statements, recycling the least-recently used one")]
+        [SkippableFact]
         public void Recycle()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
+                ApplicationName = nameof(Recycle),
                 AutoPrepareMinUsages = 2,
                 MaxAutoPrepare = 2
             };
@@ -61,17 +62,17 @@ namespace OpenGaussConnector.Tests
             using var checkCmd = new OpenGaussCommand(CountPreparedStatements, conn);
             checkCmd.Prepare();
 
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, checkCmd.ExecuteScalar());
             var cmd1 = new OpenGaussCommand("SELECT 1", conn);
             cmd1.ExecuteNonQuery(); cmd1.ExecuteNonQuery();
-            Assert.That(cmd1.IsPrepared, Is.True);
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+            Assert.True(cmd1.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
             Thread.Sleep(10);
 
             var cmd2 = new OpenGaussCommand("SELECT 2", conn);
             cmd2.ExecuteNonQuery(); cmd2.ExecuteNonQuery();
-            Assert.That(cmd2.IsPrepared, Is.True);
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(2));
+            Assert.True(cmd2.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, checkCmd.ExecuteScalar());
 
             // Use cmd1 to make cmd2 the lru
             Thread.Sleep(1);
@@ -79,22 +80,22 @@ namespace OpenGaussConnector.Tests
 
             // Cause another statement to be autoprepared. This should eject cmd2.
             conn.ExecuteNonQuery("SELECT 3"); conn.ExecuteNonQuery("SELECT 3");
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, checkCmd.ExecuteScalar());
 
             cmd2.ExecuteNonQuery();
-            Assert.That(cmd2.IsPrepared, Is.False);
+            Assert.False(cmd2.IsPrepared);
             using (var getTextCmd = new OpenGaussCommand("SELECT statement FROM pg_prepared_statements WHERE statement NOT LIKE '%COUNT%' ORDER BY statement", conn))
             using (var reader = getTextCmd.ExecuteReader())
             {
-                Assert.That(reader.Read(), Is.True);
-                Assert.That(reader.GetString(0), Is.EqualTo("SELECT 1"));
-                Assert.That(reader.Read(), Is.True);
-                Assert.That(reader.GetString(0), Is.EqualTo("SELECT 3"));
+                Assert.True(reader.Read());
+                Assert.Equal("SELECT 1", reader.GetString(0));
+                Assert.True(reader.Read());
+                Assert.Equal("SELECT 3", reader.GetString(0));
             }
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void Persist()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -110,7 +111,7 @@ namespace OpenGaussConnector.Tests
                 {
                     checkCmd.Prepare();
                     conn.ExecuteNonQuery("SELECT 1"); conn.ExecuteNonQuery("SELECT 1");
-                    Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+                    OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
                 }
 
                 // We now have two prepared statements which should be persisted
@@ -119,13 +120,13 @@ namespace OpenGaussConnector.Tests
                 using (var checkCmd = new OpenGaussCommand(CountPreparedStatements, conn))
                 {
                     checkCmd.Prepare();
-                    Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+                    OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
                     using (var cmd = new OpenGaussCommand("SELECT 1", conn))
                     {
                         cmd.ExecuteScalar();
                         //Assert.That(cmd.IsPrepared);
                     }
-                    Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+                    OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
                 }
             }
             finally
@@ -135,7 +136,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Positional_parameter()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -152,16 +153,16 @@ namespace OpenGaussConnector.Tests
             await using var cmd = new OpenGaussCommand("SELECT $1", conn);
             cmd.Parameters.Add(new OpenGaussParameter { OpenGaussDbType = OpenGaussDbType.Integer, Value = 8 });
 
-            Assert.That(cmd.IsPrepared, Is.False);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(8));
-            Assert.That(cmd.IsPrepared, Is.False);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(8));
-            Assert.That(cmd.IsPrepared, Is.True);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(8));
-            Assert.That(cmd.IsPrepared, Is.True);
+            Assert.False(cmd.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await cmd.ExecuteScalarAsync());
+            Assert.False(cmd.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await cmd.ExecuteScalarAsync());
+            Assert.True(cmd.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await cmd.ExecuteScalarAsync());
+            Assert.True(cmd.IsPrepared);
         }
 
-        [Test]
+        [SkippableFact]
         public void Promote_auto_to_explicit()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -177,20 +178,20 @@ namespace OpenGaussConnector.Tests
 
             cmd1.ExecuteNonQuery(); cmd1.ExecuteNonQuery();
             // cmd1 is now autoprepared
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
-            Assert.That(conn.Connector!.PreparedStatementManager.NumPrepared, Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
+            Assert.Equal(2, conn.Connector!.PreparedStatementManager.NumPrepared);
 
             // Promote (replace) the autoprepared statement with an explicit one.
             cmd2.Prepare();
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
-            Assert.That(conn.Connector.PreparedStatementManager.NumPrepared, Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
+            Assert.Equal(2, conn.Connector.PreparedStatementManager.NumPrepared);
 
             // cmd1's statement is no longer valid (has been closed), make sure it still works (will run unprepared)
             cmd2.ExecuteScalar();
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void Candidate_eject()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -225,17 +226,17 @@ namespace OpenGaussConnector.Tests
             // The new single-use statements should have ejected all previous single-use statements
             cmd.CommandText = "SELECT 1";
             cmd.ExecuteNonQuery(); cmd.ExecuteNonQuery();
-            Assert.That(cmd.IsPrepared, Is.False);
+            Assert.False(cmd.IsPrepared);
 
             // But the double-use statement should still be there
             cmd.CommandText = "SELECT 'double_use'";
             cmd.ExecuteNonQuery();
-            Assert.That(cmd.IsPrepared, Is.True);
+            Assert.True(cmd.IsPrepared);
 
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void One_command_same_sql_twice()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -249,11 +250,11 @@ namespace OpenGaussConnector.Tests
             //cmd.Prepare();
             //Assert.That(cmd.IsPrepared, Is.True);
             cmd.ExecuteNonQuery();
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
             conn.UnprepareAll();
         }
 
-        [Test]
+        [SkippableFact]
         public void Across_close_open_different_connector()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -267,20 +268,20 @@ namespace OpenGaussConnector.Tests
             using var cmd = new OpenGaussCommand("SELECT 1", conn1);
             conn1.Open();
             cmd.ExecuteNonQuery(); cmd.ExecuteNonQuery();
-            Assert.That(cmd.IsPrepared, Is.True);
+            Assert.True(cmd.IsPrepared);
             var processId = conn1.ProcessID;
             conn1.Close();
             conn2.Open();
             conn1.Open();
-            Assert.That(conn1.ProcessID, Is.Not.EqualTo(processId));
-            Assert.That(cmd.IsPrepared, Is.False);
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));  // Execute unprepared
+            Assert.NotEqual(processId, conn1.ProcessID);
+            Assert.False(cmd.IsPrepared);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());  // Execute unprepared
             cmd.Prepare();
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
             OpenGaussConnection.ClearPool(conn1);
         }
 
-        [Test]
+        [SkippableFact]
         public void Unprepare_all()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -293,12 +294,12 @@ namespace OpenGaussConnector.Tests
             using var cmd = new OpenGaussCommand("SELECT 1", conn);
             cmd.Prepare();  // Explicit
             conn.ExecuteNonQuery("SELECT 2"); conn.ExecuteNonQuery("SELECT 2");  // Auto
-            Assert.That(conn.ExecuteScalar(CountPreparedStatements), Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, conn.ExecuteScalar(CountPreparedStatements));
             conn.UnprepareAll();
-            Assert.That(conn.ExecuteScalar(CountPreparedStatements), Is.Zero);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar(CountPreparedStatements));
         }
 
-        [Test, Description("Prepares the same SQL with different parameters (overloading)")]
+        [SkippableFact]
         public void Overloaded_sql()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -312,24 +313,24 @@ namespace OpenGaussConnector.Tests
                 cmd.Parameters.AddWithValue("p", OpenGaussDbType.Integer, 8);
                 cmd.ExecuteNonQuery();
                 cmd.ExecuteNonQuery();
-                Assert.That(cmd.IsPrepared, Is.True);
+                Assert.True(cmd.IsPrepared);
             }
             using (var cmd = new OpenGaussCommand("SELECT @p", conn))
             {
                 cmd.Parameters.AddWithValue("p", OpenGaussDbType.Text, "foo");
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo("foo"));
-                Assert.That(cmd.ExecuteScalar(), Is.EqualTo("foo"));
-                Assert.That(cmd.IsPrepared, Is.False);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", cmd.ExecuteScalar());
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", cmd.ExecuteScalar());
+                Assert.False(cmd.IsPrepared);
             }
 
             // SQL overloading is a pretty rare/exotic scenario. Handling it properly would involve keying
             // prepared statements not just by SQL but also by the parameter types, which would pointlessly
             // increase allocations. Instead, the second execution simply runs unprepared.
-            Assert.That(conn.ExecuteScalar("SELECT COUNT(*) FROM pg_prepared_statements"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar("SELECT COUNT(*) FROM pg_prepared_statements"));
             conn.UnprepareAll();
         }
 
-        [Test, Description("Tests parameter derivation a parameterized query (CommandType.Text) that is already auto-prepared.")]
+        [SkippableFact]
         public void Derive_parameters_for_auto_prepared_statement()
         {
             const string query = "SELECT @p::integer";
@@ -345,25 +346,26 @@ namespace OpenGaussConnector.Tests
             checkCmd.Prepare();
             cmd.Parameters.AddWithValue("@p", OpenGaussDbType.Integer, answer);
             cmd.ExecuteNonQuery(); cmd.ExecuteNonQuery(); // cmd1 is now autoprepared
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(1));
-            Assert.That(conn.Connector!.PreparedStatementManager.NumPrepared, Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, checkCmd.ExecuteScalar());
+            Assert.Equal(2, conn.Connector!.PreparedStatementManager.NumPrepared);
 
             // Derive parameters for the already autoprepared statement
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters.Count, Is.EqualTo(1));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("p"));
+            Assert.Single(cmd.Parameters);
+            Assert.Equal("p", cmd.Parameters[0].ParameterName);
 
             // DeriveParameters should have silently unprepared the autoprepared statements
-            Assert.That(checkCmd.ExecuteScalar(), Is.EqualTo(0));
-            Assert.That(conn.Connector.PreparedStatementManager.NumPrepared, Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, checkCmd.ExecuteScalar());
+            Assert.Equal(1, conn.Connector.PreparedStatementManager.NumPrepared);
 
             cmd.Parameters["@p"].Value = answer;
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(answer));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(answer, cmd.ExecuteScalar());
 
             conn.UnprepareAll();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2644")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2644")]
         public void Row_description_properly_cloned()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -379,12 +381,13 @@ namespace OpenGaussConnector.Tests
             cmd1.ExecuteNonQuery();  // Query is now auto-prepared
             cmd2.ExecuteNonQuery();
             using (var reader = cmd1.ExecuteReader())
-                Assert.That(reader.GetName(0), Is.EqualTo("foo"));
+                Assert.Equal("foo", reader.GetName(0));
 
             conn.UnprepareAll();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3106")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3106")]
         public async Task Dont_auto_prepare_more_than_max_statements_in_batch()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -403,7 +406,8 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3106")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3106")]
         public async Task Dont_auto_prepare_more_than_max_statements_in_batch_random()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -422,7 +426,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Replace_and_execute_within_same_batch()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -448,7 +452,8 @@ SELECT COUNT(*) FROM pg_prepared_statements
     WHERE statement NOT LIKE '%pg_prepared_statements%'
     AND statement NOT LIKE '%pg_type%'";
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2665")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2665")]
         public void Auto_prepared_command_failure()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -478,7 +483,8 @@ SELECT COUNT(*) FROM pg_prepared_statements
             conn.UnprepareAll();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3002")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3002")]
         public void Replace_with_bad_sql()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -495,23 +501,30 @@ SELECT COUNT(*) FROM pg_prepared_statements
 
             // Attempt to replace SELECT 1, but fail because of bad SQL.
             // Because of the issue, PreparedStatementManager.NumPrepared is reduced from 2 to 1
-            Assert.That(() => conn.ExecuteNonQuery("SELECTBAD"), Throws.Exception.TypeOf<PostgresException>()
-                .With.Property(nameof(PostgresException.SqlState)).EqualTo("42601"));
+            {
+                var __ex = Assert.Throws<PostgresException>(() => conn.ExecuteNonQuery("SELECTBAD"));
+                Assert.Equal("42601", __ex.SqlState);
+            }
+
             // Prevent SELECT 2 from being the LRU
             conn.ExecuteNonQuery("SELECT 2");
             // And attempt to replace again, reducing PreparedStatementManager.NumPrepared to 0
-            Assert.That(() => conn.ExecuteNonQuery("SELECTBAD"), Throws.Exception.TypeOf<PostgresException>()
-                .With.Property(nameof(PostgresException.SqlState)).EqualTo("42601"));
+            {
+                var __ex = Assert.Throws<PostgresException>(() => conn.ExecuteNonQuery("SELECTBAD"));
+                Assert.Equal("42601", __ex.SqlState);
+            }
+
 
             // Since PreparedStatementManager.NumPrepared is 0, OpenGauss will now send DISCARD ALL, but our internal state thinks
             // SELECT 2 is still prepared.
             conn.Close();
             conn.Open();
 
-            Assert.That(conn.ExecuteScalar("SELECT 2"), Is.EqualTo(2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, conn.ExecuteScalar("SELECT 2"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/4082")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/4082")]
         public void Batch_statement_execution_error_cleanup()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -543,9 +556,11 @@ SELECT COUNT(*) FROM pg_prepared_statements
             // We expect error 12345. Prior to the error being raised, the SELECT pg_temp.emit_exception will be successfully prepared
             // and the previous _auto1 (SELECT 1) will be successfully closed. However, the subsequent SELECT 4 will not be prepared,
             // and the previous _auto2 (SELECT 2) will not be properly closed. SELECT 4 will then be unprepared.
-            Assert.That(() => conn.ExecuteNonQuery("SELECT pg_temp.emit_exception(); SELECT 4"), Throws.Exception
-                .TypeOf<PostgresException>().With.Property(nameof(PostgresException.SqlState)).EqualTo("12345")
-            );
+            {
+                var __ex = Assert.Throws<PostgresException>(() => conn.ExecuteNonQuery("SELECT pg_temp.emit_exception(); SELECT 4"));
+                Assert.Equal("12345", __ex.SqlState);
+            }
+
 
             // The PreparedStatementManager prioritises replacement of unprepared statements, so we know this will replace SELECT 4 in
             // _auto2. The code previously assumed that cleanup was never required when replacing an unprepared statement (since it
@@ -554,7 +569,7 @@ SELECT COUNT(*) FROM pg_prepared_statements
             //
             // Due to the bug, _auto2 never gets cleaned up and this throws a 42P05 (prepared statement "_auto2" already exists)
             // when we try to use that slot
-            Assert.That(conn.ExecuteScalar("SELECT 3"), Is.EqualTo(3));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(3, conn.ExecuteScalar("SELECT 3"));
         }
 
         void DumpPreparedStatements(OpenGaussConnection conn)

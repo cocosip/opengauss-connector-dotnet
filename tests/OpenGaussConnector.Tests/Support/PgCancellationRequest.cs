@@ -1,5 +1,6 @@
 using System.IO;
 using OpenGaussConnector.Internal;
+using Xunit;
 
 namespace OpenGaussConnector.Tests.Support
 {

@@ -1,7 +1,7 @@
 
 using OpenGaussConnector;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -11,104 +11,104 @@ namespace OpenGaussConnector.Tests
 {
     public class OpenGaussParameterTest : TestBase
     {
-        [Test, Description("Makes sure that when OpenGaussDbType or Value/OpenGaussValue are set, DbType and OpenGaussDbType are set accordingly")]
+        [SkippableFact]
         public void Implicit_setting_of_DbType()
         {
             var p = new OpenGaussParameter("p", DbType.Int32);
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
 
             // As long as OpenGaussDbType/DbType aren't set explicitly, infer them from Value
             p = new OpenGaussParameter("p", 8);
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
-            Assert.That(p.DbType, Is.EqualTo(DbType.Int32));
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
+            Assert.Equal(DbType.Int32, p.DbType);
 
             p.Value = 3.0;
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Double));
-            Assert.That(p.DbType, Is.EqualTo(DbType.Double));
+            Assert.Equal(OpenGaussDbType.Double, p.OpenGaussDbType);
+            Assert.Equal(DbType.Double, p.DbType);
 
             p.OpenGaussDbType = OpenGaussDbType.Bytea;
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bytea));
-            Assert.That(p.DbType, Is.EqualTo(DbType.Binary));
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
+            Assert.Equal(DbType.Binary, p.DbType);
 
             p.Value = "dont_change";
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bytea));
-            Assert.That(p.DbType, Is.EqualTo(DbType.Binary));
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
+            Assert.Equal(DbType.Binary, p.DbType);
 
             p = new OpenGaussParameter("p", new int[0]);
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Array | OpenGaussDbType.Integer));
-            Assert.That(p.DbType, Is.EqualTo(DbType.Object));
+            Assert.Equal(OpenGaussDbType.Array | OpenGaussDbType.Integer, p.OpenGaussDbType);
+            Assert.Equal(DbType.Object, p.DbType);
         }
 
-        [Test]
+        [SkippableFact]
         public void Fixed_length_DbTypes_map_to_char()
         {
             foreach (var dbType in new[] { DbType.StringFixedLength, DbType.AnsiStringFixedLength })
             {
                 var p = new OpenGaussParameter("p", dbType);
-                Assert.That(p.DbType, Is.EqualTo(DbType.StringFixedLength));
-                Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Char));
-                Assert.That(p.DataTypeName, Is.EqualTo("character"));
+                Assert.Equal(DbType.StringFixedLength, p.DbType);
+                Assert.Equal(OpenGaussDbType.Char, p.OpenGaussDbType);
+                Assert.Equal("character", p.DataTypeName);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void DataTypeName_is_authoritative_and_reflected_in_type_properties()
         {
             var p = new OpenGaussParameter("p", 42) { DbType = DbType.Int32, DataTypeName = "character varying(100)" };
-            Assert.That(p.DataTypeName, Is.EqualTo("character varying(100)"));
-            Assert.That(p.DbType, Is.EqualTo(DbType.String));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
+            Assert.Equal("character varying(100)", p.DataTypeName);
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Varchar, p.OpenGaussDbType);
 
             p.DbType = DbType.Int32;
-            Assert.That(p.DataTypeName, Is.EqualTo("integer"));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
+            Assert.Equal("integer", p.DataTypeName);
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
 
             p.OpenGaussDbType = OpenGaussDbType.Numeric;
             p.DataTypeName = "numeric(10,2)";
-            Assert.That(p.DbType, Is.EqualTo(DbType.Decimal));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Numeric));
-            Assert.That(p.DataTypeName, Is.EqualTo("numeric(10,2)"));
+            Assert.Equal(DbType.Decimal, p.DbType);
+            Assert.Equal(OpenGaussDbType.Numeric, p.OpenGaussDbType);
+            Assert.Equal("numeric(10,2)", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void DataTypeName_only_overrides_value_inference()
         {
             var p = new OpenGaussParameter("p", 42) { DataTypeName = "text" };
-            Assert.That(p.DbType, Is.EqualTo(DbType.String));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Text));
-            Assert.That(p.DataTypeName, Is.EqualTo("text"));
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            Assert.Equal("text", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Unknown_DataTypeName_reports_object_and_unknown_metadata()
         {
             var p = new OpenGaussParameter("p", 42) { DataTypeName = "no_such_type" };
-            Assert.That(p.DbType, Is.EqualTo(DbType.Object));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Unknown));
-            Assert.That(p.DataTypeName, Is.EqualTo("no_such_type"));
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
+            Assert.Equal("no_such_type", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Unsigned_CLR_values_are_inferred()
         {
             var p = new OpenGaussParameter("p", (sbyte)-1);
-            Assert.That(p.DbType, Is.EqualTo(DbType.Int16));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));
+            Assert.Equal(DbType.Int16, p.DbType);
+            Assert.Equal(OpenGaussDbType.Smallint, p.OpenGaussDbType);
 
             p = new OpenGaussParameter("p", (ushort)1);
-            Assert.That(p.DbType, Is.EqualTo(DbType.Int32));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
+            Assert.Equal(DbType.Int32, p.DbType);
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
 
             p = new OpenGaussParameter("p", 1u);
-            Assert.That(p.DbType, Is.EqualTo(DbType.Int64));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bigint));
+            Assert.Equal(DbType.Int64, p.DbType);
+            Assert.Equal(OpenGaussDbType.Bigint, p.OpenGaussDbType);
 
             p = new OpenGaussParameter("p", 1ul);
-            Assert.That(p.DbType, Is.EqualTo(DbType.Decimal));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Numeric));
+            Assert.Equal(DbType.Decimal, p.DbType);
+            Assert.Equal(OpenGaussDbType.Numeric, p.OpenGaussDbType);
         }
 
-        [Test]
+        [SkippableFact]
         public void B_mode_types_have_public_enum_mappings()
         {
             var cases = new (OpenGaussDbType Type, string Name, DbType DbType)[]
@@ -128,214 +128,220 @@ namespace OpenGaussConnector.Tests
             foreach (var c in cases)
             {
                 var p = new OpenGaussParameter("p", c.Type);
-                Assert.That(p.DataTypeName, Is.EqualTo(c.Name));
-                Assert.That(p.DbType, Is.EqualTo(c.DbType));
-                Assert.That(p.OpenGaussDbType, Is.EqualTo(c.Type));
+                Assert.Equal(c.Name, p.DataTypeName);
+                Assert.Equal(c.DbType, p.DbType);
+                Assert.Equal(c.Type, p.OpenGaussDbType);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public void DataTypeName()
         {
             using var conn = OpenConnection();
             using var cmd = new OpenGaussCommand("SELECT @p", conn);
             var p1 = new OpenGaussParameter { ParameterName = "p", Value = 8, DataTypeName = "integer" };
             cmd.Parameters.Add(p1);
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(8));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, cmd.ExecuteScalar());
             // Purposefully try to send int as string, which should fail. This makes sure
             // the above doesn't work simply because of type inference from the CLR type.
             p1.DataTypeName = "text";
-            Assert.That(() => cmd.ExecuteScalar(), Throws.Exception.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => cmd.ExecuteScalar());
+            }
+
 
             cmd.Parameters.Clear();
 
             var p2 = new OpenGaussParameter<int> { ParameterName = "p", TypedValue = 8, DataTypeName = "integer" };
             cmd.Parameters.Add(p2);
-            Assert.That(cmd.ExecuteScalar(), Is.EqualTo(8));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, cmd.ExecuteScalar());
             // Purposefully try to send int as string, which should fail. This makes sure
             // the above doesn't work simply because of type inference from the CLR type.
             p2.DataTypeName = "text";
-            Assert.That(() => cmd.ExecuteScalar(), Throws.Exception.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => cmd.ExecuteScalar());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Positional_parameter_is_positional()
         {
             var p = new OpenGaussParameter(OpenGaussParameter.PositionalName, 1);
-            Assert.That(p.IsPositional, Is.True);
+            Assert.True(p.IsPositional);
 
             var p2 = new OpenGaussParameter(null, 1);
-            Assert.That(p2.IsPositional, Is.True);
+            Assert.True(p2.IsPositional);
         }
 
-        [Test]
+        [SkippableFact]
         public void Infer_data_type_name_from_OpenGaussDbType()
         {
             var p = new OpenGaussParameter("par_field1", OpenGaussDbType.Varchar, 50);
-            Assert.That(p.DataTypeName, Is.EqualTo("character varying"));
+            Assert.Equal("character varying", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Infer_data_type_name_from_DbType()
         {
             var p = new OpenGaussParameter("par_field1", DbType.String, 50);
-            Assert.That(p.DataTypeName, Is.EqualTo("text"));
+            Assert.Equal("text", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Infer_data_type_name_from_OpenGaussDbType_for_array()
         {
             var p = new OpenGaussParameter("int_array", OpenGaussDbType.Array | OpenGaussDbType.Integer);
-            Assert.That(p.DataTypeName, Is.EqualTo("integer[]"));
+            Assert.Equal("integer[]", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Infer_data_type_name_from_OpenGaussDbType_for_built_in_range()
         {
             var p = new OpenGaussParameter("numeric_range", OpenGaussDbType.Range | OpenGaussDbType.Numeric);
-            Assert.That(p.DataTypeName, Is.EqualTo("numrange"));
+            Assert.Equal("numrange", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Cannot_infer_data_type_name_from_OpenGaussDbType_for_unknown_range()
         {
             var p = new OpenGaussParameter("text_range", OpenGaussDbType.Range | OpenGaussDbType.Text);
-            Assert.That(p.DataTypeName, Is.EqualTo(null));
+            Assert.Null(p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Infer_data_type_name_from_ClrType()
         {
             var p = new OpenGaussParameter("p1", new Dictionary<string, string>());
-            Assert.That(p.DataTypeName, Is.EqualTo("hstore"));
+            Assert.Equal("hstore", p.DataTypeName);
         }
 
-        [Test]
+        [SkippableFact]
         public void Setting_DbType_sets_OpenGaussDbType()
         {
             var p = new OpenGaussParameter();
             p.DbType = DbType.Binary;
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bytea));
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
         }
 
-        [Test]
+        [SkippableFact]
         public void Setting_OpenGaussDbType_sets_DbType()
         {
             var p = new OpenGaussParameter();
             p.OpenGaussDbType = OpenGaussDbType.Bytea;
-            Assert.That(p.DbType, Is.EqualTo(DbType.Binary));
+            Assert.Equal(DbType.Binary, p.DbType);
         }
 
-        [Test]
+        [SkippableFact]
         public void Setting_value_does_not_change_DbType()
         {
             var p = new OpenGaussParameter { DbType = DbType.String, OpenGaussDbType = OpenGaussDbType.Bytea };
             p.Value = 8;
-            Assert.That(p.DbType, Is.EqualTo(DbType.Binary));
-            Assert.That(p.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bytea));
+            Assert.Equal(DbType.Binary, p.DbType);
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
         }
 
         // Older tests
 
         #region Constructors
 
-        [Test]
+        [SkippableFact]
         public void Constructor1()
         {
             var p = new OpenGaussParameter();
-            Assert.AreEqual(DbType.Object, p.DbType, "DbType");
-            Assert.AreEqual(ParameterDirection.Input, p.Direction, "Direction");
-            Assert.IsFalse(p.IsNullable, "IsNullable");
-            Assert.AreEqual(string.Empty, p.ParameterName, "ParameterName");
-            Assert.AreEqual(0, p.Precision, "Precision");
-            Assert.AreEqual(0, p.Scale, "Scale");
-            Assert.AreEqual(0, p.Size, "Size");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "SourceColumn");
-            Assert.AreEqual(DataRowVersion.Current, p.SourceVersion, "SourceVersion");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "OpenGaussDbType");
-            Assert.IsNull(p.Value, "Value");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(ParameterDirection.Input, p.Direction);
+            Assert.False(p.IsNullable);
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal(0, p.Precision);
+            Assert.Equal(0, p.Scale);
+            Assert.Equal(0, p.Size);
+            Assert.Equal(string.Empty, p.SourceColumn);
+            Assert.Equal(DataRowVersion.Current, p.SourceVersion);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
+            Assert.Null(p.Value);
         }
 
-        [Test]
+        [SkippableFact]
         public void Constructor2_Value_DateTime()
         {
             var value = new DateTime(2004, 8, 24);
 
             var p = new OpenGaussParameter("address", value);
-            Assert.AreEqual(DbType.DateTime2, p.DbType, "B:DbType");
-            Assert.AreEqual(ParameterDirection.Input, p.Direction, "B:Direction");
-            Assert.IsFalse(p.IsNullable, "B:IsNullable");
-            Assert.AreEqual("address", p.ParameterName, "B:ParameterName");
-            Assert.AreEqual(0, p.Precision, "B:Precision");
-            Assert.AreEqual(0, p.Scale, "B:Scale");
+            Assert.Equal(DbType.DateTime2, p.DbType);
+            Assert.Equal(ParameterDirection.Input, p.Direction);
+            Assert.False(p.IsNullable);
+            Assert.Equal("address", p.ParameterName);
+            Assert.Equal(0, p.Precision);
+            Assert.Equal(0, p.Scale);
             //Assert.AreEqual (0, p.Size, "B:Size");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "B:SourceColumn");
-            Assert.AreEqual(DataRowVersion.Current, p.SourceVersion, "B:SourceVersion");
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "B:OpenGaussDbType");
-            Assert.AreEqual(value, p.Value, "B:Value");
+            Assert.Equal(string.Empty, p.SourceColumn);
+            Assert.Equal(DataRowVersion.Current, p.SourceVersion);
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
         }
 
-        [Test]
+        [SkippableFact]
         public void Constructor2_Value_DBNull()
         {
             var p = new OpenGaussParameter("address", DBNull.Value);
-            Assert.AreEqual(DbType.Object, p.DbType, "B:DbType");
-            Assert.AreEqual(ParameterDirection.Input, p.Direction, "B:Direction");
-            Assert.IsFalse(p.IsNullable, "B:IsNullable");
-            Assert.AreEqual("address", p.ParameterName, "B:ParameterName");
-            Assert.AreEqual(0, p.Precision, "B:Precision");
-            Assert.AreEqual(0, p.Scale, "B:Scale");
-            Assert.AreEqual(0, p.Size, "B:Size");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "B:SourceColumn");
-            Assert.AreEqual(DataRowVersion.Current, p.SourceVersion, "B:SourceVersion");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "B:OpenGaussDbType");
-            Assert.AreEqual(DBNull.Value, p.Value, "B:Value");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(ParameterDirection.Input, p.Direction);
+            Assert.False(p.IsNullable);
+            Assert.Equal("address", p.ParameterName);
+            Assert.Equal(0, p.Precision);
+            Assert.Equal(0, p.Scale);
+            Assert.Equal(0, p.Size);
+            Assert.Equal(string.Empty, p.SourceColumn);
+            Assert.Equal(DataRowVersion.Current, p.SourceVersion);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, p.Value);
         }
 
-        [Test]
+        [SkippableFact]
         public void Constructor2_Value_null()
         {
             var p = new OpenGaussParameter("address", null);
-            Assert.AreEqual(DbType.Object, p.DbType, "A:DbType");
-            Assert.AreEqual(ParameterDirection.Input, p.Direction, "A:Direction");
-            Assert.IsFalse(p.IsNullable, "A:IsNullable");
-            Assert.AreEqual("address", p.ParameterName, "A:ParameterName");
-            Assert.AreEqual(0, p.Precision, "A:Precision");
-            Assert.AreEqual(0, p.Scale, "A:Scale");
-            Assert.AreEqual(0, p.Size, "A:Size");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "A:SourceColumn");
-            Assert.AreEqual(DataRowVersion.Current, p.SourceVersion, "A:SourceVersion");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "A:OpenGaussDbType");
-            Assert.IsNull(p.Value, "A:Value");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(ParameterDirection.Input, p.Direction);
+            Assert.False(p.IsNullable);
+            Assert.Equal("address", p.ParameterName);
+            Assert.Equal(0, p.Precision);
+            Assert.Equal(0, p.Scale);
+            Assert.Equal(0, p.Size);
+            Assert.Equal(string.Empty, p.SourceColumn);
+            Assert.Equal(DataRowVersion.Current, p.SourceVersion);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
+            Assert.Null(p.Value);
         }
 
-        [Test]
+        [SkippableFact]
         //.ctor (String, OpenGaussDbType, Int32, String, ParameterDirection, bool, byte, byte, DataRowVersion, object)
         public void Constructor7()
         {
             var p1 = new OpenGaussParameter("p1Name", OpenGaussDbType.Varchar, 20,
                 "srcCol", ParameterDirection.InputOutput, false, 0, 0,
                 DataRowVersion.Original, "foo");
-            Assert.AreEqual(DbType.String, p1.DbType, "DbType");
-            Assert.AreEqual(ParameterDirection.InputOutput, p1.Direction, "Direction");
-            Assert.AreEqual(false, p1.IsNullable, "IsNullable");
+            Assert.Equal(DbType.String, p1.DbType);
+            Assert.Equal(ParameterDirection.InputOutput, p1.Direction);
+            Assert.False(p1.IsNullable);
             //Assert.AreEqual (999, p1.LocaleId, "#");
-            Assert.AreEqual("p1Name", p1.ParameterName, "ParameterName");
-            Assert.AreEqual(0, p1.Precision, "Precision");
-            Assert.AreEqual(0, p1.Scale, "Scale");
-            Assert.AreEqual(20, p1.Size, "Size");
-            Assert.AreEqual("srcCol", p1.SourceColumn, "SourceColumn");
-            Assert.AreEqual(false, p1.SourceColumnNullMapping, "SourceColumnNullMapping");
-            Assert.AreEqual(DataRowVersion.Original, p1.SourceVersion, "SourceVersion");
-            Assert.AreEqual(OpenGaussDbType.Varchar, p1.OpenGaussDbType, "OpenGaussDbType");
+            Assert.Equal("p1Name", p1.ParameterName);
+            Assert.Equal(0, p1.Precision);
+            Assert.Equal(0, p1.Scale);
+            Assert.Equal(20, p1.Size);
+            Assert.Equal("srcCol", p1.SourceColumn);
+            Assert.False(p1.SourceColumnNullMapping);
+            Assert.Equal(DataRowVersion.Original, p1.SourceVersion);
+            Assert.Equal(OpenGaussDbType.Varchar, p1.OpenGaussDbType);
             //Assert.AreEqual (3210, p1.OpenGaussValue, "#");
-            Assert.AreEqual("foo", p1.Value, "Value");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", p1.Value);
             //Assert.AreEqual ("database", p1.XmlSchemaCollectionDatabase, "XmlSchemaCollectionDatabase");
             //Assert.AreEqual ("name", p1.XmlSchemaCollectionName, "XmlSchemaCollectionName");
             //Assert.AreEqual ("schema", p1.XmlSchemaCollectionOwningSchema, "XmlSchemaCollectionOwningSchema");
         }
 
-        [Test]
+        [SkippableFact]
         public void Clone()
         {
             var expected = new OpenGaussParameter
@@ -359,25 +365,25 @@ namespace OpenGaussConnector.Tests
             };
             var actual = expected.Clone();
 
-            Assert.AreEqual(expected.Value, actual.Value);
-            Assert.AreEqual(expected.ParameterName, actual.ParameterName);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, actual.Value);
+            Assert.Equal(expected.ParameterName, actual.ParameterName);
 
-            Assert.AreEqual(expected.DbType, actual.DbType);
-            Assert.AreEqual(expected.OpenGaussDbType, actual.OpenGaussDbType);
-            Assert.AreEqual(expected.DataTypeName, actual.DataTypeName);
+            Assert.Equal(expected.DbType, actual.DbType);
+            Assert.Equal(expected.OpenGaussDbType, actual.OpenGaussDbType);
+            Assert.Equal(expected.DataTypeName, actual.DataTypeName);
 
-            Assert.AreEqual(expected.Direction, actual.Direction);
-            Assert.AreEqual(expected.IsNullable, actual.IsNullable);
-            Assert.AreEqual(expected.Precision, actual.Precision);
-            Assert.AreEqual(expected.Scale, actual.Scale);
-            Assert.AreEqual(expected.Size, actual.Size);
+            Assert.Equal(expected.Direction, actual.Direction);
+            Assert.Equal(expected.IsNullable, actual.IsNullable);
+            Assert.Equal(expected.Precision, actual.Precision);
+            Assert.Equal(expected.Scale, actual.Scale);
+            Assert.Equal(expected.Size, actual.Size);
 
-            Assert.AreEqual(expected.SourceVersion, actual.SourceVersion);
-            Assert.AreEqual(expected.SourceColumn, actual.SourceColumn);
-            Assert.AreEqual(expected.SourceColumnNullMapping, actual.SourceColumnNullMapping);
+            Assert.Equal(expected.SourceVersion, actual.SourceVersion);
+            Assert.Equal(expected.SourceColumn, actual.SourceColumn);
+            Assert.Equal(expected.SourceColumnNullMapping, actual.SourceColumnNullMapping);
         }
 
-        [Test]
+        [SkippableFact]
         public void Clone_generic()
         {
             var expected = new OpenGaussParameter<int>
@@ -401,37 +407,32 @@ namespace OpenGaussConnector.Tests
             };
             var actual = (OpenGaussParameter<int>)expected.Clone();
 
-            Assert.AreEqual(expected.Value, actual.Value);
-            Assert.AreEqual(expected.TypedValue, actual.TypedValue);
-            Assert.AreEqual(expected.ParameterName, actual.ParameterName);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, actual.Value);
+            Assert.Equal(expected.TypedValue, actual.TypedValue);
+            Assert.Equal(expected.ParameterName, actual.ParameterName);
 
-            Assert.AreEqual(expected.DbType, actual.DbType);
-            Assert.AreEqual(expected.OpenGaussDbType, actual.OpenGaussDbType);
-            Assert.AreEqual(expected.DataTypeName, actual.DataTypeName);
+            Assert.Equal(expected.DbType, actual.DbType);
+            Assert.Equal(expected.OpenGaussDbType, actual.OpenGaussDbType);
+            Assert.Equal(expected.DataTypeName, actual.DataTypeName);
 
-            Assert.AreEqual(expected.Direction, actual.Direction);
-            Assert.AreEqual(expected.IsNullable, actual.IsNullable);
-            Assert.AreEqual(expected.Precision, actual.Precision);
-            Assert.AreEqual(expected.Scale, actual.Scale);
-            Assert.AreEqual(expected.Size, actual.Size);
+            Assert.Equal(expected.Direction, actual.Direction);
+            Assert.Equal(expected.IsNullable, actual.IsNullable);
+            Assert.Equal(expected.Precision, actual.Precision);
+            Assert.Equal(expected.Scale, actual.Scale);
+            Assert.Equal(expected.Size, actual.Size);
 
-            Assert.AreEqual(expected.SourceVersion, actual.SourceVersion);
-            Assert.AreEqual(expected.SourceColumn, actual.SourceColumn);
-            Assert.AreEqual(expected.SourceColumnNullMapping, actual.SourceColumnNullMapping);
+            Assert.Equal(expected.SourceVersion, actual.SourceVersion);
+            Assert.Equal(expected.SourceColumn, actual.SourceColumn);
+            Assert.Equal(expected.SourceColumnNullMapping, actual.SourceColumnNullMapping);
         }
 
         #endregion
 
-        [Test]
-        [Ignore("")]
+        [SkippableFact(Skip = "Ignored")]
         public void InferType_invalid_throws()
         {
             var notsupported = new object[]
             {
-                ushort.MaxValue,
-                uint.MaxValue,
-                ulong.MaxValue,
-                sbyte.MaxValue,
                 new OpenGaussParameter()
             };
 
@@ -452,30 +453,29 @@ namespace OpenGaussConnector.Tests
                 catch (ArgumentException ex)
                 {
                     // The parameter data type of ... is invalid
-                    Assert.AreEqual(typeof(ArgumentException), ex.GetType(), "#A2");
-                    Assert.IsNull(ex.InnerException, "#A3");
-                    Assert.IsNotNull(ex.Message, "#A4");
-                    Assert.IsNull(ex.ParamName, "#A5");
+                    Assert.Equal(typeof(ArgumentException), ex.GetType());
+                    Assert.Null(ex.InnerException);
+                    Assert.NotNull(ex.Message);
+                    Assert.Null(ex.ParamName);
                 }
             }
         }
 
-        [Test] // bug #320196
+        [SkippableFact] // bug #320196
         public void Parameter_null()
         {
             var param = new OpenGaussParameter("param", OpenGaussDbType.Numeric);
-            Assert.AreEqual(0, param.Scale, "#A1");
+            Assert.Equal(0, param.Scale);
             param.Value = DBNull.Value;
-            Assert.AreEqual(0, param.Scale, "#A2");
+            Assert.Equal(0, param.Scale);
 
             param = new OpenGaussParameter("param", OpenGaussDbType.Integer);
-            Assert.AreEqual(0, param.Scale, "#B1");
+            Assert.Equal(0, param.Scale);
             param.Value = DBNull.Value;
-            Assert.AreEqual(0, param.Scale, "#B2");
+            Assert.Equal(0, param.Scale);
         }
 
-        [Test]
-        [Ignore("")]
+        [SkippableFact(Skip = "Ignored")]
         public void Parameter_type()
         {
             OpenGaussParameter p;
@@ -484,82 +484,81 @@ namespace OpenGaussConnector.Tests
             // assigned. The Type should be inferred everytime Value is assigned
             // If value is null or DBNull, then the current Type should be reset to Text.
             p = new OpenGaussParameter();
-            Assert.AreEqual(DbType.String, p.DbType, "#A1");
-            Assert.AreEqual(OpenGaussDbType.Text, p.OpenGaussDbType, "#A2");
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
             p.Value = DBNull.Value;
-            Assert.AreEqual(DbType.String, p.DbType, "#B1");
-            Assert.AreEqual(OpenGaussDbType.Text, p.OpenGaussDbType, "#B2");
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
             p.Value = 1;
-            Assert.AreEqual(DbType.Int32, p.DbType, "#C1");
-            Assert.AreEqual(OpenGaussDbType.Integer, p.OpenGaussDbType, "#C2");
+            Assert.Equal(DbType.Int32, p.DbType);
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
             p.Value = DBNull.Value;
-            Assert.AreEqual(DbType.String, p.DbType, "#D1");
-            Assert.AreEqual(OpenGaussDbType.Text, p.OpenGaussDbType, "#D2");
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
             p.Value = new byte[] { 0x0a };
-            Assert.AreEqual(DbType.Binary, p.DbType, "#E1");
-            Assert.AreEqual(OpenGaussDbType.Bytea, p.OpenGaussDbType, "#E2");
+            Assert.Equal(DbType.Binary, p.DbType);
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
             p.Value = null;
-            Assert.AreEqual(DbType.String, p.DbType, "#F1");
-            Assert.AreEqual(OpenGaussDbType.Text, p.OpenGaussDbType, "#F2");
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
             p.Value = DateTime.Now;
-            Assert.AreEqual(DbType.DateTime, p.DbType, "#G1");
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "#G2");
+            Assert.Equal(DbType.DateTime, p.DbType);
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
             p.Value = null;
-            Assert.AreEqual(DbType.String, p.DbType, "#H1");
-            Assert.AreEqual(OpenGaussDbType.Text, p.OpenGaussDbType, "#H2");
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
 
             // If DbType is set, then the OpenGaussDbType should not be
             // inferred from the value assigned.
             p = new OpenGaussParameter();
             p.DbType = DbType.DateTime;
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "#I1");
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
             p.Value = 1;
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "#I2");
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
             p.Value = null;
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "#I3");
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
             p.Value = DBNull.Value;
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "#I4");
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
 
             // If OpenGaussDbType is set, then the DbType should not be
             // inferred from the value assigned.
             p = new OpenGaussParameter();
             p.OpenGaussDbType = OpenGaussDbType.Bytea;
-            Assert.AreEqual(OpenGaussDbType.Bytea, p.OpenGaussDbType, "#J1");
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
             p.Value = 1;
-            Assert.AreEqual(OpenGaussDbType.Bytea, p.OpenGaussDbType, "#J2");
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
             p.Value = null;
-            Assert.AreEqual(OpenGaussDbType.Bytea, p.OpenGaussDbType, "#J3");
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
             p.Value = DBNull.Value;
-            Assert.AreEqual(OpenGaussDbType.Bytea, p.OpenGaussDbType, "#J4");
+            Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
         }
 
-        [Test]
-        [Ignore("")]
+        [SkippableFact(Skip = "Ignored")]
         public void ParameterName()
         {
             var p = new OpenGaussParameter();
             p.ParameterName = "name";
-            Assert.AreEqual("name", p.ParameterName, "#A:ParameterName");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "#A:SourceColumn");
+            Assert.Equal("name", p.ParameterName);
+            Assert.Equal(string.Empty, p.SourceColumn);
 
             p.ParameterName = null;
-            Assert.AreEqual(string.Empty, p.ParameterName, "#B:ParameterName");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "#B:SourceColumn");
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal(string.Empty, p.SourceColumn);
 
             p.ParameterName = " ";
-            Assert.AreEqual(" ", p.ParameterName, "#C:ParameterName");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "#C:SourceColumn");
+            Assert.Equal(" ", p.ParameterName);
+            Assert.Equal(string.Empty, p.SourceColumn);
 
             p.ParameterName = " name ";
-            Assert.AreEqual(" name ", p.ParameterName, "#D:ParameterName");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "#D:SourceColumn");
+            Assert.Equal(" name ", p.ParameterName);
+            Assert.Equal(string.Empty, p.SourceColumn);
 
             p.ParameterName = string.Empty;
-            Assert.AreEqual(string.Empty, p.ParameterName, "#E:ParameterName");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "#E:SourceColumn");
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal(string.Empty, p.SourceColumn);
         }
 
-        [Test]
+        [SkippableFact]
         public void ResetDbType()
         {
             OpenGaussParameter p;
@@ -567,98 +566,97 @@ namespace OpenGaussConnector.Tests
             //Parameter with an assigned value but no DbType specified
             p = new OpenGaussParameter("foo", 42);
             p.ResetDbType();
-            Assert.AreEqual(DbType.Int32, p.DbType, "#A:DbType");
-            Assert.AreEqual(OpenGaussDbType.Integer, p.OpenGaussDbType, "#A:OpenGaussDbType");
-            Assert.AreEqual(42, p.Value, "#A:Value");
+            Assert.Equal(DbType.Int32, p.DbType);
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(42, p.Value);
 
             p.DbType = DbType.DateTime; //assigning a DbType
-            Assert.AreEqual(DbType.DateTime, p.DbType, "#B:DbType1");
-            Assert.AreEqual(OpenGaussDbType.TimestampTz, p.OpenGaussDbType, "#B:SqlDbType1");
+            Assert.Equal(DbType.DateTime, p.DbType);
+            Assert.Equal(OpenGaussDbType.TimestampTz, p.OpenGaussDbType);
             p.ResetDbType();
-            Assert.AreEqual(DbType.Int32, p.DbType, "#B:DbType2");
-            Assert.AreEqual(OpenGaussDbType.Integer, p.OpenGaussDbType, "#B:SqlDbtype2");
+            Assert.Equal(DbType.Int32, p.DbType);
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
 
             //Parameter with an assigned OpenGaussDbType but no specified value
             p = new OpenGaussParameter("foo", OpenGaussDbType.Integer);
             p.ResetDbType();
-            Assert.AreEqual(DbType.Object, p.DbType, "#C:DbType");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "#C:OpenGaussDbType");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
 
             p.OpenGaussDbType = OpenGaussDbType.TimestampTz; //assigning a OpenGaussDbType
-            Assert.AreEqual(DbType.DateTime, p.DbType, "#D:DbType1");
-            Assert.AreEqual(OpenGaussDbType.TimestampTz, p.OpenGaussDbType, "#D:SqlDbType1");
+            Assert.Equal(DbType.DateTime, p.DbType);
+            Assert.Equal(OpenGaussDbType.TimestampTz, p.OpenGaussDbType);
             p.ResetDbType();
-            Assert.AreEqual(DbType.Object, p.DbType, "#D:DbType2");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "#D:SqlDbType2");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
 
             p = new OpenGaussParameter();
             p.Value = DateTime.MaxValue;
-            Assert.AreEqual(DbType.DateTime2, p.DbType, "#E:DbType1");
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "#E:SqlDbType1");
+            Assert.Equal(DbType.DateTime2, p.DbType);
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
             p.Value = null;
             p.ResetDbType();
-            Assert.AreEqual(DbType.Object, p.DbType, "#E:DbType2");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "#E:SqlDbType2");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
 
             p = new OpenGaussParameter("foo", OpenGaussDbType.Varchar);
             p.Value = DateTime.MaxValue;
             p.ResetDbType();
-            Assert.AreEqual(DbType.DateTime2, p.DbType, "#F:DbType");
-            Assert.AreEqual(OpenGaussDbType.Timestamp, p.OpenGaussDbType, "#F:OpenGaussDbType");
-            Assert.AreEqual(DateTime.MaxValue, p.Value, "#F:Value");
+            Assert.Equal(DbType.DateTime2, p.DbType);
+            Assert.Equal(OpenGaussDbType.Timestamp, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DateTime.MaxValue, p.Value);
 
             p = new OpenGaussParameter("foo", OpenGaussDbType.Varchar);
             p.Value = DBNull.Value;
             p.ResetDbType();
-            Assert.AreEqual(DbType.Object, p.DbType, "#G:DbType");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "#G:OpenGaussDbType");
-            Assert.AreEqual(DBNull.Value, p.Value, "#G:Value");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, p.Value);
 
             p = new OpenGaussParameter("foo", OpenGaussDbType.Varchar);
             p.Value = null;
             p.ResetDbType();
-            Assert.AreEqual(DbType.Object, p.DbType, "#G:DbType");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "#G:OpenGaussDbType");
-            Assert.IsNull(p.Value, "#G:Value");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
+            Assert.Null(p.Value);
         }
 
-        [Test]
+        [SkippableFact]
         public void ParameterName_retains_prefix()
-            => Assert.That(new OpenGaussParameter("@p", DbType.String).ParameterName, Is.EqualTo("@p"));
+    => Assert.Equal("@p", new OpenGaussParameter("@p", DbType.String).ParameterName);
 
-        [Test]
-        [Ignore("")]
+        [SkippableFact(Skip = "Ignored")]
         public void SourceColumn()
         {
             var p = new OpenGaussParameter();
             p.SourceColumn = "name";
-            Assert.AreEqual(string.Empty, p.ParameterName, "#A:ParameterName");
-            Assert.AreEqual("name", p.SourceColumn, "#A:SourceColumn");
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal("name", p.SourceColumn);
 
             p.SourceColumn = null;
-            Assert.AreEqual(string.Empty, p.ParameterName, "#B:ParameterName");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "#B:SourceColumn");
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal(string.Empty, p.SourceColumn);
 
             p.SourceColumn = " ";
-            Assert.AreEqual(string.Empty, p.ParameterName, "#C:ParameterName");
-            Assert.AreEqual(" ", p.SourceColumn, "#C:SourceColumn");
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal(" ", p.SourceColumn);
 
             p.SourceColumn = " name ";
-            Assert.AreEqual(string.Empty, p.ParameterName, "#D:ParameterName");
-            Assert.AreEqual(" name ", p.SourceColumn, "#D:SourceColumn");
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal(" name ", p.SourceColumn);
 
             p.SourceColumn = string.Empty;
-            Assert.AreEqual(string.Empty, p.ParameterName, "#E:ParameterName");
-            Assert.AreEqual(string.Empty, p.SourceColumn, "#E:SourceColumn");
+            Assert.Equal(string.Empty, p.ParameterName);
+            Assert.Equal(string.Empty, p.SourceColumn);
         }
 
-        [Test]
+        [SkippableFact]
         public void Bug1011100_OpenGaussDbType()
         {
             var p = new OpenGaussParameter();
             p.Value = DBNull.Value;
-            Assert.AreEqual(DbType.Object, p.DbType, "#A:DbType");
-            Assert.AreEqual(OpenGaussDbType.Unknown, p.OpenGaussDbType, "#A:OpenGaussDbType");
+            Assert.Equal(DbType.Object, p.DbType);
+            Assert.Equal(OpenGaussDbType.Unknown, p.OpenGaussDbType);
 
             // Now change parameter value.
             // Note that as we didn't explicitly specified a dbtype, the dbtype property should change when
@@ -666,8 +664,8 @@ namespace OpenGaussConnector.Tests
 
             p.Value = 8;
 
-            Assert.AreEqual(DbType.Int32, p.DbType, "#A:DbType");
-            Assert.AreEqual(OpenGaussDbType.Integer, p.OpenGaussDbType, "#A:OpenGaussDbType");
+            Assert.Equal(DbType.Int32, p.DbType);
+            Assert.Equal(OpenGaussDbType.Integer, p.OpenGaussDbType);
 
             //Assert.AreEqual(3510, p.Value, "#A:Value");
             //p.OpenGaussDbType = OpenGaussDbType.Varchar;
@@ -676,7 +674,7 @@ namespace OpenGaussConnector.Tests
             //Assert.AreEqual(3510, p.Value, "#B:Value");
         }
 
-        [Test]
+        [SkippableFact]
         public void OpenGaussParameter_Clone()
         {
             var param = new OpenGaussParameter();
@@ -695,23 +693,23 @@ namespace OpenGaussConnector.Tests
 
             var newParam = param.Clone();
 
-            Assert.AreEqual(param.Value, newParam.Value);
-            Assert.AreEqual(param.Precision, newParam.Precision);
-            Assert.AreEqual(param.Scale, newParam.Scale);
-            Assert.AreEqual(param.Size, newParam.Size);
-            Assert.AreEqual(param.Direction, newParam.Direction);
-            Assert.AreEqual(param.IsNullable, newParam.IsNullable);
-            Assert.AreEqual(param.ParameterName, newParam.ParameterName);
-            Assert.AreEqual(param.TrimmedName, newParam.TrimmedName);
-            Assert.AreEqual(param.SourceColumn, newParam.SourceColumn);
-            Assert.AreEqual(param.SourceVersion, newParam.SourceVersion);
-            Assert.AreEqual(param.OpenGaussValue, newParam.OpenGaussValue);
-            Assert.AreEqual(param.SourceColumnNullMapping, newParam.SourceColumnNullMapping);
-            Assert.AreEqual(param.OpenGaussValue, newParam.OpenGaussValue);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(param.Value, newParam.Value);
+            Assert.Equal(param.Precision, newParam.Precision);
+            Assert.Equal(param.Scale, newParam.Scale);
+            Assert.Equal(param.Size, newParam.Size);
+            Assert.Equal(param.Direction, newParam.Direction);
+            Assert.Equal(param.IsNullable, newParam.IsNullable);
+            Assert.Equal(param.ParameterName, newParam.ParameterName);
+            Assert.Equal(param.TrimmedName, newParam.TrimmedName);
+            Assert.Equal(param.SourceColumn, newParam.SourceColumn);
+            Assert.Equal(param.SourceVersion, newParam.SourceVersion);
+            Assert.Equal(param.OpenGaussValue, newParam.OpenGaussValue);
+            Assert.Equal(param.SourceColumnNullMapping, newParam.SourceColumnNullMapping);
+            Assert.Equal(param.OpenGaussValue, newParam.OpenGaussValue);
 
         }
 
-        [Test]
+        [SkippableFact]
         public void Precision_via_interface()
         {
             var parameter = new OpenGaussParameter();
@@ -719,10 +717,10 @@ namespace OpenGaussConnector.Tests
 
             paramIface.Precision = 42;
 
-            Assert.AreEqual((byte)42, paramIface.Precision);
+            Assert.Equal((byte)42, paramIface.Precision);
         }
 
-        [Test]
+        [SkippableFact]
         public void Precision_via_base_class()
         {
             var parameter = new OpenGaussParameter();
@@ -730,10 +728,10 @@ namespace OpenGaussConnector.Tests
 
             paramBase.Precision = 42;
 
-            Assert.AreEqual((byte)42, paramBase.Precision);
+            Assert.Equal((byte)42, paramBase.Precision);
         }
 
-        [Test]
+        [SkippableFact]
         public void Scale_via_interface()
         {
             var parameter = new OpenGaussParameter();
@@ -741,10 +739,10 @@ namespace OpenGaussConnector.Tests
 
             paramIface.Scale = 42;
 
-            Assert.AreEqual((byte)42, paramIface.Scale);
+            Assert.Equal((byte)42, paramIface.Scale);
         }
 
-        [Test]
+        [SkippableFact]
         public void Scale_via_base_class()
         {
             var parameter = new OpenGaussParameter();
@@ -752,10 +750,10 @@ namespace OpenGaussConnector.Tests
 
             paramBase.Scale = 42;
 
-            Assert.AreEqual((byte)42, paramBase.Scale);
+            Assert.Equal((byte)42, paramBase.Scale);
         }
 
-        [Test]
+        [SkippableFact]
         public void Null_value_throws()
         {
             using var connection = OpenConnection();
@@ -764,10 +762,13 @@ namespace OpenGaussConnector.Tests
                 Parameters = { new OpenGaussParameter("p", null) }
             };
 
-            Assert.That(() => command.ExecuteReader(), Throws.InvalidOperationException);
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => command.ExecuteReader());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Null_value_with_nullable_type()
         {
             using var connection = OpenConnection();
@@ -777,12 +778,12 @@ namespace OpenGaussConnector.Tests
             };
             using var reader = command.ExecuteReader();
 
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetFieldValue<int?>(0), Is.Null);
+            Assert.True(reader.Read());
+            Assert.Null(reader.GetFieldValue<int?>(0));
         }
 
 #if NeedsPorting
-        [Test]
+                [SkippableFact]
         [Category ("NotWorking")]
         public void InferType_Char()
         {
@@ -792,42 +793,42 @@ namespace OpenGaussConnector.Tests
 
             OpenGaussParameter p = new OpenGaussParameter ();
             p.Value = value;
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#A:OpenGaussDbType");
-            Assert.AreEqual (DbType.String, p.DbType, "#A:DbType");
-            Assert.AreEqual (string_value, p.Value, "#A:Value");
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            Assert.Equal(DbType.String, p.DbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ();
             p.Value = value;
-            Assert.AreEqual (value, p.Value, "#B:Value1");
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#B:OpenGaussDbType");
-            Assert.AreEqual (string_value, p.Value, "#B:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ();
             p.Value = value;
-            Assert.AreEqual (value, p.Value, "#C:Value1");
-            Assert.AreEqual (DbType.String, p.DbType, "#C:DbType");
-            Assert.AreEqual (string_value, p.Value, "#C:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(DbType.String, p.DbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ("name", value);
-            Assert.AreEqual (value, p.Value, "#D:Value1");
-            Assert.AreEqual (DbType.String, p.DbType, "#D:DbType");
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#D:OpenGaussDbType");
-            Assert.AreEqual (string_value, p.Value, "#D:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ("name", 5);
             p.Value = value;
-            Assert.AreEqual (value, p.Value, "#E:Value1");
-            Assert.AreEqual (DbType.String, p.DbType, "#E:DbType");
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#E:OpenGaussDbType");
-            Assert.AreEqual (string_value, p.Value, "#E:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ("name", OpenGaussDbType.Text);
             p.Value = value;
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#F:OpenGaussDbType");
-            Assert.AreEqual (value, p.Value, "#F:Value");
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
         }
 
-        [Test]
+                [SkippableFact]
         [Category ("NotWorking")]
         public void InferType_CharArray()
         {
@@ -837,60 +838,60 @@ namespace OpenGaussConnector.Tests
 
             OpenGaussParameter p = new OpenGaussParameter ();
             p.Value = value;
-            Assert.AreEqual (value, p.Value, "#A:Value1");
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#A:OpenGaussDbType");
-            Assert.AreEqual (DbType.String, p.DbType, "#A:DbType");
-            Assert.AreEqual (string_value, p.Value, "#A:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            Assert.Equal(DbType.String, p.DbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ();
             p.Value = value;
-            Assert.AreEqual (value, p.Value, "#B:Value1");
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#B:OpenGaussDbType");
-            Assert.AreEqual (string_value, p.Value, "#B:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ();
             p.Value = value;
-            Assert.AreEqual (value, p.Value, "#C:Value1");
-            Assert.AreEqual (DbType.String, p.DbType, "#C:DbType");
-            Assert.AreEqual (string_value, p.Value, "#C:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(DbType.String, p.DbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ("name", value);
-            Assert.AreEqual (value, p.Value, "#D:Value1");
-            Assert.AreEqual (DbType.String, p.DbType, "#D:DbType");
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#D:OpenGaussDbType");
-            Assert.AreEqual (string_value, p.Value, "#D:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ("name", 5);
             p.Value = value;
-            Assert.AreEqual (value, p.Value, "#E:Value1");
-            Assert.AreEqual (DbType.String, p.DbType, "#E:DbType");
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#E:OpenGaussDbType");
-            Assert.AreEqual (string_value, p.Value, "#E:Value2");
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
+            Assert.Equal(DbType.String, p.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(string_value, p.Value);
 
             p = new OpenGaussParameter ("name", OpenGaussDbType.Text);
             p.Value = value;
-            Assert.AreEqual (OpenGaussDbType.Text, p.OpenGaussDbType, "#F:OpenGaussDbType");
-            Assert.AreEqual (value, p.Value, "#F:Value");
+            Assert.Equal(OpenGaussDbType.Text, p.OpenGaussDbType);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
         }
 
-        [Test]
+                [SkippableFact]
         public void InferType_Object()
         {
             Object value = new Object();
 
             OpenGaussParameter param = new OpenGaussParameter();
             param.Value = value;
-            Assert.AreEqual(OpenGaussDbType.Variant, param.OpenGaussDbType, "#1");
-            Assert.AreEqual(DbType.Object, param.DbType, "#2");
+            Assert.Equal(OpenGaussDbType.Variant, param.OpenGaussDbType);
+            Assert.Equal(DbType.Object, param.DbType);
         }
 
-        [Test]
+                [SkippableFact]
         public void LocaleId ()
         {
             OpenGaussParameter parameter = new OpenGaussParameter ();
-            Assert.AreEqual (0, parameter.LocaleId, "#1");
+            Assert.Equal(0, parameter.LocaleId);
             parameter.LocaleId = 15;
-            Assert.AreEqual(15, parameter.LocaleId, "#2");
+            Assert.Equal(15, parameter.LocaleId);
         }
 #endif
     }

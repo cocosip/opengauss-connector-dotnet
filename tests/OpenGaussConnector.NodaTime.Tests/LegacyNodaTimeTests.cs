@@ -1,18 +1,21 @@
+using System.Linq;
+using System.Collections.Generic;
 using System;
 using System.Data;
 using System.Threading.Tasks;
 using NodaTime;
 using OpenGaussConnector.Tests;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 
 namespace OpenGaussConnector.NodaTime.Tests
 {
     // Since this test suite manipulates TimeZone, it is incompatible with multiplexing
-    [NonParallelizable]
+
     public class LegacyNodaTimeTests : TestBase
+    , IAsyncLifetime
     {
-        static readonly TestCaseData[] TimestampValues =
+        public static readonly object[][] TimestampValues =
         {
             //new TestCaseData(new LocalDateTime(1998, 4, 12, 13, 26, 38, 789), "1998-04-12 13:26:38.789")
             //    .SetName("TimestampPre2000"),
@@ -22,7 +25,8 @@ namespace OpenGaussConnector.NodaTime.Tests
             //    .SetName("TimestampMicroseconds"),
         };
 
-        [Test, TestCaseSource(nameof(TimestampValues))]
+        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_read(LocalDateTime localDateTime, string s)
         {
             await using var conn = await OpenConnectionAsync();
@@ -30,25 +34,32 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo("timestamp without time zone"));
-            Assert.That(reader.GetFieldType(0), Is.EqualTo(typeof(Instant)));
+            Assert.Equal("timestamp without time zone", reader.GetDataTypeName(0));
+            Assert.Equal(typeof(Instant), reader.GetFieldType(0));
 
-            Assert.That(reader[0], Is.EqualTo(localDateTime.InUtc().ToInstant()));
-            Assert.That(reader.GetFieldValue<Instant>(0), Is.EqualTo(localDateTime.InUtc().ToInstant()));
-            Assert.That(reader.GetFieldValue<LocalDateTime>(0), Is.EqualTo(localDateTime));
-            Assert.That(reader.GetDateTime(0), Is.EqualTo(localDateTime.ToDateTimeUnspecified()));
-            Assert.That(reader.GetFieldValue<DateTime>(0), Is.EqualTo(localDateTime.ToDateTimeUnspecified()));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(localDateTime.InUtc().ToInstant(), reader[0]);
+            Assert.Equal(localDateTime.InUtc().ToInstant(), reader.GetFieldValue<Instant>(0));
+            Assert.Equal(localDateTime, reader.GetFieldValue<LocalDateTime>(0));
+            Assert.Equal(localDateTime.ToDateTimeUnspecified(), reader.GetDateTime(0));
+            Assert.Equal(localDateTime.ToDateTimeUnspecified(), reader.GetFieldValue<DateTime>(0));
 
-            Assert.That(() => reader.GetFieldValue<ZonedDateTime>(0), Throws.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetFieldValue<ZonedDateTime>(0));
+            }
+
 #if NET6_0_OR_GREATER
-            Assert.That(() => reader.GetFieldValue<DateOnly>(0), Throws.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetFieldValue<DateOnly>(0));
+            }
+
 #endif
 
             // Internal PostgreSQL representation, for out-of-range values.
-            Assert.That(() => reader.GetInt64(0), Throws.Nothing);
+            Assert.Null(Record.Exception(() => reader.GetInt64(0)));
         }
 
-        [Test, TestCaseSource(nameof(TimestampValues))]
+        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_write_values(LocalDateTime localDateTime, string expected)
         {
             await using var conn = await OpenConnectionAsync();
@@ -60,7 +71,7 @@ namespace OpenGaussConnector.NodaTime.Tests
                 }
             };
 
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(expected));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, await cmd.ExecuteScalarAsync());
         }
 
         static Func<OpenGaussParameter>[] TimestampParameters
@@ -82,7 +93,8 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [Test, TestCaseSource(nameof(TimestampParameters))]
+        [SkippableTheory]
+        [MemberData(nameof(TimestampParametersRows))]
         public async Task Timestamp_resolution(Func<OpenGaussParameter> parameterFunc)
         {
             var parameter = parameterFunc();
@@ -97,11 +109,11 @@ namespace OpenGaussConnector.NodaTime.Tests
 
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
-            Assert.That(reader[0], Is.EqualTo("timestamp without time zone"));
-            Assert.That(reader[1], Is.EqualTo("1998-04-12 13:26:38"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("timestamp without time zone", reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("1998-04-12 13:26:38", reader[1]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamp_read_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -110,13 +122,13 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader.GetFieldValue<Instant>(0), Is.EqualTo(Instant.MaxValue));
-            Assert.That(reader.GetFieldValue<DateTime>(0), Is.EqualTo(DateTime.MaxValue));
-            Assert.That(reader.GetFieldValue<Instant>(1), Is.EqualTo(Instant.MinValue));
-            Assert.That(reader.GetFieldValue<DateTime>(1), Is.EqualTo(DateTime.MinValue));
+            Assert.Equal(Instant.MaxValue, reader.GetFieldValue<Instant>(0));
+            Assert.Equal(DateTime.MaxValue, reader.GetFieldValue<DateTime>(0));
+            Assert.Equal(Instant.MinValue, reader.GetFieldValue<Instant>(1));
+            Assert.Equal(DateTime.MinValue, reader.GetFieldValue<DateTime>(1));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamp_write_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -133,13 +145,14 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader[0], Is.EqualTo("infinity"));
-            Assert.That(reader[1], Is.EqualTo("infinity"));
-            Assert.That(reader[2], Is.EqualTo("-infinity"));
-            Assert.That(reader[3], Is.EqualTo("-infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader[1]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[2]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[3]);
         }
 
-        [Test, TestCaseSource(nameof(TimestampValues))]
+        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [MemberData(nameof(TimestampValues))]
         public async Task Timestamptz_read(LocalDateTime expectedLocalDateTime, string s)
         {
             var expectedInstance = expectedLocalDateTime.InUtc().ToInstant();
@@ -152,35 +165,42 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo("timestamp with time zone"));
-            Assert.That(reader.GetFieldType(0), Is.EqualTo(typeof(Instant)));
+            Assert.Equal("timestamp with time zone", reader.GetDataTypeName(0));
+            Assert.Equal(typeof(Instant), reader.GetFieldType(0));
 
-            Assert.That(reader[0], Is.EqualTo(expectedInstance));
-            Assert.That(reader.GetFieldValue<Instant>(0), Is.EqualTo(expectedInstance));
-            Assert.That(reader.GetFieldValue<ZonedDateTime>(0), Is.EqualTo(expectedInstance.InZone(DateTimeZoneProviders.Tzdb[timezone])));
-            Assert.That(reader.GetFieldValue<OffsetDateTime>(0), Is.EqualTo(expectedInstance.InZone(DateTimeZoneProviders.Tzdb[timezone]).ToOffsetDateTime()));
-            Assert.That(reader.GetFieldValue<DateTime>(0), Is.EqualTo(expectedInstance.ToDateTimeUtc().ToLocalTime()));
-            Assert.That(reader.GetFieldValue<DateTimeOffset>(0), Is.EqualTo(expectedInstance.ToDateTimeOffset().ToLocalTime()));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedInstance, reader[0]);
+            Assert.Equal(expectedInstance, reader.GetFieldValue<Instant>(0));
+            Assert.Equal(expectedInstance.InZone(DateTimeZoneProviders.Tzdb[timezone]), reader.GetFieldValue<ZonedDateTime>(0));
+            Assert.Equal(expectedInstance.InZone(DateTimeZoneProviders.Tzdb[timezone]).ToOffsetDateTime(), reader.GetFieldValue<OffsetDateTime>(0));
+            Assert.Equal(expectedInstance.ToDateTimeUtc().ToLocalTime(), reader.GetFieldValue<DateTime>(0));
+            Assert.Equal(expectedInstance.ToDateTimeOffset().ToLocalTime(), reader.GetFieldValue<DateTimeOffset>(0));
 
-            Assert.That(() => reader.GetFieldValue<LocalDateTime>(0), Throws.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetFieldValue<LocalDateTime>(0));
+            }
+
 #if NET6_0_OR_GREATER
-            Assert.That(() => reader.GetFieldValue<DateOnly>(0), Throws.TypeOf<InvalidCastException>());
+            {
+                var __ex = Assert.Throws<InvalidCastException>(() => reader.GetFieldValue<DateOnly>(0));
+            }
+
 #endif
             // Internal PostgreSQL representation, for out-of-range values.
-            Assert.That(() => reader.GetInt64(0), Throws.Nothing);
+            Assert.Null(Record.Exception(() => reader.GetInt64(0)));
         }
 
-        [Test, TestCaseSource(nameof(TimestampValues))]
+        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [MemberData(nameof(TimestampValues))]
         public async Task Timestamptz_write_values(LocalDateTime localDateTime, string expected)
         {
             await using var conn = await OpenConnectionAsync();
             await conn.ExecuteNonQueryAsync("SET TimeZone='UTC'");
             await using var cmd = new OpenGaussCommand("SELECT $1::text", conn)
             {
-                Parameters = { new() { Value = localDateTime.InUtc().ToInstant(), OpenGaussDbType = OpenGaussDbType.TimestampTz} }
+                Parameters = { new() { Value = localDateTime.InUtc().ToInstant(), OpenGaussDbType = OpenGaussDbType.TimestampTz } }
             };
 
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(expected + "+00"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected + "+00", await cmd.ExecuteScalarAsync());
         }
 
         static OpenGaussParameter[] TimestamptzParameters
@@ -206,7 +226,8 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [Test, TestCaseSource(nameof(TimestamptzParameters))]
+        [SkippableTheory]
+        [MemberData(nameof(TimestamptzParametersRows))]
         public async Task Timestamptz_resolution(OpenGaussParameter parameter)
         {
             await using var conn = await OpenConnectionAsync();
@@ -221,11 +242,11 @@ namespace OpenGaussConnector.NodaTime.Tests
 
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
-            Assert.That(reader[0], Is.EqualTo("timestamp with time zone"));
-            Assert.That(reader[1], Is.EqualTo("1998-04-12 13:26:38+00"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("timestamp with time zone", reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("1998-04-12 13:26:38+00", reader[1]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamptz_read_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -234,13 +255,13 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader.GetFieldValue<Instant>(0), Is.EqualTo(Instant.MaxValue));
-            Assert.That(reader.GetFieldValue<DateTime>(0), Is.EqualTo(DateTime.MaxValue));
-            Assert.That(reader.GetFieldValue<Instant>(1), Is.EqualTo(Instant.MinValue));
-            Assert.That(reader.GetFieldValue<DateTime>(1), Is.EqualTo(DateTime.MinValue));
+            Assert.Equal(Instant.MaxValue, reader.GetFieldValue<Instant>(0));
+            Assert.Equal(DateTime.MaxValue, reader.GetFieldValue<DateTime>(0));
+            Assert.Equal(Instant.MinValue, reader.GetFieldValue<Instant>(1));
+            Assert.Equal(DateTime.MinValue, reader.GetFieldValue<DateTime>(1));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Timestamptz_write_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -257,13 +278,13 @@ namespace OpenGaussConnector.NodaTime.Tests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.That(reader[0], Is.EqualTo("infinity"));
-            Assert.That(reader[1], Is.EqualTo("infinity"));
-            Assert.That(reader[2], Is.EqualTo("-infinity"));
-            Assert.That(reader[3], Is.EqualTo("-infinity"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", reader[1]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[2]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[3]);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task TimeTz()
         {
             await using var conn = await OpenConnectionAsync();
@@ -284,13 +305,13 @@ namespace OpenGaussConnector.NodaTime.Tests
 
             for (var i = 0; i < 2; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(OffsetTime)));
-                Assert.That(reader.GetFieldValue<OffsetTime>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expected));
+                Assert.Equal(typeof(OffsetTime), reader.GetFieldType(i));
+                Assert.Equal(expected, reader.GetFieldValue<OffsetTime>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(i));
             }
             for (var i = 2; i < 4; i++)
             {
-                Assert.That(reader.GetFieldValue<DateTimeOffset>(i), Is.EqualTo(dateTimeOffset));
+                Assert.Equal(dateTimeOffset, reader.GetFieldValue<DateTimeOffset>(i));
             }
         }
 
@@ -307,20 +328,18 @@ namespace OpenGaussConnector.NodaTime.Tests
         protected override OpenGaussConnection OpenConnection(string? connectionString = null)
             => throw new NotSupportedException();
 
-        [OneTimeSetUp]
         public void Setup()
         {
 #if DEBUG
             Internal.NodaTimeUtils.LegacyTimestampBehavior = true;
             Util.Statics.LegacyTimestampBehavior = true;
 #else
-            Assert.Ignore(
+            Skip.If(true,
                 "Legacy NodaTime tests rely on the OpenGaussConnector.EnableLegacyTimestampBehavior AppContext switch and can only be run in DEBUG builds");
 #endif
 
         }
 
-        [OneTimeTearDown]
         public void Teardown()
         {
 #if DEBUG
@@ -330,5 +349,21 @@ namespace OpenGaussConnector.NodaTime.Tests
         }
 
         #endregion Support
+
+        public Task InitializeAsync()
+        {
+            Setup();
+            return Task.CompletedTask;
+        }
+
+        public Task DisposeAsync()
+        {
+            Teardown();
+            return Task.CompletedTask;
+        }
+        public static IEnumerable<object[]> TimestampParametersRows => TimestampParameters.Select(p => new object[] { p });
+
+        public static IEnumerable<object[]> TimestamptzParametersRows => TimestamptzParameters.Select(p => new object[] { p });
+
     }
 }

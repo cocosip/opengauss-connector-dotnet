@@ -4,14 +4,14 @@ using System.Threading.Tasks;
 using OpenGaussConnector.NameTranslation;
 using OpenGaussConnector;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Util.Statics;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector.PostgresTypes;
 
 namespace OpenGaussConnector.Tests.Types
 {
-    [NonParallelizable]
+
     public class EnumTests : TestBase
     {
         enum Mood { Sad, Ok, Happy }
@@ -19,7 +19,7 @@ namespace OpenGaussConnector.Tests.Types
         [PgName("explicitly_named_mood")]
         enum MoodUnmapped { Sad, Ok, Happy };
 
-        [Test]
+        [SkippableFact]
         public async Task Unmapped_enum()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -62,14 +62,14 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < 4; i++)
             {
-                Assert.That(reader.GetDataTypeName(i), Is.EqualTo($"gaussdb.{type}"));
-                Assert.That(reader.GetFieldValue<Mood>(i), Is.EqualTo(Mood.Happy));
-                Assert.That(reader.GetFieldValue<string>(i), Is.EqualTo("happy"));
-                Assert.That(reader.GetValue(i), Is.EqualTo("happy"));
+                Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(i));
+                Assert.Equal(Mood.Happy, reader.GetFieldValue<Mood>(i));
+                Assert.Equal("happy", reader.GetFieldValue<string>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("happy", reader.GetValue(i));
             }
         }
 
-        [Test, Description("Resolves an enum type handler via the different pathways, with global mapping")]
+        [SkippableFact]
         public async Task Enum_resolution_with_global_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -98,8 +98,8 @@ namespace OpenGaussConnector.Tests.Types
                     using (var reader = await cmd.ExecuteReaderAsync())
                     {
                         reader.Read();
-                        Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"gaussdb.{type}"));
-                        Assert.That(reader.IsDBNull(0), Is.True);
+                        Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(0));
+                        Assert.True(reader.IsDBNull(0));
                     }
                 }
 
@@ -111,7 +111,7 @@ namespace OpenGaussConnector.Tests.Types
                     using (var reader = await cmd.ExecuteReaderAsync())
                     {
                         reader.Read();
-                        Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"gaussdb.{type}"));
+                        Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(0));
                     }
                 }
 
@@ -121,7 +121,7 @@ namespace OpenGaussConnector.Tests.Types
                 using (var reader = await cmd.ExecuteReaderAsync())
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"gaussdb.{type}"));
+                    Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(0));
                 }
             }
             finally
@@ -130,7 +130,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [Test, Description("Resolves an enum type handler via the different pathways, with late mapping")]
+        [SkippableFact]
         public async Task Enum_resolution_with_late_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -157,8 +157,8 @@ namespace OpenGaussConnector.Tests.Types
                 using (var reader = await cmd.ExecuteReaderAsync())
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"gaussdb.{type}"));
-                    Assert.That(reader.IsDBNull(0), Is.True);
+                    Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(0));
+                    Assert.True(reader.IsDBNull(0));
                 }
             }
 
@@ -171,7 +171,7 @@ namespace OpenGaussConnector.Tests.Types
                 using (var reader = await cmd.ExecuteReaderAsync())
                 {
                     reader.Read();
-                    Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"gaussdb.{type}"));
+                    Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(0));
                 }
             }
 
@@ -182,11 +182,11 @@ namespace OpenGaussConnector.Tests.Types
             using (var reader = await cmd.ExecuteReaderAsync())
             {
                 reader.Read();
-                Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"gaussdb.{type}"));
+                Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(0));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Late_mapping()
         {
             using var conn = await OpenConnectionAsync();
@@ -210,13 +210,13 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(Mood)));
-                Assert.That(reader.GetFieldValue<Mood>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expected));
+                Assert.Equal(typeof(Mood), reader.GetFieldType(i));
+                Assert.Equal(expected, reader.GetFieldValue<Mood>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Dual_enums()
         {
             using var conn = await OpenConnectionAsync();
@@ -238,10 +238,10 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             };
             cmd.Parameters.Add(p);
             var result = await cmd.ExecuteScalarAsync();
-            Assert.AreEqual(expected, result);
+            Assert.Equal(expected, result);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Global_mapping()
         {
             using var adminConn = await OpenConnectionAsync();
@@ -261,9 +261,9 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
                     {
                         reader.Read();
 
-                        Assert.That(reader.GetFieldType(0), Is.EqualTo(typeof(Mood)));
-                        Assert.That(reader.GetFieldValue<Mood>(0), Is.EqualTo(expected));
-                        Assert.That(reader.GetValue(0), Is.EqualTo(expected));
+                        Assert.Equal(typeof(Mood), reader.GetFieldType(0));
+                        Assert.Equal(expected, reader.GetFieldValue<Mood>(0));
+                        OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(0));
                     }
                 }
             }
@@ -274,18 +274,18 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             using (var conn = await OpenConnectionAsync())
             {
                 // Enum should have been unmapped and so will return as text
-                Assert.That(await conn.ExecuteScalarAsync($"SELECT 'ok'::{type}"), Is.EqualTo("ok"));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual("ok", await conn.ExecuteScalarAsync($"SELECT 'ok'::{type}"));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Global_mapping_when_type_not_found()
         {
             using var conn = await OpenConnectionAsync();
             OpenGaussConnection.GlobalTypeMapper.MapEnum<Mood>("unknown_enum");
             try
             {
-                Assert.That(conn.ReloadTypes, Throws.Nothing);
+                Assert.Null(Record.Exception(conn.ReloadTypes));
             }
             finally
             {
@@ -293,7 +293,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Array()
         {
             using var conn = await OpenConnectionAsync();
@@ -301,7 +301,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             await conn.ExecuteNonQueryAsync($"CREATE TYPE {type} AS ENUM ('sad', 'ok', 'happy')");
             conn.ReloadTypes();
             conn.TypeMapper.MapEnum<Mood>(type);
-            var expected = new[] {Mood.Ok, Mood.Happy};
+            var expected = new[] { Mood.Ok, Mood.Happy };
             using var cmd = new OpenGaussCommand($"SELECT @p1::{type}[], @p2::{type}[]", conn);
             var p1 = new OpenGaussParameter
             {
@@ -309,7 +309,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
                 DataTypeName = $"{type}[]",
                 Value = expected
             };
-            var p2 = new OpenGaussParameter {ParameterName = "p2", Value = expected};
+            var p2 = new OpenGaussParameter { ParameterName = "p2", Value = expected };
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -317,13 +317,13 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(Array)));
-                Assert.That(reader.GetFieldValue<Mood[]>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expected));
+                Assert.Equal(typeof(Array), reader.GetFieldType(i));
+                Assert.Equal(expected, reader.GetFieldValue<Mood[]>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(i));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Read_unmapped_enum_as_string()
         {
             using var conn = new OpenGaussConnection(ConnectionString);
@@ -335,12 +335,12 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             using var cmd = new OpenGaussCommand($"SELECT 'Sad'::{type}, ARRAY['Ok', 'Happy']::{type}[]", conn);
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader[0], Is.EqualTo("Sad"));
-            Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"gaussdb.{type}"));
-            Assert.That(reader[1], Is.EqualTo(new[] { "Ok", "Happy" }));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("Sad", reader[0]);
+            Assert.Equal($"gaussdb.{type}", reader.GetDataTypeName(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new[] { "Ok", "Happy" }, reader[1]);
         }
 
-        [Test, Description("Test that a c# string can be written to a backend enum when DbType is unknown")]
+        [SkippableFact]
         public async Task Write_string_to_backend_enum()
         {
             using var conn = await OpenConnectionAsync();
@@ -353,12 +353,12 @@ CREATE TABLE {table} (id SERIAL, value1 {type}, value2 {type});");
             const string expected = "Banana";
             using var cmd = new OpenGaussCommand($"INSERT INTO {table} (id, value1, value2) VALUES (default, @p1, @p2);", conn);
             cmd.Parameters.AddWithValue("p2", OpenGaussDbType.Unknown, expected);
-            var p2 = new OpenGaussParameter("p1", OpenGaussDbType.Unknown) {Value = expected};
+            var p2 = new OpenGaussParameter("p1", OpenGaussDbType.Unknown) { Value = expected };
             cmd.Parameters.Add(p2);
             cmd.ExecuteNonQuery();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Write_unmapped_denum()
         {
             await using var conn = await OpenConnectionAsync();
@@ -375,10 +375,10 @@ CREATE TABLE {table} (id SERIAL, value1 {type}, value2 {type});");
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.ReadAsync();
 
-            Assert.AreEqual("happy", reader.GetFieldValue<string>(0));
+            Assert.Equal("happy", reader.GetFieldValue<string>(0));
         }
 
-        [Test, Description("Tests that a a C# enum an be written to an enum backend when passed as dbUnknown")]
+        [SkippableFact]
         public async Task Write_enum_as_OpenGaussDbType_Unknown()
         {
             using var conn = await OpenConnectionAsync();
@@ -394,7 +394,8 @@ CREATE TABLE {table} (value1 {type})");
             cmd.ExecuteNonQuery();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/859")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/859")]
         public async Task Name_translation_default_snake_case()
         {
             // Per-connection mapping
@@ -412,9 +413,9 @@ CREATE TABLE {table} (value1 {type})");
                     using (var reader = await cmd.ExecuteReaderAsync())
                     {
                         reader.Read();
-                        Assert.That(actual: reader.GetFieldValue<NameTranslationEnum>(0), Is.EqualTo(NameTranslationEnum.Simple));
-                        Assert.That(reader.GetFieldValue<NameTranslationEnum>(1), Is.EqualTo(NameTranslationEnum.TwoWords));
-                        Assert.That(reader.GetFieldValue<NameTranslationEnum>(2), Is.EqualTo(NameTranslationEnum.SomeClrName));
+                        Assert.Equal(NameTranslationEnum.Simple, actual: reader.GetFieldValue<NameTranslationEnum>(0));
+                        Assert.Equal(NameTranslationEnum.TwoWords, reader.GetFieldValue<NameTranslationEnum>(1));
+                        Assert.Equal(NameTranslationEnum.SomeClrName, reader.GetFieldValue<NameTranslationEnum>(2));
                     }
                 }
             }
@@ -434,9 +435,9 @@ CREATE TABLE {table} (value1 {type})");
                 cmd.Parameters.AddWithValue("p3", NameTranslationEnum.SomeClrName);
                 using var reader = await cmd.ExecuteReaderAsync();
                 reader.Read();
-                Assert.That(reader.GetFieldValue<NameTranslationEnum>(0), Is.EqualTo(NameTranslationEnum.Simple));
-                Assert.That(reader.GetFieldValue<NameTranslationEnum>(1), Is.EqualTo(NameTranslationEnum.TwoWords));
-                Assert.That(reader.GetFieldValue<NameTranslationEnum>(2), Is.EqualTo(NameTranslationEnum.SomeClrName));
+                Assert.Equal(NameTranslationEnum.Simple, reader.GetFieldValue<NameTranslationEnum>(0));
+                Assert.Equal(NameTranslationEnum.TwoWords, reader.GetFieldValue<NameTranslationEnum>(1));
+                Assert.Equal(NameTranslationEnum.SomeClrName, reader.GetFieldValue<NameTranslationEnum>(2));
             }
             finally
             {
@@ -444,7 +445,8 @@ CREATE TABLE {table} (value1 {type})");
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/859")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/859")]
         public async Task Name_translation_null()
         {
             // Per-connection mapping
@@ -458,11 +460,9 @@ CREATE TABLE {table} (value1 {type})");
             cmd.Parameters.AddWithValue("p3", NameTranslationEnum.SomeClrName);
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetFieldValue<NameTranslationEnum>(0), Is.EqualTo(NameTranslationEnum.Simple));
-            Assert.That(reader.GetFieldValue<NameTranslationEnum>(1),
-                Is.EqualTo(NameTranslationEnum.TwoWords));
-            Assert.That(reader.GetFieldValue<NameTranslationEnum>(2),
-                Is.EqualTo(NameTranslationEnum.SomeClrName));
+            Assert.Equal(NameTranslationEnum.Simple, reader.GetFieldValue<NameTranslationEnum>(0));
+            Assert.Equal(NameTranslationEnum.TwoWords, reader.GetFieldValue<NameTranslationEnum>(1));
+            Assert.Equal(NameTranslationEnum.SomeClrName, reader.GetFieldValue<NameTranslationEnum>(2));
         }
 
         enum NameTranslationEnum
@@ -473,7 +473,8 @@ CREATE TABLE {table} (value1 {type})");
             SomeClrName
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/632")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/632")]
         public async Task Schemas()
         {
             using var adminConn = await OpenConnectionAsync();
@@ -498,10 +499,10 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
                             reader.Read();
-                            Assert.That(reader[0], Is.EqualTo(Enum1.One));
-                            Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"{schema1}.my_enum"));
-                            Assert.That(reader[1], Is.EqualTo(Enum2.Alpha));
-                            Assert.That(reader.GetDataTypeName(1), Is.EqualTo($"{schema2}.my_enum"));
+                            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Enum1.One, reader[0]);
+                            Assert.Equal($"{schema1}.my_enum", reader.GetDataTypeName(0));
+                            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Enum2.Alpha, reader[1]);
+                            Assert.Equal($"{schema2}.my_enum", reader.GetDataTypeName(1));
                         }
                     }
                 }
@@ -518,10 +519,10 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
                             reader.Read();
-                            Assert.That(reader[0], Is.EqualTo(Enum1.One));
-                            Assert.That(reader.GetDataTypeName(0), Is.EqualTo($"{schema1}.my_enum"));
-                            Assert.That(reader[1], Is.EqualTo(Enum2.Alpha));
-                            Assert.That(reader.GetDataTypeName(1), Is.EqualTo($"{schema2}.my_enum"));
+                            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Enum1.One, reader[0]);
+                            Assert.Equal($"{schema1}.my_enum", reader.GetDataTypeName(0));
+                            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Enum2.Alpha, reader[1]);
+                            Assert.Equal($"{schema2}.my_enum", reader.GetDataTypeName(1));
                         }
                     }
                 }
@@ -536,7 +537,8 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
         enum Enum1 { One }
         enum Enum2 { Alpha }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1017")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1017")]
         public async Task Global_mappings_and_pooling()
         {
             using var adminConn = await OpenConnectionAsync();
@@ -557,8 +559,8 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
             try
             {
                 using var conn = await OpenConnectionAsync(connectionString);
-                Assert.That(conn.ProcessID, Is.EqualTo(serverId));
-                Assert.That(await conn.ExecuteScalarAsync($"SELECT 'sad'::{type}"), Is.EqualTo(Mood.Sad));
+                Assert.Equal(serverId, conn.ProcessID);
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(Mood.Sad, await conn.ExecuteScalarAsync($"SELECT 'sad'::{type}"));
             }
             finally
             {
@@ -566,7 +568,8 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1779")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1779")]
         public async Task GetPostgresType()
         {
             using var _ = CreateTempPool(ConnectionString, out var connectionString);
@@ -579,8 +582,8 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
             var enumType = (PostgresEnumType)reader.GetPostgresType(0);
-            Assert.That(enumType.Name, Is.EqualTo(type));
-            Assert.That(enumType.Labels, Is.EqualTo(new List<string> { "sad", "ok", "happy" }));
+            Assert.Equal(type, enumType.Name);
+            Assert.Equal(new List<string> { "sad", "ok", "happy" }, enumType.Labels);
         }
 
         enum TestEnum

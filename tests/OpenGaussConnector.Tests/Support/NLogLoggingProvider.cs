@@ -1,6 +1,7 @@
 using System;
 using NLog;
 using OpenGaussConnector.Logging;
+using Xunit;
 
 namespace OpenGaussConnector.Tests.Support
 {
@@ -41,11 +42,11 @@ namespace OpenGaussConnector.Tests.Support
             {
                 OpenGaussLogLevel.Trace => LogLevel.Trace,
                 OpenGaussLogLevel.Debug => LogLevel.Debug,
-                OpenGaussLogLevel.Info  => LogLevel.Info,
-                OpenGaussLogLevel.Warn  => LogLevel.Warn,
+                OpenGaussLogLevel.Info => LogLevel.Info,
+                OpenGaussLogLevel.Warn => LogLevel.Warn,
                 OpenGaussLogLevel.Error => LogLevel.Error,
                 OpenGaussLogLevel.Fatal => LogLevel.Fatal,
-                _                    => throw new ArgumentOutOfRangeException(nameof(level))
+                _ => throw new ArgumentOutOfRangeException(nameof(level))
             };
     }
 }

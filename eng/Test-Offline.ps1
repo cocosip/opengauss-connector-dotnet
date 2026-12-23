@@ -3,7 +3,7 @@
 Runs every test that does not need a database server.
 
 .DESCRIPTION
-The suites that talk to a server (the upstream NUnit suite, the plugin tests, the NodaTime tests and the
+The suites that talk to a server (the upstream suite, the plugin tests, the NodaTime tests and the
 ADO.NET specification tests) only run with OPENGAUSS_TEST_DB (or the legacy NPGSQL_TEST_DB) pointing at a
 reachable instance. This script covers the rest, so a checkout can be verified without one:
 
@@ -11,10 +11,10 @@ reachable instance. This script covers the rest, so a checkout can be verified w
 - Extension registration, OpenTelemetry subscription/redaction and mapping tables (16 tests)
 - Upstream fixtures that are pure in-memory: connection string builder, buffers, SQL parser, name
   translator, pgpass files and entries, the server version probe and settings, compatibility mode
-  configuration/placeholder handling, and the test environment resolver (248 tests)
+  configuration/placeholder handling, and the test environment resolver (260 tests)
 
-Each suite runs against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 864 test cases
-(72 + 48 + 744). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
+Each suite runs against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 900 test cases
+(72 + 48 + 780). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
 
 .PARAMETER Configuration
 Build configuration; Release by default.

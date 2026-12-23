@@ -1,9 +1,8 @@
-using NUnit.Framework;
+using Xunit;
 
 namespace OpenGaussConnector.Tests
 {
-    [TestFixture(SyncOrAsync.Sync)]
-    [TestFixture(SyncOrAsync.Async)]
+
     public abstract class SyncOrAsyncTestBase : TestBase
     {
         protected bool IsAsync => SyncOrAsync == SyncOrAsync.Async;

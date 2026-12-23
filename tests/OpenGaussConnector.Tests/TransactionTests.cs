@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using OpenGaussConnector.Internal;
 using OpenGaussConnector.Tests.Support;
 using OpenGaussConnector.Util;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector;
 
@@ -13,10 +13,12 @@ using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests
 {
-    public class TransactionTests : MultiplexingTestBase
+    public abstract class TransactionTests : MultiplexingTestBase
     {
-        [Test, Description("Basic insert within a commited transaction")]
-        public async Task Commit([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task Commit(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -31,18 +33,23 @@ namespace OpenGaussConnector.Tests
                 if (prepare == PrepareOrNot.Prepared)
                     cmd.Prepare();
                 cmd.ExecuteNonQuery();
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"));
                 tx.Commit();
-                Assert.That(tx.IsCompleted);
-                Assert.That(() => tx.Connection, Throws.Nothing);
-                Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+                Assert.True(tx.IsCompleted);
+                Assert.Null(Record.Exception(() => tx.Connection));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
             }
 
-            Assert.That(() => tx.Connection, Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => tx.Connection);
+            }
+
         }
 
-        [Test, Description("Basic insert within a commited transaction")]
-        public async Task CommitAsync([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task CommitAsync(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -57,18 +64,23 @@ namespace OpenGaussConnector.Tests
                 if (prepare == PrepareOrNot.Prepared)
                     cmd.Prepare();
                 await cmd.ExecuteNonQueryAsync();
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"));
                 await tx.CommitAsync();
-                Assert.That(tx.IsCompleted);
-                Assert.That(() => tx.Connection, Throws.Nothing);
-                Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+                Assert.True(tx.IsCompleted);
+                Assert.Null(Record.Exception(() => tx.Connection));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
             }
 
-            Assert.That(() => tx.Connection, Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => tx.Connection);
+            }
+
         }
 
-        [Test, Description("Basic insert within a rolled back transaction")]
-        public async Task Rollback([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task Rollback(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -83,18 +95,23 @@ namespace OpenGaussConnector.Tests
                 if (prepare == PrepareOrNot.Prepared)
                     cmd.Prepare();
                 cmd.ExecuteNonQuery();
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"));
                 tx.Rollback();
-                Assert.That(tx.IsCompleted);
-                Assert.That(() => tx.Connection, Throws.Nothing);
-                Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+                Assert.True(tx.IsCompleted);
+                Assert.Null(Record.Exception(() => tx.Connection));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
             }
 
-            Assert.That(() => tx.Connection, Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => tx.Connection);
+            }
+
         }
 
-        [Test, Description("Basic insert within a rolled back transaction")]
-        public async Task RollbackAsync([Values(PrepareOrNot.NotPrepared, PrepareOrNot.Prepared)] PrepareOrNot prepare)
+        [SkippableTheory]
+        [InlineData(PrepareOrNot.NotPrepared)]
+        [InlineData(PrepareOrNot.Prepared)]
+        public async Task RollbackAsync(PrepareOrNot prepare)
         {
             if (prepare == PrepareOrNot.Prepared && IsMultiplexing)
                 return;
@@ -109,17 +126,20 @@ namespace OpenGaussConnector.Tests
                 if (prepare == PrepareOrNot.Prepared)
                     cmd.Prepare();
                 await cmd.ExecuteNonQueryAsync();
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"));
                 await tx.RollbackAsync();
-                Assert.That(tx.IsCompleted);
-                Assert.That(() => tx.Connection, Throws.Nothing);
-                Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+                Assert.True(tx.IsCompleted);
+                Assert.Null(Record.Exception(() => tx.Connection));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
             }
 
-            Assert.That(() => tx.Connection, Throws.Exception.TypeOf<ObjectDisposedException>());
+            {
+                var __ex = Assert.Throws<ObjectDisposedException>(() => tx.Connection);
+            }
+
         }
 
-        [Test, Description("Dispose a transaction in progress, should roll back")]
+        [SkippableFact]
         public async Task Rollback_on_Dispose()
         {
             await using var conn = await OpenConnectionAsync();
@@ -129,10 +149,10 @@ namespace OpenGaussConnector.Tests
             {
                 await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')", tx: tx);
             }
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Rollback_on_Close()
         {
             await using var conn1 = await OpenConnectionAsync();
@@ -144,10 +164,10 @@ namespace OpenGaussConnector.Tests
                 await conn2.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')", tx);
             }
 
-            Assert.That(await conn1.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn1.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test, Description("Intentionally generates an error, putting us in a failed transaction block. Rolls back.")]
+        [SkippableFact]
         public async Task Rollback_failed()
         {
             await using var conn = await OpenConnectionAsync();
@@ -155,27 +175,30 @@ namespace OpenGaussConnector.Tests
 
             await using var tx = await conn.BeginTransactionAsync();
             await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')", tx: tx);
-            Assert.That(async () => await conn.ExecuteNonQueryAsync("BAD QUERY"), Throws.Exception.TypeOf<PostgresException>());
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await conn.ExecuteNonQueryAsync("BAD QUERY")).GetAwaiter().GetResult();
+            }
+
             tx.Rollback();
-            Assert.That(tx.IsCompleted);
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+            Assert.True(tx.IsCompleted);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test, Description("Commits an empty transaction")]
+        [SkippableFact]
         public async Task Empty_commit()
         {
             await using var conn = await OpenConnectionAsync();
             await conn.BeginTransaction().CommitAsync();
         }
 
-        [Test, Description("Rolls back an empty transaction")]
+        [SkippableFact]
         public async Task Empty_rollback()
         {
             await using var conn = await OpenConnectionAsync();
             await conn.BeginTransaction().RollbackAsync();
         }
 
-        [Test, Description("Disposes an empty transaction")]
+        [SkippableFact]
         public async Task Empty_Dispose()
         {
             using var _ = CreateTempPool(ConnectionString, out var connString);
@@ -187,101 +210,117 @@ namespace OpenGaussConnector.Tests
             using (var conn = await OpenConnectionAsync(connString))
             {
                 // Make sure the pending BEGIN TRANSACTION didn't leak from the previous open
-                Assert.That(async () => await conn.ExecuteNonQueryAsync("SAVEPOINT foo"),
-                    Throws.Exception.TypeOf<PostgresException>()
-                        .With.Property(nameof(PostgresException.SqlState)).EqualTo("25P01"));
+                {
+                    var __ex = Assert.ThrowsAsync<PostgresException>(async () => await conn.ExecuteNonQueryAsync("SAVEPOINT foo")).GetAwaiter().GetResult();
+                    Assert.Equal("25P01", __ex.SqlState);
+                }
+
             }
         }
 
-        [Test, Description("Tests that the isolation levels are properly supported")]
-        [TestCase(IsolationLevel.ReadCommitted,   "read committed")]
-        [TestCase(IsolationLevel.ReadUncommitted, "read uncommitted")]
-        [TestCase(IsolationLevel.RepeatableRead,  "repeatable read")]
-        //[TestCase(IsolationLevel.Serializable,    "serializable")]
-        [TestCase(IsolationLevel.Snapshot,        "repeatable read")]
-        [TestCase(IsolationLevel.Unspecified,     "read committed")]
+        [SkippableTheory]
+        [InlineData(IsolationLevel.ReadCommitted, "read committed")]
+        [InlineData(IsolationLevel.ReadUncommitted, "read uncommitted")]
+        [InlineData(IsolationLevel.RepeatableRead, "repeatable read")]
+        [InlineData(IsolationLevel.Snapshot, "repeatable read")]
+        [InlineData(IsolationLevel.Unspecified, "read committed")]
         public async Task Isolation_levels(IsolationLevel level, string expectedName)
         {
             await using var conn = await OpenConnectionAsync();
             var tx = conn.BeginTransaction(level);
-            Assert.That(conn.ExecuteScalar("SHOW TRANSACTION ISOLATION LEVEL"), Is.EqualTo(expectedName));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expectedName, conn.ExecuteScalar("SHOW TRANSACTION ISOLATION LEVEL"));
             await tx.CommitAsync();
         }
 
-        [Test]
+        [SkippableFact]
         public async Task IsolationLevel_Chaos_is_unsupported()
         {
             await using var conn = await OpenConnectionAsync();
-            Assert.That(() => conn.BeginTransaction(IsolationLevel.Chaos), Throws.Exception.TypeOf<NotSupportedException>());
+            {
+                var __ex = Assert.Throws<NotSupportedException>(() => conn.BeginTransaction(IsolationLevel.Chaos));
+            }
+
         }
 
-        [Test, Description("Rollback of an already rolled back transaction")]
+        [SkippableFact]
         public async Task Rollback_twice()
         {
             await using var conn = await OpenConnectionAsync();
             var transaction = conn.BeginTransaction();
             transaction.Rollback();
-            Assert.That(() => transaction.Rollback(), Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => transaction.Rollback());
+            }
+
         }
 
-        [Test, Description("Makes sure the creating a transaction via DbConnection sets the proper isolation level")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/559")]
         public async Task Default_IsolationLevel()
         {
             await using var conn = await OpenConnectionAsync();
             var tx = conn.BeginTransaction();
-            Assert.That(tx.IsolationLevel, Is.EqualTo(IsolationLevel.ReadCommitted));
+            Assert.Equal(IsolationLevel.ReadCommitted, tx.IsolationLevel);
             tx.Rollback();
 
             tx = conn.BeginTransaction(IsolationLevel.Unspecified);
-            Assert.That(tx.IsolationLevel, Is.EqualTo(IsolationLevel.ReadCommitted));
+            Assert.Equal(IsolationLevel.ReadCommitted, tx.IsolationLevel);
             tx.Rollback();
         }
 
-        [Test, Description("Makes sure that transactions started in SQL work, except in multiplexing")]
+        [SkippableFact]
         public async Task Via_sql()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: not implemented");
+                Skip.If(true, "Multiplexing: not implemented");
 
             await using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
 
             if (IsMultiplexing)
             {
-                Assert.That(async () => await conn.ExecuteNonQueryAsync("BEGIN"), Throws.Exception.TypeOf<NotSupportedException>());
+                {
+                    var __ex = Assert.ThrowsAsync<NotSupportedException>(async () => await conn.ExecuteNonQueryAsync("BEGIN")).GetAwaiter().GetResult();
+                }
+
                 return;
             }
 
             await conn.ExecuteNonQueryAsync("BEGIN");
             await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')");
             await conn.ExecuteNonQueryAsync("ROLLBACK");
-            Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Nested()
         {
             await using var conn = await OpenConnectionAsync();
             conn.BeginTransaction();
-            Assert.That(() => conn.BeginTransaction(), Throws.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => conn.BeginTransaction());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public void Begin_transaction_on_closed_connection_throws()
         {
             using var conn = new OpenGaussConnection();
-            Assert.That(() => conn.BeginTransaction(), Throws.Exception.TypeOf<InvalidOperationException>());
+            {
+                var __ex = Assert.Throws<InvalidOperationException>(() => conn.BeginTransaction());
+            }
+
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Rollback_failed_transaction_with_timeout()
         {
             await using var conn = await OpenConnectionAsync();
 
             var tx = conn.BeginTransaction();
             using var cmd = new OpenGaussCommand("BAD QUERY", conn, tx);
-            Assert.That(cmd.CommandTimeout != 1);
+            Assert.True(cmd.CommandTimeout != 1);
             cmd.CommandTimeout = 1;
             try
             {
@@ -292,11 +331,11 @@ namespace OpenGaussConnector.Tests
             {
                 // Timeout at the backend is now 1
                 await tx.RollbackAsync();
-                Assert.That(await conn.ExecuteScalarAsync("SELECT 1"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
             }
         }
 
-        [Test, Description("If a custom command timeout is set, a failed transaction could not be rollbacked to a previous savepoint")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/363")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/184")]
         public async Task Failed_transaction_cannot_rollback_to_savepoint_with_custom_timeout()
@@ -315,11 +354,11 @@ namespace OpenGaussConnector.Tests
             catch (PostgresException)
             {
                 transaction.Rollback("TestSavePoint");
-                Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar("SELECT 1"));
             }
         }
 
-        [Test, Description("Closes a (pooled) connection with a failed transaction and a custom timeout")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/719")]
         public async Task Failed_transaction_on_close_with_custom_timeout()
         {
@@ -335,21 +374,25 @@ namespace OpenGaussConnector.Tests
             using (var badCmd = new OpenGaussCommand("SEL", conn))
             {
                 badCmd.CommandTimeout = OpenGaussCommand.DefaultTimeout + 1;
-                Assert.That(() => badCmd.ExecuteNonQuery(), Throws.Exception.TypeOf<PostgresException>());
+                {
+                    var __ex = Assert.Throws<PostgresException>(() => badCmd.ExecuteNonQuery());
+                }
+
             }
             // Connection now in failed transaction state, and a custom timeout is in place
             conn.Close();
             conn.Open();
             conn.BeginTransaction();
-            Assert.That(conn.ProcessID, Is.EqualTo(backendProcessId));
-            Assert.That(conn.ExecuteScalar("SELECT 1"), Is.EqualTo(1));
+            Assert.Equal(backendProcessId, conn.ProcessID);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar("SELECT 1"));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/555")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/555")]
         public async Task Transaction_on_recycled_connection()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Multiplexing: fails");
+                Skip.If(true, "Multiplexing: fails");
 
             // Use application name to make sure we have our very own private connection pool
             await using var conn = new OpenGaussConnection(ConnectionString + $";Application Name={GetUniqueIdentifier(nameof(Transaction_on_recycled_connection))}");
@@ -357,14 +400,14 @@ namespace OpenGaussConnector.Tests
             var prevConnectorId = conn.Connector!.Id;
             conn.Close();
             conn.Open();
-            Assert.That(conn.Connector.Id, Is.EqualTo(prevConnectorId), "Connection pool returned a different connector, can't test");
+            Assert.Equal(prevConnectorId, conn.Connector.Id);
             var tx = conn.BeginTransaction();
             conn.ExecuteScalar("SELECT 1");
             await tx.CommitAsync();
             OpenGaussConnection.ClearPool(conn);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Savepoint()
         {
             await using var conn = await OpenConnectionAsync();
@@ -376,19 +419,19 @@ namespace OpenGaussConnector.Tests
                 tx.Save(name);
 
                 await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('savepointtest')", tx: tx);
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx));
                 tx.Rollback(name);
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx), Is.EqualTo(0));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx));
                 await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('savepointtest')", tx: tx);
                 tx.Release(name);
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx));
 
                 await tx.CommitAsync();
             }
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Savepoint_async()
         {
             await using var conn = await OpenConnectionAsync();
@@ -400,19 +443,19 @@ namespace OpenGaussConnector.Tests
                 await tx.SaveAsync(name);
 
                 await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('savepointtest')", tx: tx);
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx));
                 await tx.RollbackAsync(name);
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx), Is.EqualTo(0));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx));
                 await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('savepointtest')", tx: tx);
                 await tx.ReleaseAsync(name);
-                Assert.That(conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}", tx: tx));
 
                 await tx.CommitAsync();
             }
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Savepoint_quoted()
         {
             await using var conn = await OpenConnectionAsync();
@@ -421,7 +464,7 @@ namespace OpenGaussConnector.Tests
             tx.Rollback("a;b");
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Savepoint_quoted_special_names()
         {
             await using var conn = await OpenConnectionAsync();
@@ -430,36 +473,48 @@ namespace OpenGaussConnector.Tests
                 await using var tx = conn.BeginTransaction();
                 tx.Save(name);
                 using var cmd = new OpenGaussCommand("SELECT 1", conn) { Transaction = tx };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd.ExecuteScalarAsync());
                 tx.Rollback(name);
                 await tx.CommitAsync();
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Savepoint_backtick_name_contract()
         {
             await using var conn = await OpenConnectionAsync();
             await using var tx = conn.BeginTransaction();
             if (conn.CompatibilityMode == OpenGaussCompatibilityMode.B)
             {
-                Assert.That(() => tx.Save("a`b"), Throws.InstanceOf<NotSupportedException>().With.Message.Contains("backticks"));
-                Assert.That(() => tx.Rollback("a`b"), Throws.InstanceOf<NotSupportedException>().With.Message.Contains("backticks"));
-                Assert.That(() => tx.Release("a`b"), Throws.InstanceOf<NotSupportedException>().With.Message.Contains("backticks"));
+                {
+                    var __ex = Assert.ThrowsAny<NotSupportedException>(() => tx.Save("a`b"));
+                    Assert.Contains("backticks", __ex.Message);
+                }
+
+                {
+                    var __ex = Assert.ThrowsAny<NotSupportedException>(() => tx.Rollback("a`b"));
+                    Assert.Contains("backticks", __ex.Message);
+                }
+
+                {
+                    var __ex = Assert.ThrowsAny<NotSupportedException>(() => tx.Release("a`b"));
+                    Assert.Contains("backticks", __ex.Message);
+                }
+
                 await tx.RollbackAsync();
             }
             else
             {
                 tx.Save("a`b");
                 using var cmd = new OpenGaussCommand("SELECT 1", conn) { Transaction = tx };
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd.ExecuteScalarAsync());
                 tx.Rollback("a`b");
                 tx.Release("a`b");
                 await tx.CommitAsync();
             }
         }
 
-        [Test(Description = "Makes sure that creating a savepoint doesn't perform an additional roundtrip, but prepends to the next command")]
+        [SkippableFact]
         public async Task Savepoint_prepends()
         {
             await using var postmasterMock = PgPostmasterMock.Start(ConnectionString);
@@ -469,7 +524,7 @@ namespace OpenGaussConnector.Tests
 
             using var tx = conn.BeginTransaction();
             var saveTask = tx.SaveAsync("foo");
-            Assert.That(saveTask.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+            Assert.Equal(TaskStatus.RanToCompletion, saveTask.Status);
 
             // If we're here, SaveAsync above didn't wait for any response, which is the right behavior
 
@@ -487,57 +542,59 @@ namespace OpenGaussConnector.Tests
             await pgMock.ExpectExtendedQuery();
         }
 
-        [Test, Description("Check IsCompleted before, during and after a normal committed transaction")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/985")]
         public async Task IsCompleted_commit()
         {
             await using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
             var tx = conn.BeginTransaction();
-            Assert.That(!tx.IsCompleted);
+            Assert.True(!tx.IsCompleted);
             await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')", tx: tx);
-            Assert.That(!tx.IsCompleted);
+            Assert.True(!tx.IsCompleted);
             await tx.CommitAsync();
-            Assert.That(tx.IsCompleted);
+            Assert.True(tx.IsCompleted);
         }
 
-        [Test, Description("Check IsCompleted before, during, and after a successful but rolled back transaction")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/985")]
         public async Task IsCompleted_rollback()
         {
             await using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
             var tx = conn.BeginTransaction();
-            Assert.That(!tx.IsCompleted);
+            Assert.True(!tx.IsCompleted);
             await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')", tx: tx);
-            Assert.That(!tx.IsCompleted);
+            Assert.True(!tx.IsCompleted);
             tx.Rollback();
-            Assert.That(tx.IsCompleted);
+            Assert.True(tx.IsCompleted);
         }
 
-        [Test, Description("Check IsCompleted before, during, and after a failed then rolled back transaction")]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/985")]
         public async Task IsCompleted_rollback_failed()
         {
             await using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
             var tx = conn.BeginTransaction();
-            Assert.That(!tx.IsCompleted);
+            Assert.True(!tx.IsCompleted);
             await conn.ExecuteNonQueryAsync($"INSERT INTO {table} (name) VALUES ('X')", tx: tx);
-            Assert.That(!tx.IsCompleted);
-            Assert.That(async () => await conn.ExecuteNonQueryAsync("BAD QUERY"), Throws.Exception.TypeOf<PostgresException>());
-            Assert.That(!tx.IsCompleted);
+            Assert.True(!tx.IsCompleted);
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await conn.ExecuteNonQueryAsync("BAD QUERY")).GetAwaiter().GetResult();
+            }
+
+            Assert.True(!tx.IsCompleted);
             tx.Rollback();
-            Assert.That(tx.IsCompleted);
-            Assert.That(await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(0));
+            Assert.True(tx.IsCompleted);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [Test, Description("Tests that a if a DatabaseInfoFactory is registered for a database that doesn't support transactions, no transactions are created")]
-        [Parallelizable(ParallelScope.None)]
+        [SkippableFact]
         public async Task Transaction_not_supported()
         {
             if (IsMultiplexing)
-                Assert.Ignore("Need to rethink/redo dummy transaction mode");
+                Skip.If(true, "Need to rethink/redo dummy transaction mode");
 
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -555,7 +612,7 @@ namespace OpenGaussConnector.Tests
                 var nextTxId = conn.ExecuteScalar("SELECT txid_current()");
                 // If we're in an actual transaction, the two IDs should be the same
                 // https://stackoverflow.com/questions/1651219/how-to-check-for-pending-operations-in-a-postgresql-transaction
-                Assert.That(nextTxId, Is.Not.EqualTo(prevTxId));
+                Assert.NotEqual(prevTxId, nextTxId);
                 conn.Close();
             }
             finally
@@ -575,11 +632,11 @@ namespace OpenGaussConnector.Tests
             {
                 var prevTxId = conn.ExecuteScalar("SELECT txid_current()");
                 var nextTxId = conn.ExecuteScalar("SELECT txid_current()");
-                Assert.That(nextTxId, Is.EqualTo(prevTxId));
+                Assert.Equal(prevTxId, nextTxId);
             }
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3248")]
         // More at #3254
         public async Task Bug3248_Dispose_transaction_Rollback()
@@ -590,16 +647,18 @@ namespace OpenGaussConnector.Tests
             using var conn = await OpenConnectionAsync();
             await using (var tx = conn.BeginTransaction())
             {
-                Assert.That(conn.Connector, Is.Not.Null);
-                Assert.That(async () => await conn.ExecuteScalarAsync("SELECT * FROM \"unknown_table\"", tx: tx),
-                    Throws.Exception.TypeOf<PostgresException>());
-                Assert.That(conn.Connector, Is.Not.Null);
+                Assert.NotNull(conn.Connector);
+                {
+                    var __ex = Assert.ThrowsAsync<PostgresException>(async () => await conn.ExecuteScalarAsync("SELECT * FROM \"unknown_table\"", tx: tx)).GetAwaiter().GetResult();
+                }
+
+                Assert.NotNull(conn.Connector);
             }
 
-            Assert.That(conn.Connector, Is.Null);
+            Assert.Null(conn.Connector);
         }
 
-        [Test]
+        [SkippableFact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3248")]
         // More at #3254
         public async Task Bug3248_Dispose_connection_Rollback()
@@ -609,19 +668,21 @@ namespace OpenGaussConnector.Tests
 
             var conn = await OpenConnectionAsync();
             var tx = conn.BeginTransaction();
-            Assert.That(conn.Connector, Is.Not.Null);
-            Assert.That(async () => await conn.ExecuteScalarAsync("SELECT * FROM \"unknown_table\"", tx: tx),
-                Throws.Exception.TypeOf<PostgresException>());
-            Assert.That(conn.Connector, Is.Not.Null);
+            Assert.NotNull(conn.Connector);
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await conn.ExecuteScalarAsync("SELECT * FROM \"unknown_table\"", tx: tx)).GetAwaiter().GetResult();
+            }
+
+            Assert.NotNull(conn.Connector);
 
             await conn.DisposeAsync();
-            Assert.That(conn.Connector, Is.Null);
+            Assert.Null(conn.Connector);
         }
 
-        [Test]
+        [SkippableTheory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3306")]
-        [TestCase(true)]
-        [TestCase(false)]
+        [InlineData(true)]
+        [InlineData(false)]
         public async Task Bug3306(bool inTransactionBlock)
         {
             var conn = await OpenConnectionAsync();
@@ -636,22 +697,23 @@ namespace OpenGaussConnector.Tests
 
             await tx.DisposeAsync();
 
-            Assert.That(tx.IsDisposed, Is.True);
-            Assert.That(tx2.IsDisposed, Is.False);
+            Assert.True(tx.IsDisposed);
+            Assert.False(tx2.IsDisposed);
 
             await conn.DisposeAsync();
         }
 
-        [Test, IssueLink("https://github.com/opengauss/efcore.pg/issues/1593")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/efcore.pg/issues/1593")]
         public async Task Access_connection_on_completed_transaction()
         {
             using var conn = await OpenConnectionAsync();
             using var tx = await conn.BeginTransactionAsync();
             tx.Commit();
-            Assert.That(tx.Connection, Is.SameAs(conn));
+            Assert.Same(conn, tx.Connection);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Unbound_transaction_reuse()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -672,12 +734,12 @@ namespace OpenGaussConnector.Tests
                 cmd1.CommandText = $"INSERT INTO {table} (name) VALUES ('X'); SELECT 1";
                 await using (var reader1 = await cmd1.ExecuteReaderAsync())
                 {
-                    Assert.That(async () => await reader1.ReadAsync(), Is.EqualTo(true));
-                    Assert.That(() => reader1.GetInt32(0), Is.EqualTo(1));
-                    Assert.That(reader1.RecordsAffected, Is.EqualTo(1));
+                    Assert.True(reader1.ReadAsync().GetAwaiter().GetResult());
+                    Assert.Equal(1, reader1.GetInt32(0));
+                    Assert.Equal(1, reader1.RecordsAffected);
                 }
                 await tx1.CommitAsync();
-                Assert.That(await conn1.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(1));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn1.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
                 await conn1.CloseAsync();
             }
 
@@ -685,17 +747,17 @@ namespace OpenGaussConnector.Tests
             var tx2 = conn2.BeginTransaction();
             await using (var ___ = tx2)
             {
-                Assert.That(tx2, Is.Not.SameAs(tx1));
+                Assert.NotSame(tx1, tx2);
                 using var cmd2 = conn2.CreateCommand();
                 cmd2.CommandText = $"INSERT INTO {table} (name) VALUES ('Y'); SELECT 2";
                 await using (var reader2 = await cmd2.ExecuteReaderAsync())
                 {
-                    Assert.That(async () => await reader2.ReadAsync(), Is.EqualTo(true));
-                    Assert.That(() => reader2.GetInt32(0), Is.EqualTo(2));
-                    Assert.That(reader2.RecordsAffected, Is.EqualTo(1));
+                    Assert.True(reader2.ReadAsync().GetAwaiter().GetResult());
+                    Assert.Equal(2, reader2.GetInt32(0));
+                    Assert.Equal(1, reader2.RecordsAffected);
                 }
                 await tx2.CommitAsync();
-                Assert.That(await conn2.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(2));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, await conn2.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
                 await conn2.CloseAsync();
             }
 
@@ -703,22 +765,23 @@ namespace OpenGaussConnector.Tests
             var tx3 = conn3.BeginTransaction();
             await using (var ___ = tx3)
             {
-                Assert.That(tx3, Is.SameAs(tx1));
+                Assert.Same(tx1, tx3);
                 using var cmd3 = conn3.CreateCommand();
                 cmd3.CommandText = $"INSERT INTO {table} (name) VALUES ('Z'); SELECT 3";
                 await using (var reader3 = await cmd3.ExecuteReaderAsync())
                 {
-                    Assert.That(async () => await reader3.ReadAsync(), Is.EqualTo(true));
-                    Assert.That(() => reader3.GetInt32(0), Is.EqualTo(3));
-                    Assert.That(reader3.RecordsAffected, Is.EqualTo(1));
+                    Assert.True(reader3.ReadAsync().GetAwaiter().GetResult());
+                    Assert.Equal(3, reader3.GetInt32(0));
+                    Assert.Equal(1, reader3.RecordsAffected);
                 }
                 await tx3.CommitAsync();
-                Assert.That(await conn3.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"), Is.EqualTo(3));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(3, await conn3.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
                 await conn3.CloseAsync();
             }
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/3686")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/3686")]
         public async Task Bug3686()
         {
             if (IsMultiplexing)
@@ -734,10 +797,10 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync("SELECT 1", tx);
             await tx.CommitAsync();
             await conn.CloseAsync();
-            Assert.DoesNotThrow(() =>
+            Assert.Null(Record.Exception(() =>
             {
                 _ = tx.Connection;
-            });
+            }));
         }
 
         class NoTransactionDatabaseInfoFactory : IOpenGaussDatabaseInfoFactory
@@ -754,12 +817,12 @@ namespace OpenGaussConnector.Tests
         {
             public override bool SupportsTransactions => false;
 
-            internal NoTransactionDatabaseInfo(PhysicalConnector conn) : base(conn) {}
+            internal NoTransactionDatabaseInfo(PhysicalConnector conn) : base(conn) { }
         }
 
         // Older tests
 
-        [Test]
+        [SkippableFact]
         public void Bug184_Rollback_fails_on_aborted_transaction()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString);
@@ -768,14 +831,27 @@ namespace OpenGaussConnector.Tests
             using var connTimeoutChanged = new OpenGaussConnection(csb.ToString());
             connTimeoutChanged.Open();
             using var t = connTimeoutChanged.BeginTransaction();
-            try {
+            try
+            {
                 var command = new OpenGaussCommand("select count(*) from dta", connTimeoutChanged, t);
                 _ = command.ExecuteScalar();
-            } catch (Exception) {
+            }
+            catch (Exception)
+            {
                 t.Rollback();
             }
         }
 
-        public TransactionTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public TransactionTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class TransactionTests_Case0 : TransactionTests
+    {
+        public TransactionTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class TransactionTests_Case1 : TransactionTests
+    {
+        public TransactionTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

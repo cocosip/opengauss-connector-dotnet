@@ -3,7 +3,7 @@ using System.Data;
 using System.Text;
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using OpenGaussConnector;
 
@@ -15,9 +15,9 @@ namespace OpenGaussConnector.Tests.Types
     /// <remarks>
     /// https://www.postgresql.org/docs/current/static/datatype-character.html
     /// </remarks>
-    public class TextTests : MultiplexingTestBase
+    public abstract class TextTests : MultiplexingTestBase
     {
-        [Test, Description("Roundtrips a string")]
+        [SkippableFact]
         public async Task Roundtrip()
         {
             using var conn = await OpenConnectionAsync();
@@ -31,9 +31,9 @@ namespace OpenGaussConnector.Tests.Types
             var p5 = new OpenGaussParameter("p5", OpenGaussDbType.Text);
             var p6 = new OpenGaussParameter("p6", OpenGaussDbType.Text);
             var p7 = new OpenGaussParameter("p7", OpenGaussDbType.Text);
-            Assert.That(p2.DbType, Is.EqualTo(DbType.String));
-            Assert.That(p3.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Text));
-            Assert.That(p3.DbType, Is.EqualTo(DbType.String));
+            Assert.Equal(DbType.String, p2.DbType);
+            Assert.Equal(OpenGaussDbType.Text, p3.OpenGaussDbType);
+            Assert.Equal(DbType.String, p3.DbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             cmd.Parameters.Add(p3);
@@ -50,17 +50,19 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(string)));
-                Assert.That(reader.GetString(i), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldValue<string>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldValue<char[]>(i), Is.EqualTo(expected.ToCharArray()));
-                Assert.That(reader.GetFieldValue<byte[]>(i), Is.EqualTo(expectedBytes));
+                Assert.Equal(typeof(string), reader.GetFieldType(i));
+                Assert.Equal(expected, reader.GetString(i));
+                Assert.Equal(expected, reader.GetFieldValue<string>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(i));
+                Assert.Equal(expected.ToCharArray(), reader.GetFieldValue<char[]>(i));
+                Assert.Equal(expectedBytes, reader.GetFieldValue<byte[]>(i));
             }
         }
 
-        [Test]
-        public async Task Long([Values(CommandBehavior.Default, CommandBehavior.SequentialAccess)] CommandBehavior behavior)
+        [SkippableTheory]
+        [InlineData(CommandBehavior.Default)]
+        [InlineData(CommandBehavior.SequentialAccess)]
+        public async Task Long(CommandBehavior behavior)
         {
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
@@ -79,22 +81,25 @@ namespace OpenGaussConnector.Tests.Types
                 reader.Read();
 
                 var actual = reader[0];
-                Assert.That(actual, Is.EqualTo(expected));
+                Assert.Equal(expected, actual);
 
                 if (behavior.IsSequential())
-                    Assert.That(() => reader[0], Throws.Exception.TypeOf<InvalidOperationException>(), "Seek back sequential");
-                else
-                    Assert.That(reader[0], Is.EqualTo(expected));
+                {
+                    var __ex = Assert.Throws<InvalidOperationException>(() => reader[0]);
+                }
 
-                Assert.That(reader.GetString(1), Is.EqualTo("foo"));
-                Assert.That(reader.GetFieldValue<string>(2), Is.EqualTo(expected));
-                Assert.That(reader.GetValue(3), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldValue<string>(4), Is.EqualTo(expected));
+                else
+                    OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader[0]);
+
+                Assert.Equal("foo", reader.GetString(1));
+                Assert.Equal(expected, reader.GetFieldValue<string>(2));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(3));
+                Assert.Equal(expected, reader.GetFieldValue<string>(4));
                 //Assert.That(reader.GetFieldValue<char[]>(5), Is.EqualTo(expected.ToCharArray()));
             }
         }
 
-        [Test, Description("Tests that strings are truncated when the OpenGaussParameter's Size is set")]
+        [SkippableFact]
         public async Task Truncate()
         {
             const string data = "SomeText";
@@ -102,22 +107,25 @@ namespace OpenGaussConnector.Tests.Types
             using var cmd = new OpenGaussCommand("SELECT @p::TEXT", conn);
             var p = new OpenGaussParameter("p", data) { Size = 4 };
             cmd.Parameters.Add(p);
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(data.Substring(0, 4)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data.Substring(0, 4), await cmd.ExecuteScalarAsync());
 
             // OpenGaussParameter.Size needs to persist when value is changed
             const string data2 = "AnotherValue";
             p.Value = data2;
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(data2.Substring(0, 4)));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data2.Substring(0, 4), await cmd.ExecuteScalarAsync());
 
             // OpenGaussParameter.Size larger than the value size should mean the value size, as well as 0 and -1
             p.Size = data2.Length + 10;
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(data2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data2, await cmd.ExecuteScalarAsync());
             p.Size = 0;
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(data2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data2, await cmd.ExecuteScalarAsync());
             p.Size = -1;
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(data2));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data2, await cmd.ExecuteScalarAsync());
 
-            Assert.That(() => p.Size = -2, Throws.Exception.TypeOf<ArgumentException>());
+            {
+                var __ex = Assert.Throws<ArgumentException>(() => p.Size = -2);
+            }
+
         }
 
         //[Test, IssueLink("https://github.com/opengauss/opengauss/issues/488")]
@@ -126,15 +134,16 @@ namespace OpenGaussConnector.Tests.Types
             using var conn = await OpenConnectionAsync();
             using var cmd = new OpenGaussCommand("SELECT @p1", conn);
             cmd.Parameters.Add(new OpenGaussParameter("p1", "string with \0\0\0 null \0bytes"));
-            Assert.That(async () => await cmd.ExecuteReaderAsync(),
-                Throws.Exception.TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo("22021")
-            );
+            {
+                var __ex = Assert.ThrowsAsync<PostgresException>(async () => await cmd.ExecuteReaderAsync()).GetAwaiter().GetResult();
+                Assert.Equal("22021", __ex.SqlState);
+            }
+
         }
 
-        [Test, Description("Tests some types which are aliased to strings")]
-        [TestCase("Varchar")]
-        [TestCase("Name")]
+        [SkippableTheory]
+        [InlineData("Varchar")]
+        [InlineData("Name")]
         public async Task Aliased_postgres_types(string typename)
         {
             const string expected = "some_text";
@@ -142,23 +151,23 @@ namespace OpenGaussConnector.Tests.Types
             using var cmd = new OpenGaussCommand($"SELECT '{expected}'::{typename}", conn);
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetString(0), Is.EqualTo(expected));
-            Assert.That(reader.GetFieldValue<char[]>(0), Is.EqualTo(expected.ToCharArray()));
+            Assert.Equal(expected, reader.GetString(0));
+            Assert.Equal(expected.ToCharArray(), reader.GetFieldValue<char[]>(0));
         }
 
 
-        [Test]
-        [TestCase(DbType.AnsiString)]
-        [TestCase(DbType.AnsiStringFixedLength)]
+        [SkippableTheory]
+        [InlineData(DbType.AnsiString)]
+        [InlineData(DbType.AnsiStringFixedLength)]
         public async Task Aliased_DbTypes(DbType dbType)
         {
             using var conn = await OpenConnectionAsync();
             using var command = new OpenGaussCommand("SELECT @p", conn);
             command.Parameters.Add(new OpenGaussParameter("p", dbType) { Value = "SomeString" });
-            Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo("SomeString"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("SomeString", await command.ExecuteScalarAsync());
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Fixed_length_DbTypes_bind_as_character()
         {
             using var conn = await OpenConnectionAsync();
@@ -168,13 +177,13 @@ namespace OpenGaussConnector.Tests.Types
                 cmd.Parameters.Add(new OpenGaussParameter("p", dbType) { Value = "abc", Size = 5 });
                 using var reader = await cmd.ExecuteReaderAsync();
                 reader.Read();
-                Assert.That(reader.GetString(0), Is.EqualTo("abc"));
-                Assert.That(reader.GetDataTypeName(0), Is.EqualTo("character"));
-                Assert.That(reader.GetString(1), Is.EqualTo("character"));
+                Assert.Equal("abc", reader.GetString(0));
+                Assert.Equal("character", reader.GetDataTypeName(0));
+                Assert.Equal("character", reader.GetString(1));
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DataTypeName_modifiers_resolve_to_the_base_handler()
         {
             using var conn = await OpenConnectionAsync();
@@ -199,16 +208,16 @@ namespace OpenGaussConnector.Tests.Types
                 cmd.Parameters.Add(new OpenGaussParameter("p", c.Value) { DataTypeName = c.TypeName });
                 using var reader = await cmd.ExecuteReaderAsync();
                 reader.Read();
-                Assert.That(reader.GetDataTypeName(0), Is.EqualTo(c.Expected), c.TypeName);
+                Assert.Equal(c.Expected, reader.GetDataTypeName(0));
                 var serverType = reader.GetString(1);
                 if (conn.CompatibilityMode == OpenGaussCompatibilityMode.B && c.Expected == "numeric")
-                    Assert.That(serverType, Is.EqualTo("number"), c.TypeName);
+                    Assert.Equal("number", serverType);
                 else
-                    Assert.That(serverType, Is.EqualTo(c.Expected), c.TypeName);
+                    Assert.Equal(c.Expected, serverType);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Invalid_DataTypeName_throws_NotSupportedException()
         {
             using var conn = await OpenConnectionAsync();
@@ -216,12 +225,14 @@ namespace OpenGaussConnector.Tests.Types
             {
                 using var cmd = new OpenGaussCommand("SELECT @p", conn);
                 cmd.Parameters.Add(new OpenGaussParameter("p", 1) { DataTypeName = typeName });
-                Assert.That(async () => await cmd.ExecuteScalarAsync(),
-                    Throws.InstanceOf<NotSupportedException>(), typeName);
+                {
+                    var __ex = Assert.ThrowsAnyAsync<NotSupportedException>(async () => await cmd.ExecuteScalarAsync()).GetAwaiter().GetResult();
+                }
+
             }
         }
 
-        [Test, Description("Tests the PostgreSQL internal \"char\" type")]
+        [SkippableFact]
         public async Task Internal_char()
         {
             using var conn = await OpenConnectionAsync();
@@ -240,19 +251,19 @@ namespace OpenGaussConnector.Tests.Types
             var expected = new char[] { 'a', (char)(256 - 3), 'b', (char)66, (char)230 };
             for (var i = 0; i < expected.Length; i++)
             {
-                Assert.AreEqual(expected[i], reader.GetChar(i));
+                Assert.Equal(expected[i], reader.GetChar(i));
             }
             var arr = (char[])reader.GetValue(5);
             var arr2 = (char[])reader.GetValue(6);
-            Assert.AreEqual(testArr.Length, arr.Length);
+            Assert.Equal(testArr.Length, arr.Length);
             for (var i = 0; i < arr.Length; i++)
             {
-                Assert.AreEqual(testArr[i], arr[i]);
-                Assert.AreEqual(testArr2[i], arr2[i]);
+                Assert.Equal((char)(char)testArr[i], arr[i]);
+                Assert.Equal(testArr2[i], arr2[i]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Char()
         {
             var expected = 'f';
@@ -261,8 +272,8 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Parameters.AddWithValue("p", expected);
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetChar(0), Is.EqualTo(expected));
-            Assert.That(reader.GetString(0), Is.EqualTo(expected.ToString()));
+            Assert.Equal(expected, reader.GetChar(0));
+            Assert.Equal(expected.ToString(), reader.GetString(0));
         }
 
         //[Test, Description("Checks support for the citext contrib type")]
@@ -279,18 +290,18 @@ namespace OpenGaussConnector.Tests.Types
                 using (var reader = await cmd.ExecuteReaderAsync())
                 {
                     reader.Read();
-                    Assert.That(reader.GetString(0), Is.EqualTo(value));
+                    Assert.Equal(value, reader.GetString(0));
                 }
             }
             using (var cmd = new OpenGaussCommand("SELECT @p1::CITEXT = @p2::CITEXT", conn))
             {
                 cmd.Parameters.AddWithValue("p1", OpenGaussDbType.Citext, "abc");
                 cmd.Parameters.AddWithValue("p2", OpenGaussDbType.Citext, "ABC");
-                Assert.That(await cmd.ExecuteScalarAsync(), Is.True);
+                Assert.True((bool)(await cmd.ExecuteScalarAsync())!);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Xml()
         {
             await using var conn = await OpenConnectionAsync();
@@ -300,8 +311,8 @@ namespace OpenGaussConnector.Tests.Types
             const string expected = "<root>foo</root>";
             var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Xml);
             var p2 = new OpenGaussParameter("p2", DbType.Xml);
-            Assert.That(p1.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Xml));
-            Assert.That(p2.DbType, Is.EqualTo(DbType.Xml));
+            Assert.Equal(OpenGaussDbType.Xml, p1.OpenGaussDbType);
+            Assert.Equal(DbType.Xml, p2.DbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             p1.Value = p2.Value = expected;
@@ -310,14 +321,24 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(string)));
-                Assert.That(reader.GetDataTypeName(i), Is.EqualTo("xml"));
-                Assert.That(reader.GetString(i), Is.EqualTo(expected));
-                Assert.That(reader.GetFieldValue<string>(i), Is.EqualTo(expected));
-                Assert.That(reader.GetValue(i), Is.EqualTo(expected));
+                Assert.Equal(typeof(string), reader.GetFieldType(i));
+                Assert.Equal("xml", reader.GetDataTypeName(i));
+                Assert.Equal(expected, reader.GetString(i));
+                Assert.Equal(expected, reader.GetFieldValue<string>(i));
+                OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(i));
             }
         }
 
-        public TextTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public TextTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class TextTests_Case0 : TextTests
+    {
+        public TextTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class TextTests_Case1 : TextTests
+    {
+        public TextTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }

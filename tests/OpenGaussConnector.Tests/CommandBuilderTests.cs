@@ -3,19 +3,19 @@ using System.Data;
 using System.Threading.Tasks;
 using OpenGaussConnector;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using static OpenGaussConnector.Tests.TestUtil;
 using static OpenGaussConnector.Util.Statics;
 using OpenGaussConnector.PostgresTypes;
 
 namespace OpenGaussConnector.Tests
 {
-    class CommandBuilderTests : TestBase
+    public class CommandBuilderTests : TestBase
     {
         // TODO: REMOVE ME
         bool IsMultiplexing = false;
 
-        [Test, Description("Tests function parameter derivation with IN, OUT and INOUT parameters")]
+        [SkippableFact]
         public async Task DeriveParameters_function_various()
         {
             using var conn = await OpenConnectionAsync();
@@ -34,33 +34,33 @@ namespace OpenGaussConnector.Tests
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(3));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
-            Assert.That(cmd.Parameters[0].PostgresType, Is.TypeOf<PostgresBaseType>());
-            Assert.That(cmd.Parameters[0].DataTypeName, Is.EqualTo("integer"));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("param1"));
-            Assert.That(cmd.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Text));
-            Assert.That(cmd.Parameters[1].PostgresType, Is.TypeOf<PostgresBaseType>());
-            Assert.That(cmd.Parameters[1].DataTypeName, Is.EqualTo("text"));
-            Assert.That(cmd.Parameters[1].ParameterName, Is.EqualTo("param2"));
-            Assert.That(cmd.Parameters[2].Direction, Is.EqualTo(ParameterDirection.InputOutput));
-            Assert.That(cmd.Parameters[2].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
-            Assert.That(cmd.Parameters[2].PostgresType, Is.TypeOf<PostgresBaseType>());
-            Assert.That(cmd.Parameters[2].DataTypeName, Is.EqualTo("integer"));
-            Assert.That(cmd.Parameters[2].ParameterName, Is.EqualTo("param3"));
+            Assert.Equal(3, cmd.Parameters.Count);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[0].Direction);
+            Assert.Equal(OpenGaussDbType.Integer, cmd.Parameters[0].OpenGaussDbType);
+            Assert.IsType<PostgresBaseType>(cmd.Parameters[0].PostgresType);
+            Assert.Equal("integer", cmd.Parameters[0].DataTypeName);
+            Assert.Equal("param1", cmd.Parameters[0].ParameterName);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[1].Direction);
+            Assert.Equal(OpenGaussDbType.Text, cmd.Parameters[1].OpenGaussDbType);
+            Assert.IsType<PostgresBaseType>(cmd.Parameters[1].PostgresType);
+            Assert.Equal("text", cmd.Parameters[1].DataTypeName);
+            Assert.Equal("param2", cmd.Parameters[1].ParameterName);
+            Assert.Equal(ParameterDirection.InputOutput, cmd.Parameters[2].Direction);
+            Assert.Equal(OpenGaussDbType.Integer, cmd.Parameters[2].OpenGaussDbType);
+            Assert.IsType<PostgresBaseType>(cmd.Parameters[2].PostgresType);
+            Assert.Equal("integer", cmd.Parameters[2].DataTypeName);
+            Assert.Equal("param3", cmd.Parameters[2].ParameterName);
             cmd.Parameters[0].Value = 5;
             cmd.Parameters[2].Value = 4;
             cmd.ExecuteNonQuery();
-            Assert.That(cmd.Parameters[0].Value, Is.EqualTo(5));
-            Assert.That(cmd.Parameters[1].Value, Is.EqualTo("sometext"));
-            Assert.That(cmd.Parameters[2].Value, Is.EqualTo(9));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5, cmd.Parameters[0].Value);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("sometext", cmd.Parameters[1].Value);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, cmd.Parameters[2].Value);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(IN param1 INT, OUT param2 text, INOUT param3 INT)");
         }
 
-        [Test, Description("Tests function parameter derivation with IN-only parameters")]
+        [SkippableFact]
         public async Task DeriveParameters_function_in_only()
         {
             using var conn = await OpenConnectionAsync();
@@ -78,17 +78,17 @@ namespace OpenGaussConnector.Tests
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(2));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(cmd.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Input));
+            Assert.Equal(2, cmd.Parameters.Count);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[0].Direction);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[1].Direction);
             cmd.Parameters[0].Value = 5;
             cmd.Parameters[1].Value = 4;
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(9));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, await cmd.ExecuteScalarAsync());
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(IN param1 INT, IN param2 INT)");
         }
 
-        [Test, Description("Tests function parameter derivation with no parameters")]
+        [SkippableFact]
         public async Task DeriveParameters_function_no_params()
         {
             using var conn = await OpenConnectionAsync();
@@ -107,12 +107,12 @@ namespace OpenGaussConnector.Tests
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Is.Empty);
+            Assert.Empty(cmd.Parameters);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}()");
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DeriveParameters_function_with_case_sensitive_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -128,11 +128,11 @@ namespace OpenGaussConnector.Tests
 
             var command = new OpenGaussCommand(@"""FunctionCaseSensitive""", conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(command);
-            Assert.AreEqual(OpenGaussDbType.Integer, command.Parameters[0].OpenGaussDbType);
-            Assert.AreEqual(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Integer, command.Parameters[0].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DeriveParameters_function_parameter_name_from_function()
         {
             using var conn = await OpenConnectionAsync();
@@ -142,23 +142,26 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync($@"CREATE OR REPLACE FUNCTION {function}(x int, y int, out sum int, out product int) as 'select $1 + $2, $1 * $2' language 'sql';");
             var command = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(command);
-            Assert.AreEqual("x", command.Parameters[0].ParameterName);
-            Assert.AreEqual("y", command.Parameters[1].ParameterName);
+            Assert.Equal("x", command.Parameters[0].ParameterName);
+            Assert.Equal("y", command.Parameters[1].ParameterName);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(x int, y int, out sum int, out product int)");
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DeriveParameters_non_existing_function()
         {
             using var conn = await OpenConnectionAsync();
             var invalidCommandName = new OpenGaussCommand("invalidfunctionname", conn) { CommandType = CommandType.StoredProcedure };
-            Assert.That(() => OpenGaussCommandBuilder.DeriveParameters(invalidCommandName),
-                Throws.Exception.TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo("42883"));
+            {
+                var __ex = Assert.Throws<PostgresException>(() => OpenGaussCommandBuilder.DeriveParameters(invalidCommandName));
+                Assert.Equal("42883", __ex.SqlState);
+            }
+
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1212")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1212")]
         public async Task DeriveParameters_function_with_table_parameters()
         {
             using var conn = await OpenConnectionAsync();
@@ -173,19 +176,19 @@ namespace OpenGaussConnector.Tests
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(3));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(cmd.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[2].Direction, Is.EqualTo(ParameterDirection.Output));
+            Assert.Equal(3, cmd.Parameters.Count);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[0].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[1].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[2].Direction);
             cmd.Parameters[0].Value = 5;
             cmd.ExecuteNonQuery();
-            Assert.That(cmd.Parameters[1].Value, Is.EqualTo(5));
-            Assert.That(cmd.Parameters[2].Value, Is.EqualTo(6));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5, cmd.Parameters[1].Value);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(6, cmd.Parameters[2].Value);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(t1 INT, t2 INT)");
         }
 
-        [Test, Description("Tests function parameter derivation for quoted functions with double quotes in the name works")]
+        [SkippableFact]
         public async Task DeriveParameters_quote_characters_in_function_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -202,11 +205,11 @@ namespace OpenGaussConnector.Tests
 
             var command = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(command);
-            Assert.AreEqual(OpenGaussDbType.Integer, command.Parameters[0].OpenGaussDbType);
-            Assert.AreEqual(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Integer, command.Parameters[0].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
         }
 
-        [Test, Description("Tests function parameter derivation for quoted functions with dots in the name works")]
+        [SkippableFact]
         public async Task DeriveParameters_dot_character_in_function_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -222,11 +225,11 @@ namespace OpenGaussConnector.Tests
 
             var command = new OpenGaussCommand(@"""My.Dotted.Function""", conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(command);
-            Assert.AreEqual(OpenGaussDbType.Integer, command.Parameters[0].OpenGaussDbType);
-            Assert.AreEqual(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Integer, command.Parameters[0].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
         }
 
-        [Test, Description("Tests if the right function according to search_path is used in function parameter derivation")]
+        [SkippableFact]
         public async Task DeriveParameters_function_correct_schema_resolution()
         {
             if (IsMultiplexing)
@@ -258,15 +261,15 @@ SET search_path TO {schema2};
 ");
             var command = new OpenGaussCommand("redundantfunc", conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(command);
-            Assert.That(command.Parameters, Has.Count.EqualTo(2));
-            Assert.That(command.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(command.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Input));
+            Assert.Equal(2, command.Parameters.Count);
+            Assert.Equal(ParameterDirection.Input, command.Parameters[0].Direction);
+            Assert.Equal(ParameterDirection.Input, command.Parameters[1].Direction);
             command.Parameters[0].Value = 5;
             command.Parameters[1].Value = 4;
-            Assert.That(command.ExecuteScalar(), Is.EqualTo(9));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, command.ExecuteScalar());
         }
 
-        [Test, Description("Tests if function parameter derivation throws an exception if the specified function is not in the search_path")]
+        [SkippableFact]
         public async Task DeriveParameters_throws_for_existing_function_that_is_not_in_search_path()
         {
             using var conn = await OpenConnectionAsync();
@@ -284,12 +287,14 @@ LANGUAGE 'plpgsql';
 RESET search_path;
 ");
             var command = new OpenGaussCommand("schema1func", conn) { CommandType = CommandType.StoredProcedure };
-            Assert.That(() => OpenGaussCommandBuilder.DeriveParameters(command),
-                Throws.Exception.TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo("42883"));
+            {
+                var __ex = Assert.Throws<PostgresException>(() => OpenGaussCommandBuilder.DeriveParameters(command));
+                Assert.Equal("42883", __ex.SqlState);
+            }
+
         }
 
-        [Test, Description("Tests if an exception is thrown if multiple functions with the specified name are in the search_path")]
+        [SkippableFact]
         public async Task DeriveParameters_throws_for_multiple_function_name_hits_in_search_path()
         {
             if (IsMultiplexing)
@@ -320,14 +325,16 @@ LANGUAGE 'plpgsql';
 SET search_path TO {schema1}, {schema2};
 ");
             var command = new OpenGaussCommand("redundantfunc", conn) { CommandType = CommandType.StoredProcedure };
-            Assert.That(() => OpenGaussCommandBuilder.DeriveParameters(command),
-                Throws.Exception.TypeOf<PostgresException>()
-                    .With.Property(nameof(PostgresException.SqlState)).EqualTo("42725"));
+            {
+                var __ex = Assert.Throws<PostgresException>(() => OpenGaussCommandBuilder.DeriveParameters(command));
+                Assert.Equal("42725", __ex.SqlState);
+            }
+
         }
 
         #region Set returning functions
 
-        [Test, Description("Tests parameter derivation for a function that returns SETOF sometype")]
+        [SkippableFact]
         public async Task DeriveParameters_function_returning_setof_type()
         {
             using var conn = await OpenConnectionAsync();
@@ -352,19 +359,19 @@ $$ LANGUAGE SQL;
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(4));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(cmd.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[2].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[3].Direction, Is.EqualTo(ParameterDirection.Output));
+            Assert.Equal(4, cmd.Parameters.Count);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[0].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[1].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[2].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[3].Direction);
             cmd.Parameters[0].Value = 1;
             cmd.ExecuteNonQuery();
-            Assert.That(cmd.Parameters[0].Value, Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.Parameters[0].Value);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(int)");
         }
 
-        [Test, Description("Tests parameter derivation for a function that returns TABLE")]
+        [SkippableFact]
         public async Task DeriveParameters_function_returning_table()
         {
             using var conn = await OpenConnectionAsync();
@@ -390,19 +397,19 @@ $$ LANGUAGE SQL;
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(4));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(cmd.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[2].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[3].Direction, Is.EqualTo(ParameterDirection.Output));
+            Assert.Equal(4, cmd.Parameters.Count);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[0].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[1].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[2].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[3].Direction);
             cmd.Parameters[0].Value = 1;
             cmd.ExecuteNonQuery();
-            Assert.That(cmd.Parameters[0].Value, Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.Parameters[0].Value);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(int)");
         }
 
-        [Test, Description("Tests parameter derivation for a function that returns SETOF record")]
+        [SkippableFact]
         public async Task DeriveParameters_function_returning_setof_record()
         {
             using var conn = await OpenConnectionAsync();
@@ -427,19 +434,20 @@ $$ LANGUAGE SQL;
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(4));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(cmd.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[2].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[3].Direction, Is.EqualTo(ParameterDirection.Output));
+            Assert.Equal(4, cmd.Parameters.Count);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[0].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[1].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[2].Direction);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[3].Direction);
             cmd.Parameters[0].Value = 1;
             cmd.ExecuteNonQuery();
-            Assert.That(cmd.Parameters[0].Value, Is.EqualTo(1));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.Parameters[0].Value);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(int, OUT fooid int, OUT foosubid int, OUT fooname text)");
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2022")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2022")]
         public async Task DeriveParameters_function_returning_setof_type_with_dropped_column()
         {
             using var conn = await OpenConnectionAsync();
@@ -448,7 +456,7 @@ $$ LANGUAGE SQL;
             await using var _ = await GetTempTableName(conn, out var table);
             await using var __ = GetTempFunctionName(conn, out var function);
 
-            
+
             await conn.ExecuteNonQueryAsync($@"
                     CREATE TABLE {table} (id serial PRIMARY KEY, t1 text, t2 text);
                     CREATE OR REPLACE FUNCTION {function}() RETURNS SETOF {table} AS $$
@@ -459,11 +467,11 @@ $$ LANGUAGE SQL;
 
             var cmd = new OpenGaussCommand(function, conn) { CommandType = CommandType.StoredProcedure };
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(2));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
-            Assert.That(cmd.Parameters[1].Direction, Is.EqualTo(ParameterDirection.Output));
-            Assert.That(cmd.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Text));
+            Assert.Equal(2, cmd.Parameters.Count);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[0].Direction);
+            Assert.Equal(OpenGaussDbType.Integer, cmd.Parameters[0].OpenGaussDbType);
+            Assert.Equal(ParameterDirection.Output, cmd.Parameters[1].Direction);
+            Assert.Equal(OpenGaussDbType.Text, cmd.Parameters[1].OpenGaussDbType);
 
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}()");
         }
@@ -472,7 +480,7 @@ $$ LANGUAGE SQL;
 
         #region CommandType.Text
 
-        [Test, Description("Tests parameter derivation for parameterized queries (CommandType.Text)")]
+        [SkippableFact]
         public async Task DeriveParameters_text_one_parameter_with_same_type()
         {
             using var conn = await OpenConnectionAsync();
@@ -484,16 +492,16 @@ $$ LANGUAGE SQL;
                     SELECT val FROM {table} WHERE id = :x;",
                 conn);
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(1));
-            Assert.That(cmd.Parameters[0].Direction, Is.EqualTo(ParameterDirection.Input));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("x"));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
+            Assert.Single(cmd.Parameters);
+            Assert.Equal(ParameterDirection.Input, cmd.Parameters[0].Direction);
+            Assert.Equal("x", cmd.Parameters[0].ParameterName);
+            Assert.Equal(OpenGaussDbType.Integer, cmd.Parameters[0].OpenGaussDbType);
             cmd.Parameters[0].Value = 42;
             var retVal = await cmd.ExecuteScalarAsync();
-            Assert.That(retVal, Is.EqualTo("changed value"));
+            Assert.Equal("changed value", retVal);
         }
 
-        [Test, Description("Tests parameter derivation for parameterized queries (CommandType.Text) where different types would be inferred for placeholders with the same name.")]
+        [SkippableFact]
         public async Task DeriveParameters_text_one_parameter_with_different_types()
         {
             using var conn = await OpenConnectionAsync();
@@ -505,10 +513,10 @@ $$ LANGUAGE SQL;
                     SELECT val FROM {table} WHERE id = :x::numeric;",
                 conn);
             var ex = Assert.Throws<OpenGaussException>(() => OpenGaussCommandBuilder.DeriveParameters(cmd))!;
-            Assert.That(ex.Message, Is.EqualTo("The backend parser inferred different types for parameters with the same name. Please try explicit casting within your SQL statement or batch or use different placeholder names."));
+            Assert.Equal("The backend parser inferred different types for parameters with the same name. Please try explicit casting within your SQL statement or batch or use different placeholder names.", ex.Message);
         }
 
-        [Test, Description("Tests parameter derivation for parameterized queries (CommandType.Text) with multiple parameters")]
+        [SkippableFact]
         public async Task DeriveParameters_multiple_parameters()
         {
             using var conn = await OpenConnectionAsync();
@@ -520,31 +528,32 @@ $$ LANGUAGE SQL;
                     SELECT val FROM {table} WHERE id = :z::numeric;",
                 conn);
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(3));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("x"));
-            Assert.That(cmd.Parameters[1].ParameterName, Is.EqualTo("y"));
-            Assert.That(cmd.Parameters[2].ParameterName, Is.EqualTo("z"));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
-            Assert.That(cmd.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Double));
-            Assert.That(cmd.Parameters[2].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Numeric));
+            Assert.Equal(3, cmd.Parameters.Count);
+            Assert.Equal("x", cmd.Parameters[0].ParameterName);
+            Assert.Equal("y", cmd.Parameters[1].ParameterName);
+            Assert.Equal("z", cmd.Parameters[2].ParameterName);
+            Assert.Equal(OpenGaussDbType.Integer, cmd.Parameters[0].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Double, cmd.Parameters[1].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Numeric, cmd.Parameters[2].OpenGaussDbType);
 
             cmd.Parameters[0].Value = 42;
             cmd.Parameters[1].Value = 42d;
             cmd.Parameters[2].Value = 42;
             var retVal = await cmd.ExecuteScalarAsync();
-            Assert.That(retVal, Is.EqualTo("changed value"));
+            Assert.Equal("changed value", retVal);
         }
 
-        [Test, Description("Tests parameter derivation a parameterized query (CommandType.Text) that is already prepared.")]
+        [SkippableFact]
         public async Task DeriveParameters_text_prepared_statement()
         {
             const string query = "SELECT @p::integer";
             const int answer = 42;
             using var conn = await OpenConnectionAsync();
+            conn.UnprepareAll();
             using var cmd = new OpenGaussCommand(query, conn);
             cmd.Parameters.AddWithValue("@p", OpenGaussDbType.Integer, answer);
             cmd.Prepare();
-            Assert.That(conn.Connector!.PreparedStatementManager.NumPrepared, Is.EqualTo(1));
+            Assert.Equal(1, conn.Connector!.PreparedStatementManager.NumPrepared);
 
             var ex = Assert.Throws<OpenGaussException>(() =>
             {
@@ -553,19 +562,19 @@ $$ LANGUAGE SQL;
 
             })!;
 
-            Assert.That(ex.Message, Is.EqualTo("Deriving parameters isn't supported for commands that are already prepared."));
+            Assert.Equal("Deriving parameters isn't supported for commands that are already prepared.", ex.Message);
 
             // We leave the command intact when throwing so it should still be useable
-            Assert.That(cmd.Parameters.Count, Is.EqualTo(1));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("@p"));
-            Assert.That(conn.Connector.PreparedStatementManager.NumPrepared, Is.EqualTo(1));
+            Assert.Single(cmd.Parameters);
+            Assert.Equal("@p", cmd.Parameters[0].ParameterName);
+            Assert.Equal(1, conn.Connector.PreparedStatementManager.NumPrepared);
             cmd.Parameters["@p"].Value = answer;
-            Assert.That(await cmd.ExecuteScalarAsync(), Is.EqualTo(answer));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(answer, await cmd.ExecuteScalarAsync());
 
             conn.UnprepareAll();
         }
 
-        [Test, Description("Tests parameter derivation for array parameters in parameterized queries (CommandType.Text)")]
+        [SkippableFact]
         public async Task DeriveParameters_text_array()
         {
             using var conn = await OpenConnectionAsync();
@@ -573,16 +582,16 @@ $$ LANGUAGE SQL;
             var val = new[] { 7, 42 };
 
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(1));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("a"));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer | OpenGaussDbType.Array));
+            Assert.Single(cmd.Parameters);
+            Assert.Equal("a", cmd.Parameters[0].ParameterName);
+            Assert.Equal(OpenGaussDbType.Integer | OpenGaussDbType.Array, cmd.Parameters[0].OpenGaussDbType);
             cmd.Parameters[0].Value = val;
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleResult | CommandBehavior.SingleRow);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetFieldValue<int[]>(0), Is.EqualTo(val));
+            Assert.True(reader.Read());
+            Assert.Equal(val, reader.GetFieldValue<int[]>(0));
         }
 
-        [Test, Description("Tests parameter derivation for domain parameters in parameterized queries (CommandType.Text)")]
+        [SkippableFact]
         public async Task DeriveParameters_text_domain()
         {
             using var conn = await OpenConnectionAsync();
@@ -599,27 +608,27 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
             var arrayVal = new[] { 7, 42 };
 
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(3));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("a"));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer));
-            Assert.That(cmd.Parameters[0].DataTypeName, Does.EndWith(domainType));
-            Assert.That(cmd.Parameters[1].ParameterName, Is.EqualTo("b"));
-            Assert.That(cmd.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer | OpenGaussDbType.Array));
-            Assert.That(cmd.Parameters[1].DataTypeName, Does.EndWith(domainType + "[]"));
-            Assert.That(cmd.Parameters[2].ParameterName, Is.EqualTo("c"));
-            Assert.That(cmd.Parameters[2].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Integer | OpenGaussDbType.Array));
-            Assert.That(cmd.Parameters[2].DataTypeName, Does.EndWith(domainArrayType));
+            Assert.Equal(3, cmd.Parameters.Count);
+            Assert.Equal("a", cmd.Parameters[0].ParameterName);
+            Assert.Equal(OpenGaussDbType.Integer, cmd.Parameters[0].OpenGaussDbType);
+            Assert.EndsWith(domainType, cmd.Parameters[0].DataTypeName);
+            Assert.Equal("b", cmd.Parameters[1].ParameterName);
+            Assert.Equal(OpenGaussDbType.Integer | OpenGaussDbType.Array, cmd.Parameters[1].OpenGaussDbType);
+            Assert.EndsWith(domainType + "[]", cmd.Parameters[1].DataTypeName);
+            Assert.Equal("c", cmd.Parameters[2].ParameterName);
+            Assert.Equal(OpenGaussDbType.Integer | OpenGaussDbType.Array, cmd.Parameters[2].OpenGaussDbType);
+            Assert.EndsWith(domainArrayType, cmd.Parameters[2].DataTypeName);
             cmd.Parameters[0].Value = val;
             cmd.Parameters[1].Value = arrayVal;
             cmd.Parameters[2].Value = arrayVal;
             using var reader = await cmd.ExecuteReaderAsync();
             reader.Read();
-            Assert.That(reader.GetFieldValue<int>(0), Is.EqualTo(val));
-            Assert.That(reader.GetFieldValue<int[]>(1), Is.EqualTo(arrayVal));
-            Assert.That(reader.GetFieldValue<int[]>(2), Is.EqualTo(arrayVal));
+            Assert.Equal(val, reader.GetFieldValue<int>(0));
+            Assert.Equal(arrayVal, reader.GetFieldValue<int[]>(1));
+            Assert.Equal(arrayVal, reader.GetFieldValue<int[]>(2));
         }
 
-        [Test, Description("Tests parameter derivation for unmapped enum parameters in parameterized queries (CommandType.Text)")]
+        [SkippableFact]
         public async Task DeriveParameters_text_unmapped_enum()
         {
             using var conn = await OpenConnectionAsync();
@@ -632,21 +641,21 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
             var val2 = new string[] { "Cherry", "Plum" };
 
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(1));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("x"));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Unknown));
-            Assert.That(cmd.Parameters[0].PostgresType, Is.InstanceOf<PostgresEnumType>());
-            Assert.That(cmd.Parameters[0].PostgresType!.Name, Is.EqualTo(type));
-            Assert.That(cmd.Parameters[0].DataTypeName, Does.EndWith(type));
+            Assert.Single(cmd.Parameters);
+            Assert.Equal("x", cmd.Parameters[0].ParameterName);
+            Assert.Equal(OpenGaussDbType.Unknown, cmd.Parameters[0].OpenGaussDbType);
+            Assert.IsAssignableFrom<PostgresEnumType>(cmd.Parameters[0].PostgresType);
+            Assert.Equal(type, cmd.Parameters[0].PostgresType!.Name);
+            Assert.EndsWith(type, cmd.Parameters[0].DataTypeName);
             cmd.Parameters[0].Value = val1;
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleResult | CommandBehavior.SingleRow);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetString(0), Is.EqualTo(val1));
+            Assert.True(reader.Read());
+            Assert.Equal(val1, reader.GetString(0));
         }
 
         enum Fruit { Apple, Cherry, Plum }
 
-        [Test, Description("Tests parameter derivation for mapped enum parameters in parameterized queries (CommandType.Text)")]
+        [SkippableFact]
         public async Task DeriveParameters_text_mapped_enum()
         {
             using var conn = await OpenConnectionAsync();
@@ -660,21 +669,21 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
             var val2 = new Fruit[] { Fruit.Cherry, Fruit.Plum };
 
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(2));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("x"));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Unknown));
-            Assert.That(cmd.Parameters[0].PostgresType, Is.InstanceOf<PostgresEnumType>());
-            Assert.That(cmd.Parameters[0].DataTypeName, Does.EndWith(type));
-            Assert.That(cmd.Parameters[1].ParameterName, Is.EqualTo("y"));
-            Assert.That(cmd.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Unknown));
-            Assert.That(cmd.Parameters[1].PostgresType, Is.InstanceOf<PostgresArrayType>());
-            Assert.That(cmd.Parameters[1].DataTypeName, Does.EndWith(type + "[]"));
+            Assert.Equal(2, cmd.Parameters.Count);
+            Assert.Equal("x", cmd.Parameters[0].ParameterName);
+            Assert.Equal(OpenGaussDbType.Unknown, cmd.Parameters[0].OpenGaussDbType);
+            Assert.IsAssignableFrom<PostgresEnumType>(cmd.Parameters[0].PostgresType);
+            Assert.EndsWith(type, cmd.Parameters[0].DataTypeName);
+            Assert.Equal("y", cmd.Parameters[1].ParameterName);
+            Assert.Equal(OpenGaussDbType.Unknown, cmd.Parameters[1].OpenGaussDbType);
+            Assert.IsAssignableFrom<PostgresArrayType>(cmd.Parameters[1].PostgresType);
+            Assert.EndsWith(type + "[]", cmd.Parameters[1].DataTypeName);
             cmd.Parameters[0].Value = val1;
             cmd.Parameters[1].Value = val2;
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleResult | CommandBehavior.SingleRow);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetFieldValue<Fruit>(0), Is.EqualTo(val1));
-            Assert.That(reader.GetFieldValue<Fruit[]>(1), Is.EqualTo(val2));
+            Assert.True(reader.Read());
+            Assert.Equal(val1, reader.GetFieldValue<Fruit>(0));
+            Assert.Equal(val2, reader.GetFieldValue<Fruit[]>(1));
         }
 
         class SomeComposite
@@ -685,7 +694,7 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
             public string SomeText { get; set; } = "";
         }
 
-        [Test]
+        [SkippableFact]
         public async Task DeriveParameters_text_mapped_composite()
         {
             using var conn = await OpenConnectionAsync();
@@ -702,42 +711,43 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
 
             using var cmd = new OpenGaussCommand($"SELECT @p1::{type}, @p2::{type}[]", conn);
             OpenGaussCommandBuilder.DeriveParameters(cmd);
-            Assert.That(cmd.Parameters, Has.Count.EqualTo(2));
-            Assert.That(cmd.Parameters[0].ParameterName, Is.EqualTo("p1"));
-            Assert.That(cmd.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Unknown));
-            Assert.That(cmd.Parameters[0].PostgresType, Is.InstanceOf<PostgresCompositeType>());
-            Assert.That(cmd.Parameters[0].DataTypeName, Does.EndWith(type));
+            Assert.Equal(2, cmd.Parameters.Count);
+            Assert.Equal("p1", cmd.Parameters[0].ParameterName);
+            Assert.Equal(OpenGaussDbType.Unknown, cmd.Parameters[0].OpenGaussDbType);
+            Assert.IsAssignableFrom<PostgresCompositeType>(cmd.Parameters[0].PostgresType);
+            Assert.EndsWith(type, cmd.Parameters[0].DataTypeName);
             var p1Fields = ((PostgresCompositeType)cmd.Parameters[0].PostgresType!).Fields;
-            Assert.That(p1Fields[0].Name, Is.EqualTo("x"));
-            Assert.That(p1Fields[1].Name, Is.EqualTo("some_text"));
+            Assert.Equal("x", p1Fields[0].Name);
+            Assert.Equal("some_text", p1Fields[1].Name);
 
-            Assert.That(cmd.Parameters[1].ParameterName, Is.EqualTo("p2"));
-            Assert.That(cmd.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Unknown));
-            Assert.That(cmd.Parameters[1].PostgresType, Is.InstanceOf<PostgresArrayType>());
-            Assert.That(cmd.Parameters[1].DataTypeName, Does.EndWith(type + "[]"));
+            Assert.Equal("p2", cmd.Parameters[1].ParameterName);
+            Assert.Equal(OpenGaussDbType.Unknown, cmd.Parameters[1].OpenGaussDbType);
+            Assert.IsAssignableFrom<PostgresArrayType>(cmd.Parameters[1].PostgresType);
+            Assert.EndsWith(type + "[]", cmd.Parameters[1].DataTypeName);
             var p2Element = ((PostgresArrayType)cmd.Parameters[1].PostgresType!).Element;
-            Assert.That(p2Element, Is.InstanceOf<PostgresCompositeType>());
-            Assert.That(p2Element.Name, Is.EqualTo(type));
+            Assert.IsAssignableFrom<PostgresCompositeType>(p2Element);
+            Assert.Equal(type, p2Element.Name);
             var p2Fields = ((PostgresCompositeType)p2Element).Fields;
-            Assert.That(p2Fields[0].Name, Is.EqualTo("x"));
-            Assert.That(p2Fields[1].Name, Is.EqualTo("some_text"));
+            Assert.Equal("x", p2Fields[0].Name);
+            Assert.Equal("some_text", p2Fields[1].Name);
 
             cmd.Parameters[0].Value = expected1;
             cmd.Parameters[1].Value = expected2;
             using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SingleResult | CommandBehavior.SingleRow);
-            Assert.That(reader.Read(), Is.True);
-            Assert.That(reader.GetFieldValue<SomeComposite>(0).SomeText, Is.EqualTo(expected1.SomeText));
-            Assert.That(reader.GetFieldValue<SomeComposite>(0).X, Is.EqualTo(expected1.X));
+            Assert.True(reader.Read());
+            Assert.Equal(expected1.SomeText, reader.GetFieldValue<SomeComposite>(0).SomeText);
+            Assert.Equal(expected1.X, reader.GetFieldValue<SomeComposite>(0).X);
             for (var i = 0; i < 2; i++)
             {
-                Assert.That(reader.GetFieldValue<SomeComposite[]>(1)[i].SomeText, Is.EqualTo(expected2[i].SomeText));
-                Assert.That(reader.GetFieldValue<SomeComposite[]>(1)[i].X, Is.EqualTo(expected2[i].X));
+                Assert.Equal(expected2[i].SomeText, reader.GetFieldValue<SomeComposite[]>(1)[i].SomeText);
+                Assert.Equal(expected2[i].X, reader.GetFieldValue<SomeComposite[]>(1)[i].X);
             }
         }
 
         #endregion
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/1591")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/1591")]
         public async Task Get_update_command_infers_parameters_with_NpgsqDbType()
         {
             using var conn = await OpenConnectionAsync();
@@ -770,51 +780,52 @@ INSERT INTO {table} VALUES('key1', 'description', '2018-07-03', '2018-07-03 07:0
             daDataAdapter.UpdateCommand = cbCommandBuilder.GetUpdateCommand();
             daDataAdapter.DeleteCommand = cbCommandBuilder.GetDeleteCommand();
 
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[0].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[1].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
+            Assert.Equal(OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[0].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[1].OpenGaussDbType);
             var dateDbType = conn.CompatibilityMode == OpenGaussCompatibilityMode.A ? OpenGaussDbType.Timestamp : OpenGaussDbType.Date;
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[2].OpenGaussDbType, Is.EqualTo(dateDbType));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[3].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Timestamp));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[4].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[5].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Money));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[6].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Double));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[7].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bit));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[8].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[9].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Array | OpenGaussDbType.Bigint));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[10].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Array | OpenGaussDbType.Varchar));
+            Assert.Equal(dateDbType, daDataAdapter.UpdateCommand.Parameters[2].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Timestamp, daDataAdapter.UpdateCommand.Parameters[3].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Smallint, daDataAdapter.UpdateCommand.Parameters[4].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Money, daDataAdapter.UpdateCommand.Parameters[5].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Double, daDataAdapter.UpdateCommand.Parameters[6].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Bit, daDataAdapter.UpdateCommand.Parameters[7].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[8].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Array | OpenGaussDbType.Bigint, daDataAdapter.UpdateCommand.Parameters[9].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Array | OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[10].OpenGaussDbType);
 
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[11].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[13].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[15].OpenGaussDbType, Is.EqualTo(dateDbType));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[17].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Timestamp));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[18].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Smallint));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[20].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Money));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[22].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Double));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[24].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Bit));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[26].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Varchar));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[28].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Array | OpenGaussDbType.Bigint));
-            Assert.That(daDataAdapter.UpdateCommand.Parameters[30].OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Array | OpenGaussDbType.Varchar));
+            Assert.Equal(OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[11].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[13].OpenGaussDbType);
+            Assert.Equal(dateDbType, daDataAdapter.UpdateCommand.Parameters[15].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Timestamp, daDataAdapter.UpdateCommand.Parameters[17].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Smallint, daDataAdapter.UpdateCommand.Parameters[18].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Money, daDataAdapter.UpdateCommand.Parameters[20].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Double, daDataAdapter.UpdateCommand.Parameters[22].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Bit, daDataAdapter.UpdateCommand.Parameters[24].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[26].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Array | OpenGaussDbType.Bigint, daDataAdapter.UpdateCommand.Parameters[28].OpenGaussDbType);
+            Assert.Equal(OpenGaussDbType.Array | OpenGaussDbType.Varchar, daDataAdapter.UpdateCommand.Parameters[30].OpenGaussDbType);
 
             daDataAdapter.Fill(dtTable);
 
             var row = dtTable.Rows[0];
 
-            Assert.That(row[0], Is.EqualTo("key1"));
-            Assert.That(row[1], Is.EqualTo("description"));
-            Assert.That(row[2], Is.EqualTo(new DateTime(2018, 7, 3)));
-            Assert.That(row[3], Is.EqualTo(new DateTime(2018, 7, 3, 7, 2, 0)));
-            Assert.That(row[4], Is.EqualTo(123));
-            Assert.That(row[5], Is.EqualTo(123.4));
-            Assert.That(row[6], Is.EqualTo(1234.5));
-            Assert.That(row[7], Is.EqualTo(true));
-            Assert.That(row[8], Is.EqualTo("note"));
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("key1", row[0]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("description", row[1]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new DateTime(2018, 7, 3), row[2]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new DateTime(2018, 7, 3, 7, 2, 0), row[3]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(123, row[4]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(123.4, row[5]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1234.5, row[6]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual(true, row[7]);
+            OpenGaussConnector.Tests.TestUtil.AssertValueEqual("note", row[8]);
 
             dtTable.Rows[0]["Singolo"] = 1.1D;
 
-            Assert.That(daDataAdapter.Update(dtTable), Is.EqualTo(1));
+            Assert.Equal(1, daDataAdapter.Update(dtTable));
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2560")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2560")]
         public async Task Get_update_command_with_column_aliases()
         {
             using var conn = await OpenConnectionAsync();
@@ -833,10 +844,11 @@ CREATE TEMP TABLE {table} (
             using var cbCommandBuilder = new OpenGaussCommandBuilder(daDataAdapter);
 
             daDataAdapter.UpdateCommand = cbCommandBuilder.GetUpdateCommand();
-            Assert.True(daDataAdapter.UpdateCommand.CommandText.Contains("SET \"cod\" = @p1, \"descr\" = @p2, \"data\" = @p3 WHERE ((\"cod\" = @p4) AND ((@p5 = 1 AND \"descr\" IS NULL) OR (\"descr\" = @p6)) AND ((@p7 = 1 AND \"data\" IS NULL) OR (\"data\" = @p8)))"));
+            Assert.Contains("SET \"cod\" = @p1, \"descr\" = @p2, \"data\" = @p3 WHERE ((\"cod\" = @p4) AND ((@p5 = 1 AND \"descr\" IS NULL) OR (\"descr\" = @p6)) AND ((@p7 = 1 AND \"data\" IS NULL) OR (\"data\" = @p8)))", daDataAdapter.UpdateCommand.CommandText);
         }
 
-        [Test, IssueLink("https://github.com/opengauss/opengauss/issues/2846")]
+        [SkippableFact]
+        [IssueLink("https://github.com/opengauss/opengauss/issues/2846")]
         public async Task Get_update_command_with_array_column_type()
         {
             using var conn = await OpenConnectionAsync();

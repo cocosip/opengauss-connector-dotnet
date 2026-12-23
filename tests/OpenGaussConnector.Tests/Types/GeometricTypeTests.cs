@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using OpenGaussConnector.Types;
-using NUnit.Framework;
+using Xunit;
 using OpenGaussConnector;
 
 namespace OpenGaussConnector.Tests.Types
@@ -11,17 +11,17 @@ namespace OpenGaussConnector.Tests.Types
     /// <remarks>
     /// https://www.postgresql.org/docs/current/static/datatype-geometric.html
     /// </remarks>
-    class GeometricTypeTests : MultiplexingTestBase
+    abstract public class GeometricTypeTests : MultiplexingTestBase
     {
-        [Test]
+        [SkippableFact]
         public async Task Point()
         {
             using var conn = await OpenConnectionAsync();
             var expected = new OpenGaussPoint(1.2, 3.4);
             var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
-            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Point) {Value = expected};
-            var p2 = new OpenGaussParameter {ParameterName = "p2", Value = expected};
-            Assert.That(p2.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Point));
+            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Point) { Value = expected };
+            var p2 = new OpenGaussParameter { ParameterName = "p2", Value = expected };
+            Assert.Equal(OpenGaussDbType.Point, p2.OpenGaussDbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -29,21 +29,21 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(OpenGaussPoint)));
+                Assert.Equal(typeof(OpenGaussPoint), reader.GetFieldType(i));
                 var actual = reader.GetFieldValue<OpenGaussPoint>(i);
                 AssertPointsEqual(actual, expected);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task LineSegment()
         {
             using var conn = await OpenConnectionAsync();
             var expected = new OpenGaussLSeg(1, 2, 3, 4);
             var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
-            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.LSeg) {Value = expected};
-            var p2 = new OpenGaussParameter {ParameterName = "p2", Value = expected};
-            Assert.That(p2.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.LSeg));
+            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.LSeg) { Value = expected };
+            var p2 = new OpenGaussParameter { ParameterName = "p2", Value = expected };
+            Assert.Equal(OpenGaussDbType.LSeg, p2.OpenGaussDbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -51,22 +51,22 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(OpenGaussLSeg)));
+                Assert.Equal(typeof(OpenGaussLSeg), reader.GetFieldType(i));
                 var actual = reader.GetFieldValue<OpenGaussLSeg>(i);
                 AssertPointsEqual(actual.Start, expected.Start);
                 AssertPointsEqual(actual.End, expected.End);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Box()
         {
             using var conn = await OpenConnectionAsync();
             var expected = new OpenGaussBox(2, 4, 1, 3);
             var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
-            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Box) {Value = expected};
-            var p2 = new OpenGaussParameter {ParameterName = "p2", Value = expected};
-            Assert.That(p2.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Box));
+            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Box) { Value = expected };
+            var p2 = new OpenGaussParameter { ParameterName = "p2", Value = expected };
+            Assert.Equal(OpenGaussDbType.Box, p2.OpenGaussDbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -74,23 +74,23 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(OpenGaussBox)));
+                Assert.Equal(typeof(OpenGaussBox), reader.GetFieldType(i));
                 var actual = reader.GetFieldValue<OpenGaussBox>(i);
                 AssertPointsEqual(actual.UpperRight, expected.UpperRight);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Path()
         {
             using var conn = await OpenConnectionAsync();
-            var expectedOpen = new OpenGaussPath(new[] {new OpenGaussPoint(1, 2), new OpenGaussPoint(3, 4)}, true);
-            var expectedClosed = new OpenGaussPath(new[] {new OpenGaussPoint(1, 2), new OpenGaussPoint(3, 4)}, false);
+            var expectedOpen = new OpenGaussPath(new[] { new OpenGaussPoint(1, 2), new OpenGaussPoint(3, 4) }, true);
+            var expectedClosed = new OpenGaussPath(new[] { new OpenGaussPoint(1, 2), new OpenGaussPoint(3, 4) }, false);
             var cmd = new OpenGaussCommand("SELECT @p1, @p2, @p3", conn);
-            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Path) {Value = expectedOpen};
-            var p2 = new OpenGaussParameter("p2", OpenGaussDbType.Path) {Value = expectedClosed};
-            var p3 = new OpenGaussParameter {ParameterName = "p3", Value = expectedClosed};
-            Assert.That(p3.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Path));
+            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Path) { Value = expectedOpen };
+            var p2 = new OpenGaussParameter("p2", OpenGaussDbType.Path) { Value = expectedClosed };
+            var p3 = new OpenGaussParameter { ParameterName = "p3", Value = expectedClosed };
+            Assert.Equal(OpenGaussDbType.Path, p3.OpenGaussDbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             cmd.Parameters.Add(p3);
@@ -100,24 +100,24 @@ namespace OpenGaussConnector.Tests.Types
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
                 var expected = i == 0 ? expectedOpen : expectedClosed;
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(OpenGaussPath)));
+                Assert.Equal(typeof(OpenGaussPath), reader.GetFieldType(i));
                 var actual = reader.GetFieldValue<OpenGaussPath>(i);
-                Assert.That(actual.Open, Is.EqualTo(expected.Open));
-                Assert.That(actual, Has.Count.EqualTo(expected.Count));
+                Assert.Equal(expected.Open, actual.Open);
+                Assert.Equal(expected.Count, actual.Count);
                 for (var j = 0; j < actual.Count; j++)
                     AssertPointsEqual(actual[j], expected[j]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Polygon()
         {
             using var conn = await OpenConnectionAsync();
             var expected = new OpenGaussPolygon(new OpenGaussPoint(1, 2), new OpenGaussPoint(3, 4));
             var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
-            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Polygon) {Value = expected};
-            var p2 = new OpenGaussParameter {ParameterName = "p2", Value = expected};
-            Assert.That(p2.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Polygon));
+            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Polygon) { Value = expected };
+            var p2 = new OpenGaussParameter { ParameterName = "p2", Value = expected };
+            Assert.Equal(OpenGaussDbType.Polygon, p2.OpenGaussDbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -125,23 +125,23 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(OpenGaussPolygon)));
+                Assert.Equal(typeof(OpenGaussPolygon), reader.GetFieldType(i));
                 var actual = reader.GetFieldValue<OpenGaussPolygon>(i);
-                Assert.That(actual, Has.Count.EqualTo(expected.Count));
+                Assert.Equal(expected.Count, actual.Count);
                 for (var j = 0; j < actual.Count; j++)
                     AssertPointsEqual(actual[j], expected[j]);
             }
         }
 
-        [Test]
+        [SkippableFact]
         public async Task Circle()
         {
             using var conn = await OpenConnectionAsync();
             var expected = new OpenGaussCircle(1, 2, 0.5);
             var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
-            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Circle) {Value = expected};
-            var p2 = new OpenGaussParameter {ParameterName = "p2", Value = expected};
-            Assert.That(p2.OpenGaussDbType, Is.EqualTo(OpenGaussDbType.Circle));
+            var p1 = new OpenGaussParameter("p1", OpenGaussDbType.Circle) { Value = expected };
+            var p2 = new OpenGaussParameter { ParameterName = "p2", Value = expected };
+            Assert.Equal(OpenGaussDbType.Circle, p2.OpenGaussDbType);
             cmd.Parameters.Add(p1);
             cmd.Parameters.Add(p2);
             using var reader = await cmd.ExecuteReaderAsync();
@@ -149,20 +149,30 @@ namespace OpenGaussConnector.Tests.Types
 
             for (var i = 0; i < cmd.Parameters.Count; i++)
             {
-                Assert.That(reader.GetFieldType(i), Is.EqualTo(typeof(OpenGaussCircle)));
+                Assert.Equal(typeof(OpenGaussCircle), reader.GetFieldType(i));
                 var actual = reader.GetFieldValue<OpenGaussCircle>(i);
-                Assert.That(actual.X, Is.EqualTo(expected.X).Within(1).Ulps);
-                Assert.That(actual.Y, Is.EqualTo(expected.Y).Within(1).Ulps);
-                Assert.That(actual.Radius, Is.EqualTo(expected.Radius).Within(1).Ulps);
+                TestUtil.AssertUlpsEqual(expected.X, actual.X, 1);
+                TestUtil.AssertUlpsEqual(expected.Y, actual.Y, 1);
+                TestUtil.AssertUlpsEqual(expected.Radius, actual.Radius, 1);
             }
         }
 
         void AssertPointsEqual(OpenGaussPoint actual, OpenGaussPoint expected)
         {
-            Assert.That(actual.X, Is.EqualTo(expected.X).Within(1).Ulps);
-            Assert.That(actual.Y, Is.EqualTo(expected.Y).Within(1).Ulps);
+            TestUtil.AssertUlpsEqual(expected.X, actual.X, 1);
+            TestUtil.AssertUlpsEqual(expected.Y, actual.Y, 1);
         }
 
-        public GeometricTypeTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) {}
+        public GeometricTypeTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
     }
+    public class GeometricTypeTests_Case0 : GeometricTypeTests
+    {
+        public GeometricTypeTests_Case0() : base(MultiplexingMode.NonMultiplexing) { }
+    }
+
+    public class GeometricTypeTests_Case1 : GeometricTypeTests
+    {
+        public GeometricTypeTests_Case1() : base(MultiplexingMode.Multiplexing) { }
+    }
+
 }
