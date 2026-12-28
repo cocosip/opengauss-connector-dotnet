@@ -14,10 +14,10 @@ namespace OpenGaussConnector.Tests
         {
             var threadPool = await conn.ExecuteScalarAsync("SHOW enable_thread_pool");
             if (string.Equals(threadPool?.ToString(), "on", StringComparison.OrdinalIgnoreCase))
-                Skip.If(true, "LISTEN/NOTIFY is not supported in thread pool mode on openGauss; run with enable_thread_pool=off.");
+                Assert.Skip( "LISTEN/NOTIFY is not supported in thread pool mode on openGauss; run with enable_thread_pool=off.");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Wait_receives_listen_notify()
         {
             var channel = NewChannel();
@@ -39,7 +39,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Wait_with_timeout_returns_false_and_keeps_connection_usable()
         {
             await using var conn = await OpenConnectionAsync();
@@ -48,7 +48,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task WaitAsync_receives_listen_notify()
         {
             var channel = NewChannel();
@@ -70,7 +70,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task WaitAsync_with_timeout_returns_false_and_keeps_connection_usable()
         {
             await using var conn = await OpenConnectionAsync();
@@ -79,7 +79,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task WaitAsync_honours_cancellation_and_keeps_connection_usable()
         {
             await using var conn = await OpenConnectionAsync();
@@ -98,7 +98,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Wait_is_not_supported_in_multiplexing_mode()
         {
             await using var conn = await OpenConnectionAsync(csb => csb.Multiplexing = true);

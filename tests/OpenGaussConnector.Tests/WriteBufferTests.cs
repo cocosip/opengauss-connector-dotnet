@@ -9,7 +9,7 @@ namespace OpenGaussConnector.Tests
     public class WriteBufferTests
      : IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1275")]
         public void Write_zero_characters()
         {
@@ -27,7 +27,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(completed);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2849")]
         public void Chunked_string_encoding_fits()
         {
@@ -42,7 +42,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(completed);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2849")]
         public void Chunked_byte_array_encoding_fits()
         {
@@ -57,7 +57,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(completed);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3733")]
         public void Chunked_string_encoding_fits_with_surrogates()
         {
@@ -73,7 +73,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(completed);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3733")]
         public void Chunked_char_array_encoding_fits_with_surrogates()
         {
@@ -102,15 +102,15 @@ namespace OpenGaussConnector.Tests
         // ReSharper disable once InconsistentNaming
         MemoryStream Underlying = default!;
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             SetUp();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

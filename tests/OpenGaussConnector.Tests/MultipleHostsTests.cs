@@ -42,7 +42,7 @@ namespace OpenGaussConnector.Tests
             new object[] { "read-only",      new[] { PrimaryReadOnly, Standby         }, 0 }
         };
 
-        [SkippableTheory(Timeout = 60000)]
+        [Theory(Timeout = 60000)]
         [MemberData(nameof(MyCases))]
         public async Task Connect_to_correct_host_pooled(string targetSessionAttributes, MockState[] servers, int expectedServer)
         {
@@ -66,7 +66,7 @@ namespace OpenGaussConnector.Tests
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [SkippableTheory(Timeout = 60000)]
+        [Theory(Timeout = 60000)]
         [MemberData(nameof(MyCases))]
         public async Task Connect_to_correct_host_unpooled(string targetSessionAttributes, MockState[] servers, int expectedServer)
         {
@@ -90,7 +90,7 @@ namespace OpenGaussConnector.Tests
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [SkippableTheory(Timeout = 60000)]
+        [Theory(Timeout = 60000)]
         [MemberData(nameof(MyCases))]
         public async Task Connect_to_correct_host_with_available_idle(
     string targetSessionAttributes, MockState[] servers, int expectedServer)
@@ -133,7 +133,7 @@ namespace OpenGaussConnector.Tests
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [SkippableTheory(Timeout = 60000)]
+        [Theory(Timeout = 60000)]
         [InlineData("standby", new[] { Primary, Primary })]
         [InlineData("primary", new[] { Standby, Standby })]
         [InlineData("read-write", new[] { PrimaryReadOnly, Standby })]
@@ -160,7 +160,7 @@ namespace OpenGaussConnector.Tests
                 _ = await postmasters[i].WaitForServerConnection();
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Enlist_depends_on_session_attributes()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary);
@@ -237,7 +237,7 @@ namespace OpenGaussConnector.Tests
             await standbyPostmaster.WaitForServerConnection();
         }
 
-        [SkippableFact]
+        [Fact]
         public void All_hosts_are_down()
         {
             var endpoint = new IPEndPoint(IPAddress.Loopback, 0);
@@ -272,7 +272,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableTheory(Timeout = 60000)]
+        [Theory(Timeout = 60000)]
         [InlineData(true, PostgresErrorCodes.InvalidCatalogName)]
         [InlineData(true, PostgresErrorCodes.CannotConnectNow)]
         [InlineData(false, PostgresErrorCodes.InvalidCatalogName)]
@@ -296,7 +296,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(errorCode, ex.SqlState);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task First_host_is_down()
         {
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
@@ -317,7 +317,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(postmaster.Port, conn.Port);
         }
 
-        [SkippableTheory(Timeout = 60000)]
+        [Theory(Timeout = 60000)]
         [InlineData("any")]
         [InlineData("primary")]
         [InlineData("standby")]
@@ -346,11 +346,11 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void TargetSessionAttributes_default_is_null()
     => Assert.Null(new OpenGaussConnectionStringBuilder().TargetSessionAttributes);
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task TargetSessionAttributes_uses_environment_variable()
         {
             using var envVarResetter = SetEnvironmentVariable("PGTARGETSESSIONATTRS", "prefer-standby");
@@ -372,7 +372,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(standbyPostmaster.Port, conn.Port);
         }
 
-        [SkippableFact]
+        [Fact]
         public void TargetSessionAttributes_invalid_throws()
     => Assert.Throws<ArgumentException>(() =>
         new OpenGaussConnectionStringBuilder
@@ -380,7 +380,7 @@ namespace OpenGaussConnector.Tests
             TargetSessionAttributes = nameof(TargetSessionAttributes_invalid_throws)
         });
 
-        [SkippableFact]
+        [Fact]
         public void HostRecheckSeconds_default_value()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -388,7 +388,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(TimeSpan.FromSeconds(10), builder.HostRecheckSecondsTranslated);
         }
 
-        [SkippableFact]
+        [Fact]
         public void HostRecheckSeconds_zero_value()
         {
             var builder = new OpenGaussConnectionStringBuilder
@@ -399,7 +399,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(TimeSpan.FromSeconds(-1), builder.HostRecheckSecondsTranslated);
         }
 
-        [SkippableFact]
+        [Fact]
         public void HostRecheckSeconds_invalid_throws()
     => Assert.Throws<ArgumentException>(() =>
         new OpenGaussConnectionStringBuilder
@@ -407,7 +407,7 @@ namespace OpenGaussConnector.Tests
             HostRecheckSeconds = -1
         });
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Connect_with_load_balancing()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary);
@@ -454,7 +454,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Connect_without_load_balancing()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(state: Primary);
@@ -500,7 +500,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableTheory(Timeout = 60000)]
+        [Theory(Timeout = 60000)]
         [InlineData(true)]
         [InlineData(false)]
         public async Task Connect_state_changing_hosts(bool alwaysCheckHostState)
@@ -557,7 +557,7 @@ namespace OpenGaussConnector.Tests
             await secondServerTask;
         }
 
-        [SkippableFact]
+        [Fact]
         public void Cluster_state_cache_basic()
         {
             const string host = nameof(Cluster_state_cache_basic);
@@ -581,7 +581,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(ClusterState.PrimaryReadWrite, ClusterStateCache.GetClusterState(host, 5432, ignoreExpiration: true));
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_connection_failure()
         {
             await using var server = PgPostmasterMock.Start(ConnectionString, startupErrorCode: PostgresErrorCodes.ConnectionFailure);
@@ -595,7 +595,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(ClusterState.Offline, state);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_connection_authentication_failure()
         {
             await using var server = PgPostmasterMock.Start(ConnectionString, startupErrorCode: PostgresErrorCodes.InvalidAuthorizationSpecification);
@@ -609,7 +609,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(ClusterState.Unknown, state);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_pg_critical_failure()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -634,7 +634,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(0, conn.Pool.Statistics.Total);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_pg_non_critical_failure()
         {
             PoolManager.Reset();
@@ -661,7 +661,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_IOException()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -686,7 +686,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(0, conn.Pool.Statistics.Total);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_offline_state_on_query_execution_TimeoutException()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -712,7 +712,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(0, conn.Pool.Statistics.Total);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_query_execution_TimeoutException_with_disabled_cancellation()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -738,7 +738,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_query_execution_cancellation_with_disabled_cancellation_timeout()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -768,7 +768,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Cluster_unknown_state_on_query_execution_TimeoutException_with_cancellation_failure()
         {
             await using var postmaster = PgPostmasterMock.Start(ConnectionString);
@@ -799,7 +799,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, conn.Pool.Statistics.Total);
         }
 
-        [SkippableFact(Timeout = 60000)]
+        [Fact(Timeout = 60000)]
         public async Task Clear_pool_one_host_only_on_admin_shutdown()
         {
             await using var primaryPostmaster = PgPostmasterMock.Start(ConnectionString, state: Primary);
@@ -834,7 +834,7 @@ namespace OpenGaussConnector.Tests
         }
 
         // This is the only test in this class which actually connects to PostgreSQL (the others use the PostgreSQL mock)
-        [SkippableTheory]
+        [Theory]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]

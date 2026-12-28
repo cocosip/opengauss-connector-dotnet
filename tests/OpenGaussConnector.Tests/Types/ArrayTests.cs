@@ -21,11 +21,11 @@ namespace OpenGaussConnector.Tests.Types
     /// </remarks>
     public abstract class ArrayTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Array_resolution()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -79,7 +79,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Bind_int_then_array_of_int()
         {
             using var pool = CreateTempPool(ConnectionString, out var connString);
@@ -93,7 +93,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new[] { 1, 2 }, await cmd.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Ints()
         {
             using var conn = await OpenConnectionAsync();
@@ -121,7 +121,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Nullable_ints()
         {
             using var conn = await OpenConnectionAsync();
@@ -147,7 +147,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Nullable_ints_cannot_be_read_as_non_nullable()
         {
             using var conn = await OpenConnectionAsync();
@@ -169,7 +169,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(ArrayNullabilityMode.Always)]
         [InlineData(ArrayNullabilityMode.Never)]
         [InlineData(ArrayNullabilityMode.PerInstance)]
@@ -251,7 +251,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_array()
         {
             using var conn = await OpenConnectionAsync();
@@ -265,7 +265,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Same(Array.Empty<int?>(), reader.GetFieldValue<int?[]>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_multidimensional_array()
         {
             using var conn = await OpenConnectionAsync();
@@ -280,7 +280,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, reader.GetFieldValue<int[,]>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Wrong_array_dimensions_throws()
         {
             using var conn = await OpenConnectionAsync();
@@ -293,7 +293,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal("Cannot read an array with 1 dimension(s) from an array with 2 dimension(s)", ex.Message);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_null_as_non_nullable_array_throws()
         {
             using var conn = await OpenConnectionAsync();
@@ -313,7 +313,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_null_as_non_nullable_list_throws()
         {
             using var conn = await OpenConnectionAsync();
@@ -332,7 +332,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Long_one_dimensional()
         {
             using var conn = await OpenConnectionAsync();
@@ -350,7 +350,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader[0]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Long_two_dimensional()
         {
             using var conn = await OpenConnectionAsync();
@@ -368,7 +368,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader[0]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Strings_with_null()
         {
             using var conn = await OpenConnectionAsync();
@@ -383,7 +383,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, reader.GetFieldValue<string[]>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Zero_dimensional()
         {
             using var conn = await OpenConnectionAsync();
@@ -399,7 +399,7 @@ namespace OpenGaussConnector.Tests.Types
             cmd.Dispose();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Two_dimensional_ints()
         {
             using var conn = await OpenConnectionAsync();
@@ -418,7 +418,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 #pragma warning disable 618 // OpenGaussDate is obsolete, remove in 7.0
-        [SkippableFact]
+        [Fact]
         public async Task Read_provider_specific_type()
         {
             using var conn = await OpenConnectionAsync();
@@ -440,7 +440,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 #pragma warning restore 618
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_non_zero_lower_bounded()
         {
             using var conn = await OpenConnectionAsync();
@@ -459,7 +459,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Array_of_byte_arrays()
         {
             using var conn = await OpenConnectionAsync();
@@ -479,7 +479,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 
-        [SkippableFact]
+        [Fact]
         // ReSharper disable once InconsistentNaming
         public async Task IList_non_generic()
         {
@@ -491,7 +491,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.ToArray(), await cmd.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         // ReSharper disable once InconsistentNaming
         public async Task IList_generic()
         {
@@ -508,7 +508,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, reader.GetFieldValue<List<int>>(1));
         }
 
-        [SkippableFact]
+        [Fact]
         // ReSharper disable once InconsistentNaming
         public async Task IList_generic_fails_for_multidimensional_array()
         {
@@ -527,7 +527,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal("Can't read multidimensional array as List<Int32>", exception.Message);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/844")]
         public async Task IEnumerable_throws_friendly_exception()
         {
@@ -541,7 +541,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/960")]
         public async Task Mixed_element_types()
         {
@@ -556,7 +556,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/960")]
         public async Task Jagged_arrays_not_supported()
         {
@@ -573,7 +573,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task List_type_resolution()
         {
             using var conn = await OpenConnectionAsync(ConnectionString);
@@ -582,7 +582,7 @@ namespace OpenGaussConnector.Tests.Types
             await AssertIListRoundtrips(conn, new MisleadingIntList<string>() { 1, 2, 3 });
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1546")]
         public void Generic_List_get_OpenGaussDbType()
         {
@@ -594,11 +594,11 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(OpenGaussDbType.Array | OpenGaussDbType.Integer, p.OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Array_of_domain()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             TestUtil.MinimumPgVersion(conn, "11.0", "Arrays of domains were introduced in PostgreSQL 11");
@@ -626,11 +626,11 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(Array), reader.GetProviderSpecificFieldType(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Domain_of_array()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             TestUtil.MinimumPgVersion(conn, "11.0", "Domains over arrays were introduced in PostgreSQL 11");
@@ -658,7 +658,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(Array), reader.GetProviderSpecificFieldType(1));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3417")]
         public async Task Read_two_empty_arrays()
         {

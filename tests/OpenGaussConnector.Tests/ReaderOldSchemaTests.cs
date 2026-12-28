@@ -14,7 +14,7 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public abstract class ReaderOldSchemaTests : SyncOrAsyncTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Primary_key_composite()
         {
             using var conn = await OpenConnectionAsync();
@@ -41,7 +41,7 @@ CREATE TABLE {table} (
             Assert.Equal(1, keyColumns.Count(c => (string)c["ColumnName"] == "field_pk2"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Primary_key()
         {
             using var conn = await OpenConnectionAsync();
@@ -57,7 +57,7 @@ CREATE TABLE {table} (
             Assert.Equal("id", key["ColumnName"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsAutoIncrement()
         {
             using var conn = await OpenConnectionAsync();
@@ -74,7 +74,7 @@ CREATE TABLE {table} (
 #pragma warning restore 8602
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsIdentity()
         {
             using var conn = await OpenConnectionAsync();
@@ -92,7 +92,7 @@ CREATE TABLE {table} (
             Assert.True((bool)rows["identity_id"]["IsIdentity"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsReadOnly()
         {
             using var conn = await OpenConnectionAsync();
@@ -132,7 +132,7 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
         }
 
         // ReSharper disable once InconsistentNaming
-        [SkippableFact]
+        [Fact]
         public async Task AllowDBNull()
         {
             using var conn = await OpenConnectionAsync();
@@ -156,7 +156,7 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1027")]
         public async Task Without_result()
         {
@@ -169,7 +169,7 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
             Assert.Null(table);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Precision_and_scale()
         {
             using var conn = await OpenConnectionAsync();
@@ -183,7 +183,7 @@ CREATE OR REPLACE VIEW {view} (id, int2) AS SELECT id, int2 + int2 AS int2 FROM 
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(PrepareOrNot.NotPrepared)]
         [InlineData(PrepareOrNot.Prepared)]
         public async Task SchemaOnly(PrepareOrNot prepare)
@@ -220,7 +220,7 @@ SELECT 1 AS some_other_column, 2";
                 reader.Read();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BaseColumnName()
         {
             using var conn = OpenConnection();

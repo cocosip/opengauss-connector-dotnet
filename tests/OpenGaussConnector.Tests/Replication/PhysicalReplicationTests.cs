@@ -9,7 +9,7 @@ namespace OpenGaussConnector.Tests.Replication
 {
     public class PhysicalReplicationTests : SafeReplicationTestBase<PhysicalReplicationConnection>
     {
-        [SkippableFact(Skip = "Explicit: Flakiness")]
+        [Fact(Skip = "Explicit: Flakiness")]
         public Task CreateReplicationSlot()
     => SafeReplicationTest(
         async (slotName, _) =>
@@ -29,7 +29,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName);
         });
 
-        [SkippableFact(Skip = "Explicit: Flakiness")]
+        [Fact(Skip = "Explicit: Flakiness")]
         public Task Replication_with_slot()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -68,7 +68,7 @@ namespace OpenGaussConnector.Tests.Replication
             }
         });
 
-        [SkippableFact(Skip = "Explicit: Flakiness")]
+        [Fact(Skip = "Explicit: Flakiness")]
         public async Task Replication_without_slot()
         {
             var rc = await OpenReplicationConnectionAsync();

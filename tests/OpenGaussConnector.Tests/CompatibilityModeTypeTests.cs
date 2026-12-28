@@ -12,12 +12,12 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class CompatibilityModeTypeTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void B_mode_extra_types_are_read()
         {
             using var conn = OpenConnection();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Skip.If(true, "Requires a B-mode database in OPENGAUSS_TEST_DB");
+                Assert.Skip( "Requires a B-mode database in OPENGAUSS_TEST_DB");
 
             using var cmd = new OpenGaussCommand(
                 "SELECT 1::uint1, 65535::uint2, 4294967295::uint4, 18446744073709551615::uint8, " +
@@ -37,12 +37,12 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("blob", Encoding.ASCII.GetString((byte[])reader.GetValue(8)));
         }
 
-        [SkippableFact]
+        [Fact]
         public void B_mode_extra_types_resolve_as_array_elements()
         {
             using var conn = OpenConnection();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Skip.If(true, "Requires a B-mode database in OPENGAUSS_TEST_DB");
+                Assert.Skip( "Requires a B-mode database in OPENGAUSS_TEST_DB");
 
             using var cmd = new OpenGaussCommand(
                 "SELECT ARRAY[1::uint1, 2::uint1], ARRAY[1::uint2, 2::uint2], ARRAY['a'::varbinary(4), 'b'::varbinary(4)]", conn);
@@ -54,12 +54,12 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new[] { new byte[] { (byte)'a' }, new byte[] { (byte)'b' } }, reader.GetValue(2));
         }
 
-        [SkippableFact]
+        [Fact]
         public void B_mode_extra_type_parameter_roundtrips_with_DataTypeName()
         {
             using var conn = OpenConnection();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Skip.If(true, "Requires a B-mode database in OPENGAUSS_TEST_DB");
+                Assert.Skip( "Requires a B-mode database in OPENGAUSS_TEST_DB");
 
             using var cmd = new OpenGaussCommand("SELECT @p::uint1, @q::varbinary(4)", conn);
             cmd.Parameters.Add(new OpenGaussParameter("p", (byte)42) { DataTypeName = "uint1" });
@@ -70,12 +70,12 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new byte[] { 1, 2, 3, 4 }, reader.GetValue(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public void B_mode_extra_types_roundtrip_with_public_enum()
         {
             using var conn = OpenConnection();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Skip.If(true, "Requires a B-mode database in OPENGAUSS_TEST_DB");
+                Assert.Skip( "Requires a B-mode database in OPENGAUSS_TEST_DB");
 
             using var cmd = new OpenGaussCommand(
                 "SELECT @u1, @u2, @u4, @u8, @y, @vb, @bin, @tb, @mb, @lb", conn);

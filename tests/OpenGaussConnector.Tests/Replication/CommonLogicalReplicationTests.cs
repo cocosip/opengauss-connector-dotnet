@@ -25,7 +25,7 @@ namespace OpenGaussConnector.Tests.Replication
         // compatibility.
         const string OutputPlugin = "test_decoding";
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public Task CreateLogicalReplicationSlot(bool temporary)
@@ -54,7 +54,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.False(reader.Read());
         }, nameof(CreateLogicalReplicationSlot) + temporary);
 
-        [SkippableFact]
+        [Fact]
         public Task CreateLogicalReplicationSlot_with_SnapshotInitMode_NoExport()
     => SafeReplicationTest(
         async (slotName, _) =>
@@ -66,7 +66,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.Null(options.SnapshotName);
         });
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LogicalSlotSnapshotInitMode.Export)]
         [InlineData(LogicalSlotSnapshotInitMode.NoExport)]
         [InlineData(LogicalSlotSnapshotInitMode.Use)]
@@ -89,7 +89,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         });
 
-        [SkippableFact]
+        [Fact]
         public Task CreateLogicalReplicationSlot_with_SnapshotInitMode_Export()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -120,7 +120,7 @@ namespace OpenGaussConnector.Tests.Replication
             }
         });
 
-        [SkippableFact]
+        [Fact]
         public Task CreateLogicalReplicationSlot_with_SnapshotInitMode_Use()
     => SafeReplicationTest(
         async (slotName, _) =>
@@ -139,7 +139,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         });
 
-        [SkippableFact]
+        [Fact]
         public void CreateLogicalReplicationSlot_with_null_slot_throws()
         {
             var __ex = Assert.ThrowsAsync<ArgumentNullException>(async () =>
@@ -150,7 +150,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.Equal("slotName", __ex.ParamName);
         }
 
-        [SkippableFact]
+        [Fact]
         public Task CreateLogicalReplicationSlot_with_null_output_plugin_throws()
     => SafeReplicationTest(
         (slotName, _) =>
@@ -167,7 +167,7 @@ namespace OpenGaussConnector.Tests.Replication
             return Task.CompletedTask;
         });
 
-        [SkippableFact]
+        [Fact]
         public Task CreateLogicalReplicationSlot_with_cancelled_token()
     => SafeReplicationTest(
         (slotName, _) =>
@@ -184,7 +184,7 @@ namespace OpenGaussConnector.Tests.Replication
             return Task.CompletedTask;
         });
 
-        [SkippableFact]
+        [Fact]
         public Task CreateLogicalReplicationSlot_with_invalid_SnapshotInitMode_throws()
     => SafeReplicationTest(
         (slotName, _) =>
@@ -202,7 +202,7 @@ namespace OpenGaussConnector.Tests.Replication
             return Task.CompletedTask;
         });
 
-        [SkippableFact]
+        [Fact]
         public Task CreateLogicalReplicationSlot_with_disposed_connection_throws()
     => SafeReplicationTest(
         (slotName, _) =>

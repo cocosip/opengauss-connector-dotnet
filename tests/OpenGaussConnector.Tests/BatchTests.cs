@@ -13,7 +13,7 @@ namespace OpenGaussConnector.Tests
     {
         #region Parameters
 
-        [SkippableFact]
+        [Fact]
         public async Task Named_parameters()
         {
             await using var conn = await OpenConnectionAsync();
@@ -40,7 +40,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Positional_parameters()
         {
             await using var conn = await OpenConnectionAsync();
@@ -67,7 +67,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Returning_generated_keys_are_exposed_per_command()
         {
             await using var conn = await OpenConnectionAsync();
@@ -100,7 +100,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Out_parameters_are_not_allowed()
         {
             await using var conn = await OpenConnectionAsync();
@@ -125,7 +125,7 @@ namespace OpenGaussConnector.Tests
 
         #region OpenGaussBatchCommand
 
-        [SkippableFact]
+        [Fact]
         public async Task RecordsAffected_and_Rows()
         {
             await using var conn = await OpenConnectionAsync();
@@ -168,7 +168,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal((ulong)2, command.Rows);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task OpenGaussBatchCommand_StatementType()
         {
             await using var conn = await OpenConnectionAsync();
@@ -230,7 +230,7 @@ namespace OpenGaussConnector.Tests
 
         #region Command behaviors
 
-        [SkippableFact]
+        [Fact]
         public async Task SingleResult()
         {
             await using var conn = await OpenConnectionAsync();
@@ -244,7 +244,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(reader.NextResult());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task SingleRow()
         {
             await using var conn = await OpenConnectionAsync();
@@ -260,7 +260,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(reader.NextResult());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task SchemaOnly_GetFieldType()
         {
             await using var conn = await OpenConnectionAsync();
@@ -276,7 +276,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task SchemaOnly_returns_no_data()
         {
             await using var conn = await OpenConnectionAsync();
@@ -292,7 +292,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/693")]
         public async Task CloseConnection()
         {
@@ -311,7 +311,7 @@ namespace OpenGaussConnector.Tests
 
         #region Miscellaneous
 
-        [SkippableFact]
+        [Fact]
         public async Task Single_batch_command()
         {
             await using var conn = await OpenConnectionAsync();
@@ -328,7 +328,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_batch()
         {
             await using var conn = await OpenConnectionAsync();
@@ -339,7 +339,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Semicolon_is_not_allowed()
         {
             await using var conn = await OpenConnectionAsync();
@@ -354,7 +354,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_single_command()
         {
@@ -387,7 +387,7 @@ LANGUAGE 'plpgsql'");
             Assert.NotSame(cmd2, batch);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_multiple_commands()
         {
@@ -424,7 +424,7 @@ LANGUAGE 'plpgsql'");
             Assert.NotSame(cmd2, batch);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4202")]
         public async Task ExecuteScalar_without_parameters()
         {

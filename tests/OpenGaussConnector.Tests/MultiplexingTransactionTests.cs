@@ -12,7 +12,7 @@ namespace OpenGaussConnector.Tests
 
     public class MultiplexingTransactionTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Ambient_transaction_commit()
         {
             RunWithTable(table =>
@@ -25,7 +25,7 @@ namespace OpenGaussConnector.Tests
             }, table => AssertRowCount(table, 1));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Ambient_transaction_rollback()
         {
             RunWithTable(table =>
@@ -39,7 +39,7 @@ namespace OpenGaussConnector.Tests
             }, table => AssertRowCount(table, 0));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Explicit_enlist_after_multiplexed_open()
         {
             RunWithTable(table =>
@@ -55,7 +55,7 @@ namespace OpenGaussConnector.Tests
             }, table => AssertRowCount(table, 1));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Close_and_reopen_inside_ambient_transaction_reuses_enlisted_connector()
         {
             RunWithTable(table =>

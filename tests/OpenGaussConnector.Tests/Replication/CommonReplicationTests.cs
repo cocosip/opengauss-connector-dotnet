@@ -20,13 +20,13 @@ namespace OpenGaussConnector.Tests.Replication
     {
         #region Open
 
-        [SkippableFact]
+        [Fact]
         public async Task Open()
         {
             await using var rc = await OpenReplicationConnectionAsync();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Open_with_cancelled_token()
         {
             var __ex = Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
@@ -36,7 +36,7 @@ namespace OpenGaussConnector.Tests.Replication
         }).GetAwaiter().GetResult();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Open_on_disposed_connection()
         {
             var __ex = Assert.ThrowsAnyAsync<ObjectDisposedException>(async () =>
@@ -52,7 +52,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         #region IdentifySystem
 
-        [SkippableFact]
+        [Fact]
         public async Task IdentifySystem()
         {
             await using var rc = await OpenReplicationConnectionAsync();
@@ -60,7 +60,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.True(info.Timeline > 0);
         }
 
-        [SkippableFact]
+        [Fact]
         public void IdentifySystem_with_cancelled_token()
         {
             var __ex = Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
@@ -71,7 +71,7 @@ namespace OpenGaussConnector.Tests.Replication
         }).GetAwaiter().GetResult();
         }
 
-        [SkippableFact]
+        [Fact]
         public void IdentifySystem_on_disposed_connection()
         {
             var __ex = Assert.ThrowsAnyAsync<ObjectDisposedException>(async () =>
@@ -87,7 +87,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         #region Show
 
-        [SkippableFact]
+        [Fact]
         public async Task Show()
         {
             await using var c = await OpenConnectionAsync();
@@ -97,7 +97,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.Equal("on", await rc.Show("integer_datetimes"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Show_with_null_argument_throws()
         {
             await using var c = await OpenConnectionAsync();
@@ -114,7 +114,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Show_with_cancelled_token()
         {
             await using var c = await OpenConnectionAsync();
@@ -131,7 +131,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Show_on_disposed_connection()
         {
             await using var c = await OpenConnectionAsync();
@@ -153,7 +153,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         #region TimelineHistory
 
-        [SkippableFact(Skip = "Explicit: After initdb a PostgreSQL cluster only has one timeline and no timeline history so this command fails. You need to explicitly create multiple timelines (e. g. via PITR or by promoting a standby) for this test to work.")]
+        [Fact(Skip = "Explicit: After initdb a PostgreSQL cluster only has one timeline and no timeline history so this command fails. You need to explicitly create multiple timelines (e. g. via PITR or by promoting a standby) for this test to work.")]
         public async Task TimelineHistory()
         {
             await using var rc = await OpenReplicationConnectionAsync();
@@ -163,7 +163,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.True(info.Content.Length > 0);
         }
 
-        [SkippableFact]
+        [Fact]
         public void TimelineHistory_with_cancelled_token()
         {
             var __ex = Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
@@ -175,7 +175,7 @@ namespace OpenGaussConnector.Tests.Replication
         }).GetAwaiter().GetResult();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task TimelineHistory_with_non_existing_timeline()
         {
             var __ex = await Assert.ThrowsAsync<PostgresException>(async () =>
@@ -186,7 +186,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.Contains(__ex.SqlState, new[] { PostgresErrorCodes.UndefinedFile, PostgresErrorCodes.CharacterNotInRepertoire });
         }
 
-        [SkippableFact]
+        [Fact]
         public void TimelineHistory_on_disposed_connection()
         {
             var __ex = Assert.ThrowsAnyAsync<ObjectDisposedException>(async () =>
@@ -203,7 +203,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         #region DropReplicationSlot
 
-        [SkippableFact]
+        [Fact]
         public void DropReplicationSlot_with_null_slot_throws()
         {
             var __ex = Assert.ThrowsAsync<ArgumentNullException>(async () =>
@@ -214,7 +214,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.Equal("slotName", __ex.ParamName);
         }
 
-        [SkippableFact]
+        [Fact]
         public Task DropReplicationSlot_with_cancelled_token()
     => SafeReplicationTest(
         async (slotName, _) =>
@@ -228,7 +228,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         });
 
-        [SkippableFact]
+        [Fact]
         public Task DropReplicationSlot_on_disposed_connection()
     => SafeReplicationTest(
         async (slotName, _) =>
@@ -245,7 +245,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         #endregion
 
-        [SkippableFact]
+        [Fact]
         public Task Replication_survives_pauses_longer_than_wal_sender_timeout()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -257,7 +257,7 @@ namespace OpenGaussConnector.Tests.Replication
             var walSenderTimeout = ParseTimespan(await rc.Show("wal_sender_timeout"));
             var info = await rc.IdentifySystem();
             if (walSenderTimeout > TimeSpan.FromSeconds(3) && !TestUtil.IsOnBuildServer)
-                Skip.If(true, $"wal_sender_timeout is set to {walSenderTimeout}, skipping");
+                Assert.Skip( $"wal_sender_timeout is set to {walSenderTimeout}, skipping");
             Console.WriteLine($"The server wal_sender_timeout is configured to {walSenderTimeout}");
             var walReceiverStatusInterval = TimeSpan.FromTicks(walSenderTimeout.Ticks / 2L);
             Console.WriteLine($"Setting {nameof(ReplicationConnection)}.{nameof(ReplicationConnection.WalReceiverStatusInterval)} to {walReceiverStatusInterval}");
@@ -290,7 +290,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact(Skip = "Explicit: Test is flaky (on Windows)")]
+        [Fact(Skip = "Explicit: Test is flaky (on Windows)")]
         public Task Synchronous_replication()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -475,7 +475,7 @@ namespace OpenGaussConnector.Tests.Replication
 
         #region BugTests
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3534")]
         public Task Bug3534()
     => SafeReplicationTest(

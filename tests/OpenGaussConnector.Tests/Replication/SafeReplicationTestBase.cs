@@ -160,15 +160,15 @@ namespace OpenGaussConnector.Tests.Replication
             return cts;
         }
 
-        public virtual async Task InitializeAsync()
+        public virtual async ValueTask InitializeAsync()
         {
             await OneTimeSetUp();
             await Setup();
         }
 
-        public virtual Task DisposeAsync()
+        public virtual ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

@@ -7,7 +7,7 @@ namespace OpenGaussConnector.Tests
 {
     public class SM3DigestTests
     {
-        [SkippableFact]
+        [Fact]
         public void Sm3_matches_the_GB_T_32905_abc_vector()
         {
             var digest = SM3Digest.Hash(Encoding.ASCII.GetBytes("abc"));

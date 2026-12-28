@@ -9,7 +9,7 @@ namespace OpenGaussConnector.Tests
 {
     public class SqlQueryParserTests
     {
-        [SkippableFact]
+        [Fact]
         public void Parameter_simple()
         {
             var parameters = new OpenGaussParameter[] { new(":p1", "foo"), new(":p2", "foo") };
@@ -18,7 +18,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equivalent(parameters, result.PositionalParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Parameter_name_with_dot()
         {
             var p = new OpenGaussParameter(":a.parameter", "foo");
@@ -26,7 +26,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(p, results.Single().PositionalParameters.Single());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(@"SELECT to_tsvector('fat cats ate rats') @@ to_tsquery('cat & rat')")]
         [InlineData(@"SELECT 'cat'::tsquery @> 'cat & rat'::tsquery")]
         [InlineData(@"SELECT 'cat'::tsquery <@ 'cat & rat'::tsquery")]
@@ -44,7 +44,7 @@ namespace OpenGaussConnector.Tests
             Assert.Empty(results.Single().PositionalParameters);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(@"SELECT 1<:param")]
         [InlineData(@"SELECT 1>:param")]
         [InlineData(@"SELECT 1<>:param")]
@@ -56,7 +56,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(p, results.Single().PositionalParameters.Single());
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1177")]
         public void Parameter_gets_bound_non_ascii()
         {
@@ -65,7 +65,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(p, results.Single().PositionalParameters.Single());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(@"SELECT e'ab\'c:param'")]
         [InlineData(@"SELECT/*/* -- nested comment :int /*/* *//*/ **/*/*/*/1")]
         [InlineData(@"SELECT 1,
@@ -78,7 +78,7 @@ namespace OpenGaussConnector.Tests
             Assert.Empty(results.Single().PositionalParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Non_conforming_string()
         {
             var result = ParseCommand(@"SELECT 'abc\':str''a:str'").Single();
@@ -86,7 +86,7 @@ namespace OpenGaussConnector.Tests
             Assert.Empty(result.PositionalParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Multiquery_with_parameters()
         {
             var parameters = new OpenGaussParameter[]
@@ -107,7 +107,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(parameters[2], results[1].PositionalParameters[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public void No_output_parameters()
         {
             var p = new OpenGaussParameter("p", DbType.String) { Direction = ParameterDirection.Output };
@@ -117,7 +117,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Missing_parameter_is_ignored()
         {
             var results = ParseCommand("SELECT @p; SELECT 1");
@@ -127,7 +127,7 @@ namespace OpenGaussConnector.Tests
             Assert.Empty(results[1].PositionalParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Consecutive_semicolons()
         {
             var results = ParseCommand(";;SELECT 1");
@@ -137,7 +137,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("SELECT 1", results[2].FinalCommandText);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Trailing_semicolon()
         {
             var results = ParseCommand("SELECT 1;");
@@ -145,7 +145,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("SELECT 1", results[0].FinalCommandText);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Empty()
         {
             var results = ParseCommand("");
@@ -153,7 +153,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(string.IsNullOrEmpty(results[0].FinalCommandText));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Semicolon_in_parentheses()
         {
             var results = ParseCommand("CREATE OR REPLACE RULE test AS ON UPDATE TO test DO (SELECT 1; SELECT 1)");
@@ -161,7 +161,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("CREATE OR REPLACE RULE test AS ON UPDATE TO test DO (SELECT 1; SELECT 1)", results[0].FinalCommandText);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Semicolon_after_parentheses()
         {
             var results = ParseCommand("CREATE OR REPLACE RULE test AS ON UPDATE TO test DO (SELECT 1); SELECT 1");
@@ -170,7 +170,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("SELECT 1", results[1].FinalCommandText);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Reduce_number_of_statements()
         {
             var parser = new SqlQueryParser();
@@ -185,7 +185,7 @@ namespace OpenGaussConnector.Tests
         }
 
 #if TODO
-                [SkippableFact]
+                [Fact]
         public void Trim_whitespace()
         {
             _parser.ParseRawQuery("   SELECT 1\t", _params, _queries, standardConformingStrings: true);

@@ -25,7 +25,7 @@ namespace OpenGaussConnector.Tests
 
     public abstract class ReaderTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Seek_columns()
         {
             using var conn = await OpenConnectionAsync();
@@ -50,7 +50,7 @@ namespace OpenGaussConnector.Tests
                 Assert.Equal(1, reader.GetInt32(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task No_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -93,7 +93,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -108,7 +108,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task FieldCount()
         {
             using var conn = await OpenConnectionAsync();
@@ -138,7 +138,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task RecordsAffected()
         {
             using var conn = await OpenConnectionAsync();
@@ -212,7 +212,7 @@ UPDATE {table} SET name='b' WHERE name='doesnt_exist';";
         }
 #pragma warning restore CS0618
 
-        [SkippableFact]
+        [Fact]
         public async Task Get_string_with_parameter()
         {
             using var conn = await OpenConnectionAsync();
@@ -237,7 +237,7 @@ UPDATE {table} SET name='b' WHERE name='doesnt_exist';";
             Assert.Equal(text, result);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Get_string_with_quote_with_parameter()
         {
             using var conn = await OpenConnectionAsync();
@@ -263,7 +263,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.Equal(test, result);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Get_value_by_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -277,7 +277,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/794")]
         public async Task GetFieldType()
         {
@@ -299,7 +299,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1096")]
         public async Task GetFieldType_SchemaOnly()
         {
@@ -310,11 +310,11 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.Same(typeof(int), reader.GetFieldType(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetPostgresType()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: Fails");
+                Assert.Skip( "Multiplexing: Fails");
 
             using var conn = await OpenConnectionAsync();
             PostgresType intType;
@@ -344,7 +344,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
         }
 
         /// <seealso cref="ReaderNewSchemaTests.DataTypeName"/>
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/787")]
         [InlineData("integer")]
         [InlineData("real")]
@@ -380,11 +380,11 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.Equal(normalizedName, reader.GetDataTypeName(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetDataTypeName_enum()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: ReloadTypes");
+                Assert.Skip( "Multiplexing: ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             conn.ExecuteNonQuery("CREATE TYPE pg_temp.my_enum AS ENUM ('one')");
@@ -396,11 +396,11 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.EndsWith(".my_enum", reader.GetDataTypeName(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetDataTypeName_domain()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: ReloadTypes");
+                Assert.Skip( "Multiplexing: ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             conn.ExecuteNonQuery("CREATE DOMAIN pg_temp.my_domain AS VARCHAR(10)");
@@ -412,7 +412,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.Equal("character varying(10)", reader.GetDataTypeName(0));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/794")]
         public async Task GetDataTypeNameTypes_unknown()
         {
@@ -424,7 +424,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.Equal("integer", reader.GetDataTypeName(0));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/791")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/794")]
         public async Task GetDataTypeOID()
@@ -448,7 +448,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetName()
         {
             using var conn = await OpenConnectionAsync();
@@ -458,7 +458,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.Equal("some_column", dr.GetName(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetFieldValue_as_object()
         {
             using var conn = await OpenConnectionAsync();
@@ -468,7 +468,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", reader.GetFieldValue<object>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetValues()
         {
             using var conn = await OpenConnectionAsync();
@@ -490,7 +490,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
         }
 
 #pragma warning disable 618 // OpenGaussDate is obsolete, remove in 7.0
-        [SkippableFact]
+        [Fact]
         public async Task GetProviderSpecificValues()
         {
             using var conn = await OpenConnectionAsync();
@@ -515,7 +515,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
         }
 #pragma warning restore 618
 
-        [SkippableFact]
+        [Fact]
         public async Task ExecuteReader_getting_empty_resultset_with_output_parameter()
         {
             using var conn = await OpenConnectionAsync();
@@ -528,7 +528,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.False(dr.NextResult());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Get_value_from_empty_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -553,7 +553,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_past_reader_end()
         {
             using var conn = await OpenConnectionAsync();
@@ -566,7 +566,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Reader_dispose_state_does_not_leak()
         {
             if (IsMultiplexing || Behavior != CommandBehavior.Default)
@@ -602,7 +602,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.Equal(ReaderState.BeforeResult, reader.State);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task SingleResult()
         {
             await using var conn = await OpenConnectionAsync();
@@ -613,7 +613,7 @@ INSERT INTO {table} (name) VALUES ('Text with '' single quote');");
             Assert.False(reader.NextResult());
         }
 
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/400")]
         [InlineData(PrepareOrNot.Prepared)]
         [InlineData(PrepareOrNot.NotPrepared)]
@@ -640,7 +640,7 @@ LANGUAGE 'plpgsql';
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1032")]
         [InlineData(PrepareOrNot.Prepared)]
         [InlineData(PrepareOrNot.NotPrepared)]
@@ -668,7 +668,7 @@ LANGUAGE 'plpgsql';
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_single_command()
         {
@@ -701,7 +701,7 @@ LANGUAGE 'plpgsql'");
             Assert.NotSame(cmd2, cmd);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/967")]
         public async Task OpenGaussException_references_BatchCommand_with_multiple_commands()
         {
@@ -739,7 +739,7 @@ LANGUAGE 'plpgsql'");
 
         #region SchemaOnly
 
-        [SkippableFact]
+        [Fact]
         public async Task SchemaOnly_returns_no_data()
         {
             await using var conn = await OpenConnectionAsync();
@@ -748,7 +748,7 @@ LANGUAGE 'plpgsql'");
             Assert.False(reader.Read());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task SchemaOnly_support_function_call()
         {
             using var conn = await OpenConnectionAsync();
@@ -763,7 +763,7 @@ LANGUAGE 'plpgsql'");
             Assert.Equal(0, i);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2827")]
         public async Task SchemaOnly_next_result_beyond_end()
         {
@@ -776,7 +776,7 @@ LANGUAGE 'plpgsql'");
             Assert.False(reader.NextResult());
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4124")]
         public async Task SchemaOnly_GetDataTypeName_with_unsupported_type()
         {
@@ -791,7 +791,7 @@ LANGUAGE 'plpgsql'");
 
         #region GetOrdinal
 
-        [SkippableFact]
+        [Fact]
         public async Task GetOrdinal()
         {
             using var conn = await OpenConnectionAsync();
@@ -804,7 +804,7 @@ LANGUAGE 'plpgsql'");
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetOrdinal_case_insensitive()
         {
             using var conn = await OpenConnectionAsync();
@@ -814,7 +814,7 @@ LANGUAGE 'plpgsql'");
             Assert.Equal(0, reader.GetOrdinal("fieLd1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetOrdinal_kana_insensitive()
         {
             using var conn = await OpenConnectionAsync();
@@ -826,7 +826,7 @@ LANGUAGE 'plpgsql'");
 
         #endregion GetOrdinal
 
-        [SkippableFact]
+        [Fact]
         public async Task Field_index_does_not_exist()
         {
             using var conn = await OpenConnectionAsync();
@@ -839,7 +839,7 @@ LANGUAGE 'plpgsql'");
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Reader_is_still_open()
         {
             await using var conn = await OpenConnectionAsync();
@@ -869,7 +869,7 @@ LANGUAGE 'plpgsql'");
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(PrepareOrNot.Prepared)]
         [InlineData(PrepareOrNot.NotPrepared)]
         public async Task Cleans_up_ok_with_dispose_calls(PrepareOrNot prepare)
@@ -889,7 +889,7 @@ LANGUAGE 'plpgsql'");
                 upd.Prepare();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Null()
         {
             using var conn = await OpenConnectionAsync();
@@ -914,7 +914,7 @@ LANGUAGE 'plpgsql'");
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/742")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/800")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1234")]
@@ -979,7 +979,7 @@ LANGUAGE 'plpgsql'");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task HasRows_without_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -989,7 +989,7 @@ LANGUAGE 'plpgsql'");
             Assert.False(reader.HasRows);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_as_TimeSpan()
         {
             using var conn = await OpenConnectionAsync();
@@ -1001,7 +1001,7 @@ LANGUAGE 'plpgsql'");
             var ts = dr.GetTimeSpan(0);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Close_connection_in_middle_of_row()
         {
             using var conn = await OpenConnectionAsync();
@@ -1010,7 +1010,7 @@ LANGUAGE 'plpgsql'");
             reader.Read();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/pull/1266")]
         public async Task Reader_next_result_exception_handling()
         {
@@ -1046,7 +1046,7 @@ LANGUAGE plpgsql VOLATILE";
         }
 
 #pragma warning disable 618 // OpenGaussDate is obsolete, remove in 7.0
-        [SkippableFact]
+        [Fact]
         public async Task Invalid_cast()
         {
             using var conn = await OpenConnectionAsync();
@@ -1074,7 +1074,7 @@ LANGUAGE plpgsql VOLATILE";
         }
 #pragma warning restore 618
 
-        [SkippableFact]
+        [Fact]
         public async Task Many_reads()
         {
             using var conn = await OpenConnectionAsync();
@@ -1088,7 +1088,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.False(reader.Read());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Nullable_scalar()
         {
             using var conn = await OpenConnectionAsync();
@@ -1124,7 +1124,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(8, reader.GetFieldValue<int?>(1));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2913")]
         public async Task Bug2913_reading_previous_query_messages()
         {
@@ -1179,7 +1179,7 @@ LANGUAGE plpgsql VOLATILE";
             await using var thirdReader = await thirdCmd.ExecuteReaderAsync(Behavior | CommandBehavior.CloseConnection);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2913")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3289")]
         public async Task Reader_close_and_dispose()
@@ -1202,7 +1202,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ReaderState.BeforeResult, reader2.State);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2964")]
         public async Task Bug2964_connection_close_and_reader_dispose()
         {
@@ -1223,7 +1223,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ReaderState.BeforeResult, reader2.State);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Reader_reuse_on_dispose()
         {
             await using var conn = await OpenConnectionAsync();
@@ -1240,7 +1240,7 @@ LANGUAGE plpgsql VOLATILE";
             await reader2.DisposeAsync();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Unbound_reader_reuse()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -1292,7 +1292,7 @@ LANGUAGE plpgsql VOLATILE";
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3772")]
         public async Task Bug3772()
         {
@@ -1343,7 +1343,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Null(Record.ExceptionAsync(reader.ReadAsync).GetAwaiter().GetResult());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task Dispose_swallows_exceptions(bool async)
@@ -1375,7 +1375,7 @@ LANGUAGE plpgsql VOLATILE";
 
         #region GetBytes / GetStream
 
-        [SkippableFact]
+        [Fact]
         public async Task GetBytes()
         {
             using var conn = await OpenConnectionAsync();
@@ -1434,7 +1434,7 @@ LANGUAGE plpgsql VOLATILE";
             //Assert.AreEqual(2, result.Length);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task GetStream_second_time_throws(bool isAsync)
@@ -1479,7 +1479,7 @@ LANGUAGE plpgsql VOLATILE";
             yield return new object[] { bigint, bigintBinary, false };
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(GetStreamCases))]
         public async Task GetStream(object generic, byte[] binary, bool isAsync)
         {
@@ -1509,7 +1509,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(expected, actual);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task Open_stream_when_changing_columns(bool isAsync)
@@ -1531,7 +1531,7 @@ LANGUAGE plpgsql VOLATILE";
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task Open_stream_when_changing_rows(bool isAsync)
@@ -1552,7 +1552,7 @@ LANGUAGE plpgsql VOLATILE";
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task GetBytes_with_null(bool isAsync)
@@ -1591,7 +1591,7 @@ LANGUAGE plpgsql VOLATILE";
 
         #region GetChars / GetTextReader
 
-        [SkippableFact]
+        [Fact]
         public async Task GetChars()
         {
             using var conn = await OpenConnectionAsync();
@@ -1648,7 +1648,7 @@ LANGUAGE plpgsql VOLATILE";
             reader.GetChars(6, 0, actual, 0, 2);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task GetTextReader(bool isAsync)
@@ -1696,7 +1696,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal("foo", reader.GetString(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Open_TextReader_when_changing_columns()
         {
             using var conn = await OpenConnectionAsync();
@@ -1712,7 +1712,7 @@ LANGUAGE plpgsql VOLATILE";
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Open_TextReader_when_changing_rows()
         {
             using var conn = await OpenConnectionAsync();
@@ -1727,7 +1727,7 @@ LANGUAGE plpgsql VOLATILE";
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetChars_when_null()
         {
             var buf = new char[8];
@@ -1750,11 +1750,11 @@ LANGUAGE plpgsql VOLATILE";
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Reader_is_reused()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: Fails");
+                Assert.Skip( "Multiplexing: Fails");
 
             using var conn = await OpenConnectionAsync();
             OpenGaussDataReader reader1;
@@ -1778,7 +1778,7 @@ LANGUAGE plpgsql VOLATILE";
         #endregion GetChars / GetTextReader
 
 #if DEBUG
-        [SkippableFact(Timeout = 5000)]
+        [Fact(Timeout = 5000)]
         public async Task SafeReadException()
         {
             if (IsMultiplexing)
@@ -1798,7 +1798,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal("hello", reader.GetString(1));
         }
 
-        [SkippableFact(Timeout = 5000)]
+        [Fact(Timeout = 5000)]
         public async Task Non_SafeReadException()
         {
             if (IsMultiplexing)
@@ -1822,7 +1822,7 @@ LANGUAGE plpgsql VOLATILE";
 
         #region Cancellation
 
-        [SkippableFact]
+        [Fact]
         public async Task ReadAsync_cancel_command_soft()
         {
             if (IsMultiplexing)
@@ -1874,7 +1874,7 @@ LANGUAGE plpgsql VOLATILE";
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ReadAsync_cancel_soft()
         {
             if (IsMultiplexing)
@@ -1928,7 +1928,7 @@ LANGUAGE plpgsql VOLATILE";
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task NextResult_cancel_soft()
         {
             if (IsMultiplexing)
@@ -1983,7 +1983,7 @@ LANGUAGE plpgsql VOLATILE";
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task ReadAsync_cancel_hard(bool passCancelledToken)
@@ -2029,7 +2029,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task NextResultAsync_cancel_hard(bool passCancelledToken)
@@ -2076,7 +2076,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task GetFieldValueAsync_sequential_cancel(bool passCancelledToken)
@@ -2116,7 +2116,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task IsDBNullAsync_sequential_cancel(bool passCancelledToken)
@@ -2156,7 +2156,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cancel_multiplexing_disabled()
         {
             if (!IsMultiplexing)
@@ -2179,7 +2179,7 @@ LANGUAGE plpgsql VOLATILE";
 
         #region Timeout
 
-        [SkippableFact(Timeout = 10000)]
+        [Fact(Timeout = 10000)]
         public async Task GetFieldValueAsync_sequential_timeout()
         {
             if (IsMultiplexing)
@@ -2217,7 +2217,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact(Timeout = 10000)]
+        [Fact(Timeout = 10000)]
         public async Task IsDBNullAsync_sequential_timeout()
         {
             if (IsMultiplexing)
@@ -2255,7 +2255,7 @@ LANGUAGE plpgsql VOLATILE";
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3446")]
         public async Task Bug3446()
         {

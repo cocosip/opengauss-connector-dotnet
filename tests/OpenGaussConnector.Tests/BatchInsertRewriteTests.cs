@@ -12,7 +12,7 @@ namespace OpenGaussConnector.Tests
     {
         public BatchInsertRewriteTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
 
-        [SkippableFact]
+        [Fact]
         public async Task Rewrites_consecutive_single_row_inserts()
         {
             await using var conn = await OpenConnectionAsync(b => b.ReWriteBatchedInserts = true);
@@ -37,7 +37,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("two", await conn.ExecuteScalarAsync($"SELECT name FROM {table} WHERE id = 2"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Returns_rows_from_returning_and_keeps_parameter_order()
         {
             await using var conn = await OpenConnectionAsync(b => b.ReWriteBatchedInserts = true);
@@ -65,7 +65,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, batch.BatchCommands.Count);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Disabled_by_default_and_incompatible_shapes_are_not_rewritten()
         {
             await using var conn = await OpenConnectionAsync();
@@ -96,7 +96,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(2, mixed.BatchCommands.Count);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Duplicate_key_fails_the_whole_rewritten_statement()
         {
             await using var conn = await OpenConnectionAsync(b => b.ReWriteBatchedInserts = true);

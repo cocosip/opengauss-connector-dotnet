@@ -59,8 +59,9 @@ foreach ($suite in $suites) {
         Write-Host "==> $($suite.Name) ($tfm)" -ForegroundColor Cyan
         # dotnet test multi-targets in parallel, but these fixtures share deterministic database object
         # names in one schema; run each runtime separately so the live suites cannot collide.
-        & dotnet test (Join-Path $root $suite.Project) -c $Configuration -f $tfm --no-build --nologo `
-            --logger trx --results-directory (Join-Path $results "$($suite.Key)-$tfm")
+        & dotnet test --project (Join-Path $root $suite.Project) -c $Configuration -f $tfm --no-build --nologo `
+            --results-directory (Join-Path $results "$($suite.Key)-$tfm") `
+            --report-xunit-trx --report-xunit-trx-filename "$($suite.Key)-$tfm.trx"
         if ($LASTEXITCODE -ne 0) {
             $failed += "$($suite.Name) ($tfm)"
         }

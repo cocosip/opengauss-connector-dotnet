@@ -6,7 +6,7 @@ namespace OpenGaussConnector.Tests
 {
     public class ConnectionStringBuilderTests
     {
-        [SkippableFact]
+        [Fact]
         public void Basic()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -21,7 +21,7 @@ namespace OpenGaussConnector.Tests
             Assert.Empty(builder);
         }
 
-        [SkippableFact]
+        [Fact]
         public void From_string()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -30,7 +30,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("foo", builder.EntityTemplateDatabase);
         }
 
-        [SkippableFact]
+        [Fact]
         public void TryGetValue()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -40,7 +40,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(builder.TryGetValue("SomethingUnknown", out value));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Remove()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -54,7 +54,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("", builder.ConnectionString);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Clear()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "myhost" };
@@ -64,7 +64,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(builder.Host);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Removing_resets_to_default()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -74,7 +74,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussConnection.DefaultPort, builder.Port);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Setting_to_null_resets_to_default()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -84,7 +84,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussConnection.DefaultPort, builder.Port);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Enum()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -93,7 +93,7 @@ namespace OpenGaussConnector.Tests
             Assert.Single(builder);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Clone()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -104,7 +104,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussConnection.DefaultPort, builder.Port);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Conversion_error_throws()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -115,7 +115,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Invalid_connection_string_throws()
         {
             var builder = new OpenGaussConnectionStringBuilder();
@@ -125,7 +125,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Rewrite_batched_inserts_round_trips()
         {
             var builder = new OpenGaussConnectionStringBuilder();

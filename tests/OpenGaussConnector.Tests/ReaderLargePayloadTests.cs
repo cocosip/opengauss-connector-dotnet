@@ -11,7 +11,7 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class ReaderLargePayloadTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Large_text_and_binary_values_roundtrip()
         {
             await using var conn = await OpenConnectionAsync();
@@ -23,7 +23,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1000000, reader.GetFieldValue<byte[]>(1).Length);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Large_row_set_is_read_completely()
         {
             await using var conn = await OpenConnectionAsync();

@@ -38,7 +38,7 @@ Latest checks (2026-12-23):
 | E11 logical replication | Done with configuration caveat | With `enable_thread_pool=off`, `enable_subscription=on`, `max_wal_senders=50` and a REPLICATION role/HBA on port 5432: slot create/query/cleanup, `PgOutput_slot_streams_insert` and `PgOutput_slot_streams_update_and_delete` (InsertMessage, UpdateMessage, DeleteMessage) pass on 2026-12-21. Physical replication, `test_decoding` and HA-port 5433 under thread pool are temporarily not done. |
 | Legacy / infinity types | Verified in Debug opt-in mode | Debug `net10.0` focused runs on 2026-12-21: core `LegacyDateTimeTests` + `DateTimeInfinityTests` 45 passed; NodaTime `LegacyNodaTimeTests` + `NodaTimeInfinityTests` (both switch values) 38 passed. The Release matrix remains the default-mode baseline and skips these opt-in fixtures. |
 | CI | Offline only | `.github/workflows/ci-cd.yml` builds, runs offline tests and verifies packages. Live database tests are manual because CI has no database; no live workflow is included. |
-| Test infrastructure | Migrated to xUnit | All test projects use `xunit` 2.9.3, `xunit.runner.visualstudio` 2.8.2 and `Xunit.SkippableFact` 1.4.13; NUnit and NUnit3TestAdapter are removed. Offline 900 cases pass; the full live PG/A/B matrix was rerun for this release (below). |
+| Test infrastructure | Migrated to xUnit v3 | All test projects use `xunit.v3` 4.0.4 (Microsoft Testing Platform v2, selected for `dotnet test` by `global.json`) and `xunit.runner.visualstudio` 4.0.2; `Xunit.SkippableFact` is removed. Dynamic skips use `Assert.Skip` and `IAsyncLifetime` uses `ValueTask`; NUnit and NUnit3TestAdapter are removed. Offline 900 cases pass; the full live PG/A/B matrix below is the 0.2.2 record from before the v3 upgrade. |
 
 ### E11 openGauss protocol details
 
@@ -101,7 +101,7 @@ The complete evidence table is in [openGauss-expansion-plan.md](openGauss-expans
 
 Set `OPENGAUSS_TEST_DB` (legacy `NPGSQL_TEST_DB` fallback is accepted) to a dedicated instance; the live suites create/drop objects and expect schema `gaussdb` with `search_path=gaussdb, public`.
 
-Without either variable, plain `dotnet test OpenGaussConnector.slnx` runs the offline fixtures only (900 cases in Release or Debug) and exits successfully; it does not attempt live connections. Setting the variable runs the live suites normally unless an explicit `--filter` is supplied.
+Without either variable, plain `dotnet test OpenGaussConnector.slnx` runs the offline fixtures only (900 cases in Release or Debug) and exits successfully; it does not attempt live connections. Setting the variable runs the live suites normally; narrow a run with the Microsoft Testing Platform filter options (for example `--filter-class` or `--filter-method`).
 
 ```powershell
 # Offline
@@ -113,7 +113,7 @@ Without either variable, plain `dotnet test OpenGaussConnector.slnx` runs the of
 
 # Live core; repeat per TFM/database as needed
 $env:OPENGAUSS_TEST_DB = 'Host=...;Port=5432;Database=appdb;Username=...;Password=...;SslMode=Disable'
-dotnet test tests/OpenGaussConnector.Tests/OpenGaussConnector.Tests.csproj -c Release -f net10.0 --no-build --nologo
+dotnet test --project tests/OpenGaussConnector.Tests/OpenGaussConnector.Tests.csproj -c Release -f net10.0 --no-build --nologo
 ```
 
 Set `OPENGAUSS_TEST_CA` to the server CA file to run trusted-root `VerifyCA`/`VerifyFull` cases. For notifications and E11, use a disposable configuration with `enable_thread_pool=off` on port 5432, `enable_subscription=on`, `max_wal_senders>=50`, a REPLICATION role/HBA, then set `OPENGAUSS_TEST_REPLICATION=1` for the replication smoke tests and run `NotificationTests`; restore all temporary settings and drop temporary slots/publications immediately afterwards. Legacy/infinity opt-in fixtures require `-c Debug` on `net10.0` with the `LegacyDateTimeTests`/`DateTimeInfinityTests` (core) or `LegacyNodaTimeTests`/`NodaTimeInfinityTests` (NodaTime) filters.

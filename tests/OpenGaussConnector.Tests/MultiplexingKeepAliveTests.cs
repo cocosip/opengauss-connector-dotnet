@@ -8,7 +8,7 @@ namespace OpenGaussConnector.Tests
 
     public class MultiplexingKeepAliveTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async System.Threading.Tasks.Task Idle_multiplexed_connector_survives_keepalive()
         {
             using var pool = CreatePool(out var connectionString);
@@ -22,7 +22,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async System.Threading.Tasks.Task Keepalive_works_while_multiplexed_connection_is_enlisted()
         {
             using var pool = CreatePool(out var connectionString);

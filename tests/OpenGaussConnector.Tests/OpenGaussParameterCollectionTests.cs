@@ -15,7 +15,7 @@ namespace OpenGaussConnector.Tests
         readonly CompatMode _compatMode;
         const int LookupThreshold = OpenGaussParameterCollection.LookupThreshold;
 
-        [SkippableFact]
+        [Fact]
         public void Can_only_add_OpenGaussParameter()
         {
             using var command = new OpenGaussCommand();
@@ -36,7 +36,7 @@ namespace OpenGaussConnector.Tests
         /// <summary>
         /// Test which validates that Clear() indeed cleans up the parameters in a command so they can be added to other commands safely.
         /// </summary>
-        [SkippableFact]
+        [Fact]
         public void Clear()
         {
             var p = new OpenGaussParameter();
@@ -52,7 +52,7 @@ namespace OpenGaussConnector.Tests
             Assert.Single(c2.Parameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Hash_lookup_parameter_rename_bug()
         {
             if (_compatMode == CompatMode.TwoPass)
@@ -78,7 +78,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(command.Parameters.IndexOf("a_new_name") >= 0);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Remove_duplicate_parameter(int count)
@@ -110,7 +110,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(command.Parameters.IndexOf("p03") == 1);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Remove_parameter(int count)
@@ -131,7 +131,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(command.Parameters.IndexOf("P02") == -1);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Remove_case_differing_parameter(int count)
@@ -155,7 +155,7 @@ namespace OpenGaussConnector.Tests
         }
 
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Correct_index_returned_for_duplicate_ParameterName(int count)
@@ -191,7 +191,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(command.Parameters.IndexOf("parameter03") == 3);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Finds_case_insensitive_lookups(int count)
@@ -204,7 +204,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, command.Parameters.IndexOf("P1"));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Finds_case_sensitive_lookups(int count)
@@ -217,7 +217,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, command.Parameters.IndexOf("p1"));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Throws_on_indexer_mismatch(int count)
@@ -236,7 +236,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<ArgumentException>(() => { command.Parameters["p1"] = new OpenGaussParameter("p2", 1); });
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(LookupThreshold)]
         [InlineData(LookupThreshold - 2)]
         public void Positional_parameter_lookup_returns_first_match(int count)
@@ -249,7 +249,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(0, command.Parameters.IndexOf(""));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void IndexOf_falls_back_to_first_insensitive_match(bool manyParams)
@@ -272,7 +272,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, parameters.IndexOf("Bar"));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void IndexOf_prefers_case_sensitive_match(bool manyParams)
@@ -294,7 +294,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(1, parameters.IndexOf("foo"));
         }
 
-        [SkippableFact]
+        [Fact]
         public void IndexOf_matches_all_parameter_syntaxes()
         {
             using var command = new OpenGaussCommand();
@@ -312,7 +312,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Clean_name()
         {
             var param = new OpenGaussParameter();
@@ -334,7 +334,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussParameterCollection.TwoPassCompatMode = compatMode == CompatMode.TwoPass;
 #else
             if (compatMode == CompatMode.TwoPass)
-                Skip.If(true, "Cannot test case-insensitive OpenGaussParameterCollection behavior in RELEASE");
+                Assert.Skip( "Cannot test case-insensitive OpenGaussParameterCollection behavior in RELEASE");
 #endif
         }
 

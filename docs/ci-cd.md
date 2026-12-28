@@ -5,7 +5,8 @@ The [workflow](../.github/workflows/ci-cd.yml) follows the shared connector conv
 use a standard `major.minor.patch` version with an optional prerelease suffix such as
 `0.3.0-preview.1`. The repository has no `global.json`; the default SDK line is .NET 10. CI installs
 the .NET 8, 9 and 10 SDK lines on both operating systems, whose runtimes run the tests and package
-consumers.
+consumers. `global.json` only selects `Microsoft.Testing.Platform` as the `dotnet test` runner; it does
+not pin an SDK version.
 
 | Trigger | Validation | Publication |
 | --- | --- | --- |
@@ -29,7 +30,8 @@ older runs for the same pull request; `master` and tag runs are never cancelled.
 4. Build `OpenGaussConnector.slnx` in Release once.
 5. Run `eng/Test-Offline.ps1 -Configuration Release -NoBuild`: dependency injection, extensions and the
    offline core fixtures on the `net8.0`, `net9.0` and `net10.0` assets. TRX files go to
-   `artifacts/test-results` and are uploaded for each OS, including failed runs.
+   `artifacts/test-results` (per project and target framework) and are uploaded for each OS, including
+   failed runs.
 6. Only on a `master` push or a version tag push, and only on Windows: `eng/Verify-Packages.ps1 -NoBuild`
    packs the seven packages and their symbol packages into `artifacts/packages`, inspects every asset,
    dependency group and symbol file, and builds and runs throwaway consumers (including a net48 one).

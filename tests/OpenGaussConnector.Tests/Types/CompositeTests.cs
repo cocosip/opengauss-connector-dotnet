@@ -36,7 +36,7 @@ namespace OpenGaussConnector.Tests.Types
 
         #endregion
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1779")]
         public void Composite()
         {
@@ -70,7 +70,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Same(comp1Type, elemType);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Composite_type_resolution_with_global_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -134,7 +134,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Composite_type_resolution_with_late_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -192,7 +192,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Late_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -224,7 +224,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Global_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -273,7 +273,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Recursive()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -305,7 +305,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal("foo", actual.Contained.SomeText);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Struct()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -328,7 +328,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal("foo", actual.SomeText);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Array()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -366,7 +366,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/859")]
         public void Name_translation()
         {
@@ -447,7 +447,7 @@ CREATE TYPE address AS
 
         #region Table as Composite
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/990")]
         public void Table_as_composite_not_supported_by_default()
         {
@@ -460,7 +460,7 @@ CREATE TYPE address AS
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/990")]
         public void Table_as_composite()
         {
@@ -480,7 +480,7 @@ CREATE TYPE address AS
             Assert.Equal(8, value.Foo);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1267")]
         public void Table_as_composite_with_delete_columns()
         {
@@ -502,7 +502,7 @@ CREATE TYPE address AS
             Assert.Equal(8, value.Foo);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2668")]
         public void Table_composites_not_loaded_if_not_requested()
         {
@@ -523,7 +523,7 @@ CREATE TYPE address AS
 
         #endregion Table as Composite
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1125")]
         public void Nullable_property_in_class_composite()
         {
@@ -549,7 +549,7 @@ CREATE TYPE address AS
             Assert.Null(reader.GetFieldValue<ClassWithNullableProperty>(1).Foo);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1125")]
         public void Nullable_property_in_struct_composite()
         {
@@ -585,7 +585,7 @@ CREATE TYPE address AS
             public int? Foo { get; set; }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1168")]
         public void With_schema()
         {
@@ -616,7 +616,7 @@ CREATE TYPE address AS
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1168")]
         public void In_different_schemas()
         {
@@ -667,7 +667,7 @@ CREATE TYPE address AS
         class Composite2 { public int Bar { get; set; } }
         class Composite3 { public int Bar { get; set; } }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1612")]
         public void Local_mapping_do_not_leak()
         {

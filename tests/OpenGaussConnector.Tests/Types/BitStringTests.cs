@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests.Types
     /// </remarks>
     public abstract class BitStringTests : MultiplexingTestBase
     {
-        [SkippableTheory]
+        [Theory]
         [InlineData("1011011000101111010110101101011011")]
         [InlineData(// 34 bits
         "10110110")]
@@ -53,7 +53,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Long()
         {
             using var conn = await OpenConnectionAsync();
@@ -64,7 +64,7 @@ namespace OpenGaussConnector.Tests.Types
             await Roundtrip_BitArray(new string(chars));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(15)]
         [InlineData(0)]
         public async Task Roundtrip_BitVector32(int bits)
@@ -79,7 +79,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, reader.GetFieldValue<BitVector32>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BitVector32_too_long()
         {
             using var conn = await OpenConnectionAsync();
@@ -95,7 +95,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Single_bit()
         {
             using var conn = await OpenConnectionAsync();
@@ -114,7 +114,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(bool), reader.GetFieldType(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Bitstring_with_multiple_bits_as_bool_throws()
         {
             using var conn = await OpenConnectionAsync();
@@ -132,7 +132,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Array()
         {
             using var conn = await OpenConnectionAsync();
@@ -149,7 +149,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(Array), reader.GetFieldType(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Array_of_single_bits()
         {
             using var conn = await OpenConnectionAsync();
@@ -166,7 +166,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(Array), reader.GetFieldType(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Validation()
         {
             using var conn = await OpenConnectionAsync();
@@ -183,7 +183,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, await conn.ExecuteScalarAsync("SELECT 8"));
         }
 
-        [SkippableFact(Timeout = 3000)]
+        [Fact(Timeout = 3000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2766")]
         public async Task Sequential_read_of_oversized_bit_array()
         {
@@ -201,7 +201,7 @@ namespace OpenGaussConnector.Tests.Types
 
         // TODO: Bring this test back
 #if FIX
-                [SkippableTheory]
+                [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task Bitstring(bool prepareCommand)

@@ -18,7 +18,7 @@ namespace OpenGaussConnector.Tests
     {
         #region Issue 2257
 
-        [SkippableFact]
+        [Fact]
         public async Task Issue2257()
         {
             await using var conn = await OpenConnectionAsync();
@@ -55,7 +55,7 @@ namespace OpenGaussConnector.Tests
 
         #region Raw
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task Raw_binary_roundtrip(bool async)
@@ -120,7 +120,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(iterations, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Dispose_in_middle_of_raw_binary_export()
         {
             using var conn = await OpenConnectionAsync();
@@ -139,7 +139,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Dispose_in_middle_of_raw_binary_import()
         {
             using var conn = await OpenConnectionAsync();
@@ -156,7 +156,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cancel_raw_binary_import()
         {
             using var conn = await OpenConnectionAsync();
@@ -173,7 +173,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Import_large_value_raw()
         {
             using var conn = await OpenConnectionAsync();
@@ -212,7 +212,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_table_definition_raw_binary_copy()
         {
@@ -226,12 +226,12 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_format_raw_binary_copy()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
             using (var conn = await OpenConnectionAsync())
             {
                 await using var _ = await CreateTempTable(conn, "blob BYTEA", out var table);
@@ -307,7 +307,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cancel_binary_import()
         {
             using var conn = await OpenConnectionAsync();
@@ -323,7 +323,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/657")]
         public async Task Import_bytea()
         {
@@ -343,7 +343,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data, await conn.ExecuteScalarAsync($"SELECT field FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Import_string_array()
         {
             using var conn = await OpenConnectionAsync();
@@ -361,7 +361,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data, await conn.ExecuteScalarAsync($"SELECT field FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/816")]
         public async Task Import_string_with_buffer_length()
         {
@@ -379,7 +379,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(data, await conn.ExecuteScalarAsync($"SELECT field FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/662")]
         public async Task Import_direct_buffer()
         {
@@ -396,7 +396,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             writer.Write(data);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_table_definition_binary_import()
         {
@@ -407,19 +407,19 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_format_binary_import()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "blob BYTEA", out var table);
             Assert.Throws<ArgumentException>(() => conn.BeginBinaryImport($"COPY {table} (blob) FROM STDIN"));
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_table_definition_binary_export()
         {
@@ -430,19 +430,19 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_format_binary_export()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "blob BYTEA", out var table);
             Assert.Throws<ArgumentException>(() => conn.BeginBinaryExport($"COPY {table} (blob) TO STDOUT"));
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact(Skip = "Unreliable")]
+        [Fact(Skip = "Unreliable")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/661")]
         public async Task Unexpected_exception_binary_import()
         {
@@ -472,7 +472,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 8)");
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact(Skip = "Explicit")]
+        [Fact(Skip = "Explicit")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/657")]
         public async Task Import_bytea_massive()
         {
@@ -568,7 +568,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
         public async Task Enum()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: connection-specific mapping");
+                Assert.Skip( "Multiplexing: connection-specific mapping");
 
             using var conn = await OpenConnectionAsync();
             await conn.ExecuteNonQueryAsync("CREATE TYPE pg_temp.mood AS ENUM ('sad', 'ok', 'happy')");
@@ -618,7 +618,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             Assert.Throws<InvalidCastException>(() => exporter.Read<int>());
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1440")]
         public async Task Error_during_import()
         {
@@ -638,7 +638,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Import_cannot_write_after_commit()
         {
             using var conn = await OpenConnectionAsync();
@@ -659,7 +659,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Import_commit_in_middle_of_row()
         {
             using var conn = await OpenConnectionAsync();
@@ -682,7 +682,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Import_exception_does_not_commit()
         {
             using var conn = await OpenConnectionAsync();
@@ -701,7 +701,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2347")]
         public async Task Write_column_out_of_bounds_throws()
         {
@@ -731,7 +731,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             Assert.Throws<InvalidOperationException>(() => writer.WriteRow("Hello", 8, "I should not be here"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cancel_raw_binary_export_when_not_consumed_and_then_Dispose()
         {
             await using var conn = await OpenConnectionAsync();
@@ -761,7 +761,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
 
         #region Text
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task Text_import(bool async)
@@ -795,7 +795,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(iterations, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table} WHERE field_int4=1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cancel_text_import()
         {
             using var conn = await OpenConnectionAsync();
@@ -807,7 +807,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Text_import_empty()
         {
             using var conn = await OpenConnectionAsync();
@@ -819,7 +819,7 @@ INSERT INTO {table} (bits, bitarray) VALUES (B'101', ARRAY[B'101', B'111'])");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task Text_export(bool async)
@@ -850,7 +850,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             await conn.ExecuteNonQueryAsync($"TRUNCATE {table}");
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task Text_import_csv(bool async)
@@ -877,7 +877,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             Assert.False(await reader.ReadAsync());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task Text_export_csv(bool async)
@@ -900,7 +900,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Dispose_in_middle_of_text_export()
         {
             using var conn = await OpenConnectionAsync();
@@ -915,55 +915,55 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_table_definition_text_import()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
             using var conn = await OpenConnectionAsync();
             Assert.Throws<PostgresException>(() => conn.BeginTextImport("COPY table_is_not_exist (blob) FROM STDIN"));
             Assert.Equal(ConnectionState.Open, conn.FullState);
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_format_text_import()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "blob BYTEA", out var table);
             Assert.Throws<Exception>(() => conn.BeginTextImport($"COPY {table} (blob) FROM STDIN BINARY"));
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_table_definition_text_export()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
             using var conn = await OpenConnectionAsync();
             Assert.Throws<PostgresException>(() => conn.BeginTextExport("COPY table_is_not_exist (blob) TO STDOUT"));
             Assert.Equal(ConnectionState.Open, conn.FullState);
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2330")]
         public async Task Wrong_format_text_export()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "blob BYTEA", out var table);
             Assert.Throws<Exception>(() => conn.BeginTextExport($"COPY {table} (blob) TO STDOUT BINARY"));
             Assert.Equal(ConnectionState.Broken, conn.FullState);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cancel_text_export_when_not_consumed_and_then_Dispose()
         {
             await using var conn = await OpenConnectionAsync();
@@ -980,7 +980,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
 
         #region Other
 
-        [SkippableFact]
+        [Fact]
         public async Task Prepended_messages()
         {
             using var conn = await OpenConnectionAsync();
@@ -988,7 +988,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             await Text_import(async: false);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Undefined_table_throws()
         {
             using var conn = await OpenConnectionAsync();
@@ -999,7 +999,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/621")]
         public async Task Close_during_copy_throws()
         {
@@ -1041,7 +1041,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/994")]
         public async Task Non_ascii_column_name()
         {
@@ -1050,7 +1050,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             using (conn.BeginBinaryImport($"COPY {table} (non_ascii_éè) FROM STDIN BINARY")) { }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://stackoverflow.com/questions/37431054/08p01-insufficient-data-left-in-message-for-nullable-datetime/37431464")]
         public async Task Write_null_values()
         {
@@ -1076,7 +1076,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_different_types()
         {
             using var conn = await OpenConnectionAsync();
@@ -1096,7 +1096,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Within_transaction()
         {
             using var conn = await OpenConnectionAsync();
@@ -1137,7 +1137,7 @@ INSERT INTO {table} (field_text, field_int4) VALUES ('HELLO', 1)");
         }
 
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4199")]
         public async Task Copy_is_not_supported_in_regular_command_execution()
         {

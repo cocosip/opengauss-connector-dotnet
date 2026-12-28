@@ -15,7 +15,7 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class CompatibilityModeTests
     {
-        [SkippableFact]
+        [Fact]
         public void Defaults_to_Auto_and_keeps_it_out_of_the_connection_string()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "h" };
@@ -27,7 +27,7 @@ namespace OpenGaussConnector.Tests
             Assert.DoesNotContain("CompatibilityMode", builder.ConnectionString);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("Auto", OpenGaussCompatibilityMode.Auto)]
         [InlineData("auto", OpenGaussCompatibilityMode.Auto)]
         [InlineData("PG", OpenGaussCompatibilityMode.PG)]
@@ -47,7 +47,7 @@ namespace OpenGaussConnector.Tests
                 Assert.Contains("CompatibilityMode=" + expected, builder.ConnectionString);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Connection_string_round_trips_an_explicit_mode()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "h", CompatibilityMode = OpenGaussCompatibilityMode.B };
@@ -56,7 +56,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussCompatibilityMode.B, new OpenGaussConnectionStringBuilder(builder.ConnectionString).CompatibilityMode);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("M")]
         [InlineData("not-a-mode")]
         public void Connection_string_rejects_an_unknown_mode(string text)
@@ -64,7 +64,7 @@ namespace OpenGaussConnector.Tests
             var __ex = Assert.Throws<ArgumentException>(() => new OpenGaussConnectionStringBuilder("Host=h;CompatibilityMode=" + text));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("PG", OpenGaussCompatibilityMode.PG)]
         [InlineData("pg", OpenGaussCompatibilityMode.PG)]
         [InlineData("A", OpenGaussCompatibilityMode.A)]
@@ -78,7 +78,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(expected, mode);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(null)]
         [InlineData("")]
         [InlineData("M")]
@@ -86,7 +86,7 @@ namespace OpenGaussConnector.Tests
         public void Unknown_server_mode_is_not_guessed(string? text)
     => Assert.False(OpenGaussServerVersion.TryParseCompatibilityMode(text, out _));
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("PG", OpenGaussCompatibilityMode.Auto, OpenGaussCompatibilityMode.PG)]
         [InlineData("B", OpenGaussCompatibilityMode.Auto, OpenGaussCompatibilityMode.B)]
         [InlineData("A", OpenGaussCompatibilityMode.A, OpenGaussCompatibilityMode.A)]
@@ -102,7 +102,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(expected, OpenGaussServerVersion.ResolveCompatibilityMode(settings, database, 0));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("PG", OpenGaussCompatibilityMode.A)]
         [InlineData("A", OpenGaussCompatibilityMode.B)]
         [InlineData("ORA", OpenGaussCompatibilityMode.B)]
@@ -118,7 +118,7 @@ namespace OpenGaussConnector.Tests
             Assert.Contains(reported, ex.Message);
         }
 
-        [SkippableFact]
+        [Fact]
         public void B_mode_passes_question_mark_sql_through_and_binds_parameters_in_order()
         {
             var first = new OpenGaussParameter("@user_variable", 40);
@@ -137,7 +137,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new[] { first, second }, batch.PositionalParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void PG_mode_still_rewrites_named_parameters_to_dollar_placeholders()
         {
             var parameter = new OpenGaussParameter("@p", 42);
@@ -153,7 +153,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new[] { parameter }, batch.PositionalParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void B_mode_without_question_mark_keeps_named_parameter_rewriting()
         {
             var parameter = new OpenGaussParameter("@p", 42);
@@ -169,7 +169,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new[] { parameter }, batch.PositionalParameters);
         }
 
-        [SkippableFact]
+        [Fact]
         public void B_mode_ignores_a_question_mark_inside_a_string_literal()
         {
             var parameter = new OpenGaussParameter("@p", 42);
@@ -185,7 +185,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new[] { parameter }, batch.PositionalParameters);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("SELECT ?", true)]
         [InlineData("SELECT 1; SELECT ?", true)]
         [InlineData("SELECT $1", false)]
@@ -199,7 +199,7 @@ namespace OpenGaussConnector.Tests
         public void Question_mark_scanner_ignores_literals_and_comments(string sql, bool expected)
     => Assert.Equal(expected, SqlQueryParser.ContainsQuestionMarkPlaceholder(sql, standardConformingStrings: true));
 
-        [SkippableFact]
+        [Fact]
         public void Parameter_clone_preserves_the_mode_snapshot()
         {
             var parameter = new OpenGaussParameter("p", 1) { CompatibilityMode = OpenGaussCompatibilityMode.B };

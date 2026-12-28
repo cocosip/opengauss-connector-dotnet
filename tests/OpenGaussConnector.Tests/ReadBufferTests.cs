@@ -11,7 +11,7 @@ namespace OpenGaussConnector.Tests
     public class ReadBufferTests
      : IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void Skip()
         {
             for (byte i = 0; i < 50; i++)
@@ -28,7 +28,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(39, ReadBuffer.ReadByte());
         }
 
-        [SkippableFact]
+        [Fact]
         public void ReadSingle()
         {
             const float expected = 8.7f;
@@ -40,7 +40,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(expected, ReadBuffer.ReadSingle());
         }
 
-        [SkippableFact]
+        [Fact]
         public void ReadDouble()
         {
             const double expected = 8.7;
@@ -52,7 +52,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(expected, ReadBuffer.ReadDouble());
         }
 
-        [SkippableFact]
+        [Fact]
         public void ReadNullTerminatedString_buffered_only()
         {
             Writer
@@ -67,7 +67,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("bar", ReadBuffer.ReadNullTerminatedString());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ReadNullTerminatedString_with_io()
         {
             Writer.Write(PGUtil.UTF8Encoding.GetBytes(new string("Chunked ")));
@@ -176,15 +176,15 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             SetUp();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

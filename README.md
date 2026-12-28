@@ -245,6 +245,9 @@ dotnet build OpenGaussConnector.slnx -c Release --no-restore
 and `net10.0` without a database. `Verify-Packages.ps1` packs the seven packages and consumes each asset
 group; with `OPENGAUSS_TEST_DB` set it also runs the live package smoke tests.
 
+The test projects use xUnit v3 with the Microsoft Testing Platform runner; `global.json` selects that
+runner for `dotnet test`.
+
 Plain `dotnet test OpenGaussConnector.slnx` follows the same rule when neither `OPENGAUSS_TEST_DB` nor
 `NPGSQL_TEST_DB` is configured: it runs only the offline fixtures and selects no tests from the
 server-only projects, so a checkout without a database passes without configuration. Set either variable
@@ -280,7 +283,8 @@ the default thread-pool mode skips the two notification receive cases and the re
 run before anything is packed. Release notes are generated from `eng/New-ReleaseNotes.ps1` and `eng/release.json`
 into the package artifact. Publishing uses NuGet trusted publishing: the workflow exchanges a GitHub OIDC
 token for a short-lived key, so no long-lived API key is stored. See [docs/ci-cd.md](docs/ci-cd.md) for the
-full flow, shared scripts and release steps. CI uses the .NET 10 SDK line; no `global.json` pins a version.
+full flow, shared scripts and release steps. CI uses the .NET 10 SDK line; `global.json` only selects the
+Microsoft Testing Platform test runner and does not pin an SDK version.
 
 Tests that need a live server are not part of the pipeline because the runners have no openGauss instance;
 run them locally with `OPENGAUSS_TEST_DB` as shown above.

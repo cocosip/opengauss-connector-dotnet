@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests.Types
     /// </remarks>
     public abstract class TextTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Roundtrip()
         {
             using var conn = await OpenConnectionAsync();
@@ -59,7 +59,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(CommandBehavior.Default)]
         [InlineData(CommandBehavior.SequentialAccess)]
         public async Task Long(CommandBehavior behavior)
@@ -99,7 +99,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Truncate()
         {
             const string data = "SomeText";
@@ -141,7 +141,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("Varchar")]
         [InlineData("Name")]
         public async Task Aliased_postgres_types(string typename)
@@ -156,7 +156,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(DbType.AnsiString)]
         [InlineData(DbType.AnsiStringFixedLength)]
         public async Task Aliased_DbTypes(DbType dbType)
@@ -167,7 +167,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("SomeString", await command.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Fixed_length_DbTypes_bind_as_character()
         {
             using var conn = await OpenConnectionAsync();
@@ -183,7 +183,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataTypeName_modifiers_resolve_to_the_base_handler()
         {
             using var conn = await OpenConnectionAsync();
@@ -217,7 +217,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Invalid_DataTypeName_throws_NotSupportedException()
         {
             using var conn = await OpenConnectionAsync();
@@ -232,7 +232,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Internal_char()
         {
             using var conn = await OpenConnectionAsync();
@@ -263,7 +263,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Char()
         {
             var expected = 'f';
@@ -301,7 +301,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Xml()
         {
             await using var conn = await OpenConnectionAsync();

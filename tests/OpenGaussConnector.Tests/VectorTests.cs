@@ -6,7 +6,7 @@ namespace OpenGaussConnector.Tests
 {
     public class VectorTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Reads_vector_types()
         {
             using var conn = OpenConnection();
@@ -24,7 +24,7 @@ namespace OpenGaussConnector.Tests
             Assert.IsAssignableFrom<float[]>(reader.GetValue(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Writes_vector_parameters()
         {
             using var conn = OpenConnection();
@@ -50,7 +50,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new OpenGaussSparseVector(5, new[] { 1, 4 }, new[] { 2f, 3f }), reader.GetFieldValue<OpenGaussSparseVector>(2));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Sparse_vector_roundtrips_text()
         {
             var vector = new OpenGaussSparseVector(5, new[] { 1, 3 }, new[] { 1.5f, 2.5f });

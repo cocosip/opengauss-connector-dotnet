@@ -10,7 +10,7 @@ namespace OpenGaussConnector.Tests.Types
     public abstract class HstoreTests : MultiplexingTestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public async Task Basic()
         {
             using var conn = await OpenConnectionAsync();
@@ -35,7 +35,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty()
         {
             using var conn = await OpenConnectionAsync();
@@ -56,7 +56,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ImmutableDictionary()
         {
             using var conn = await OpenConnectionAsync();
@@ -90,14 +90,14 @@ namespace OpenGaussConnector.Tests.Types
 
         public HstoreTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
 
-        public async Task InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
             await SetUp();
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
     public class HstoreTests_Case0 : HstoreTests

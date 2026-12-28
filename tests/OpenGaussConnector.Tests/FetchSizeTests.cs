@@ -9,7 +9,7 @@ namespace OpenGaussConnector.Tests
 {
     public class FetchSizeTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task FetchSize_resumes_suspended_portals_until_the_result_set_ends()
         {
             await using var conn = await OpenConnectionAsync();
@@ -32,7 +32,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await check.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Disposing_a_partially_read_fetch_size_reader_drains_the_portal()
         {
             await using var conn = await OpenConnectionAsync();
@@ -49,7 +49,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await check.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task FetchSize_works_with_sequential_access()
         {
             await using var conn = await OpenConnectionAsync();
@@ -64,7 +64,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }, values);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public async Task Batch_FetchSize_streams_each_result_set(bool multiplexing)
@@ -91,7 +91,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(await reader.NextResultAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public void FetchSize_rejects_negative_values()
         {
             using var cmd = new OpenGaussCommand();

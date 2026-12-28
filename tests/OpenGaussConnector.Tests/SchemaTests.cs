@@ -27,7 +27,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task No_parameter()
         {
             using var conn = OpenConnection();
@@ -44,7 +44,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equivalent(collections2, collections1);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Case_insensitive_collection_name()
         {
             using var conn = OpenConnection();
@@ -98,7 +98,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equivalent(collections7, collections1);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataSourceInformation()
         {
             using var conn = OpenConnection();
@@ -123,7 +123,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("some_identifier", Regex.Match("\"some_identifier\"", (string)row["QuotedIdentifierPattern"]).Groups[1].Value);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataTypes()
         {
             using var conn = OpenConnection();
@@ -211,7 +211,7 @@ namespace OpenGaussConnector.Tests
 
         class TestComposite { public int A { get; set; } }
 
-        [SkippableFact]
+        [Fact]
         public async Task Columns_identity_generated_and_comment()
         {
             using var conn = OpenConnection();
@@ -251,7 +251,7 @@ CREATE TABLE {table} (
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Extensions()
         {
             using var conn = OpenConnection();
@@ -265,7 +265,7 @@ CREATE TABLE {table} (
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("pg_catalog", restricted.Rows[0]["extension_schema"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Users_and_Databases()
         {
             using var conn = OpenConnection();
@@ -282,7 +282,7 @@ CREATE TABLE {table} (
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(conn.Database, restricted.Rows[0]["database_name"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Sequences()
         {
             using var conn = OpenConnection();
@@ -314,7 +314,7 @@ CREATE TABLE {table} (
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Restrictions()
         {
             using var conn = OpenConnection();
@@ -322,7 +322,7 @@ CREATE TABLE {table} (
             Assert.True(restrictions.Rows.Count > 0);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ReservedWords()
         {
             using var conn = OpenConnection();
@@ -330,7 +330,7 @@ CREATE TABLE {table} (
             Assert.True(reservedWords.Rows.Count > 0);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ForeignKeys()
         {
             using var conn = OpenConnection();
@@ -338,7 +338,7 @@ CREATE TABLE {table} (
             Assert.NotNull(dt);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ParameterMarkerFormat()
         {
             using var conn = OpenConnection();
@@ -389,7 +389,7 @@ CREATE TABLE {table} (
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1831")]
         public async Task No_system_tables()
         {
@@ -416,7 +416,7 @@ CREATE TABLE {table} (
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task GetSchema_with_restrictions()
         {
             // We can't use temporary tables because GetSchema filters out that in WHERE clause.
@@ -461,7 +461,7 @@ CREATE TABLE {table} (
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Primary_key()
         {
             using var conn = OpenConnection();
@@ -486,7 +486,7 @@ ALTER TABLE primary_key_data ADD PRIMARY KEY (id);");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Primary_key_composite()
         {
             using var conn = OpenConnection();
@@ -514,7 +514,7 @@ ALTER TABLE data ADD PRIMARY KEY (id1, id2);");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Unique_constraint()
         {
             using var conn = OpenConnection();
@@ -534,7 +534,7 @@ ALTER TABLE data ADD UNIQUE (f1, f2);");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Unique_index_composite()
         {
             using var conn = OpenConnection();

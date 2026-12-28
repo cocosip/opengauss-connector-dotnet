@@ -8,7 +8,7 @@ namespace OpenGaussConnector.Tests
     public class PoolManagerTests : TestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void With_canonical_connection_string()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString).ToString();
@@ -23,7 +23,7 @@ namespace OpenGaussConnector.Tests
         }
 
 #if DEBUG
-        [SkippableFact]
+        [Fact]
         public void Many_pools()
         {
             PoolManager.Reset();
@@ -40,7 +40,7 @@ namespace OpenGaussConnector.Tests
         }
 #endif
 
-        [SkippableFact]
+        [Fact]
         public void ClearAllPools()
         {
             using (OpenConnection()) { }
@@ -53,7 +53,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(0, pool.Statistics.Total);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ClearAllPools_with_busy()
         {
             ConnectorSource? pool;
@@ -75,16 +75,16 @@ namespace OpenGaussConnector.Tests
 
         public void Teardown() => PoolManager.Reset();
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             Setup();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             Teardown();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

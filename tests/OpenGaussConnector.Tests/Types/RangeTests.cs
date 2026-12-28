@@ -15,11 +15,11 @@ namespace OpenGaussConnector.Tests.Types
     abstract public class RangeTests : MultiplexingTestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public async Task Range_resolution()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -75,7 +75,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Range()
         {
             using var conn = await OpenConnectionAsync();
@@ -98,11 +98,11 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("(,10)", reader[3].ToString());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Range_with_long_subtype()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             await conn.ExecuteNonQueryAsync("CREATE TYPE pg_temp.textrange AS RANGE(subtype=text)");
@@ -122,7 +122,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, reader[0]);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Equality_finite()
         {
             var r1 = new OpenGaussRange<int>(0, true, false, 1, false, false);
@@ -148,7 +148,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.False(r3 == r4);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Equality_infinite()
         {
             var r1 = new OpenGaussRange<int>(0, false, true, 1, false, false);
@@ -171,7 +171,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.False(r3 == r4);
         }
 
-        [SkippableFact]
+        [Fact]
         public void GetHashCode_value_types()
         {
             OpenGaussRange<int> a = default;
@@ -186,7 +186,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.NotEqual(b.GetHashCode(), c.GetHashCode());
         }
 
-        [SkippableFact]
+        [Fact]
         public void GetHashCode_reference_types()
         {
             OpenGaussRange<string> a = default;
@@ -201,7 +201,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.NotEqual(b.GetHashCode(), c.GetHashCode());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task TimestampTz_range_with_DateTimeOffset()
         {
             // The default CLR mapping for timestamptz is DateTime, but it also supports DateTimeOffset.
@@ -228,7 +228,7 @@ namespace OpenGaussConnector.Tests.Types
 
         #region ParseTests
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(DateTimeRangeTheoryData))]
         public void Roundtrip_DateTime_ranges_through_ToString_and_Parse(OpenGaussRange<DateTime> input)
         {
@@ -237,7 +237,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(input, result);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("empty")]
         [InlineData("EMPTY")]
         [InlineData("  EmPtY  ")]
@@ -247,7 +247,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(OpenGaussRange<int>.Empty, result);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("(0,1)")]
         [InlineData("(0,1]")]
         [InlineData("[0,1)")]
@@ -259,7 +259,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(input.Replace(" ", null), result.ToString());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("(1,1)", "empty")]
         [InlineData("[1,1)", "empty")]
         [InlineData("[,1]", "(,1]")]
@@ -279,7 +279,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(normalized, result.ToString());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("(1,1)", "empty")]
         [InlineData("[1,1)", "empty")]
         [InlineData("[,1]", "(,1]")]
@@ -299,7 +299,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(normalized, result.ToString());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("(a,a)", "empty")]
         [InlineData("[a,a)", "empty")]
         [InlineData("[a,a]", "[a,a]")]
@@ -310,7 +310,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(normalized, result.ToString());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("(one,two)")]
         public void Roundtrip_string_ranges_through_ToString_and_Parse2(string input)
         {
@@ -318,7 +318,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(input, result.ToString());
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("0, 1)")]
         [InlineData("(0 1)")]
         [InlineData("(0, 1")]
@@ -326,7 +326,7 @@ namespace OpenGaussConnector.Tests.Types
         public void Parse_malformed_range_throws(string input)
     => Assert.Throws<FormatException>(() => OpenGaussRange<int>.Parse(input));
 
-        [SkippableFact]
+        [Fact]
         public void TypeConverter()
         {
             // Arrange
@@ -412,14 +412,14 @@ namespace OpenGaussConnector.Tests.Types
 
         public RangeTests(MultiplexingMode multiplexingMode) : base(multiplexingMode) { }
 
-        public async Task InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
             await OneTimeSetUp();
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
     public class RangeTests_Case0 : RangeTests

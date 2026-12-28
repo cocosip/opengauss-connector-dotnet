@@ -12,7 +12,7 @@ namespace OpenGaussConnector.Tests
 
     public class AutoPrepareTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Basic()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -48,7 +48,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Recycle()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -95,7 +95,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Persist()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -136,7 +136,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Positional_parameter()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -162,7 +162,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(cmd.IsPrepared);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Promote_auto_to_explicit()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -191,7 +191,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Candidate_eject()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -236,7 +236,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void One_command_same_sql_twice()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -254,7 +254,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Across_close_open_different_connector()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -281,7 +281,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnection.ClearPool(conn1);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Unprepare_all()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -299,7 +299,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar(CountPreparedStatements));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Overloaded_sql()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -330,7 +330,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Derive_parameters_for_auto_prepared_statement()
         {
             const string query = "SELECT @p::integer";
@@ -364,7 +364,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2644")]
         public void Row_description_properly_cloned()
         {
@@ -386,7 +386,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3106")]
         public async Task Dont_auto_prepare_more_than_max_statements_in_batch()
         {
@@ -406,7 +406,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3106")]
         public async Task Dont_auto_prepare_more_than_max_statements_in_batch_random()
         {
@@ -426,7 +426,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Replace_and_execute_within_same_batch()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -452,7 +452,7 @@ SELECT COUNT(*) FROM pg_prepared_statements
     WHERE statement NOT LIKE '%pg_prepared_statements%'
     AND statement NOT LIKE '%pg_type%'";
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2665")]
         public void Auto_prepared_command_failure()
         {
@@ -483,7 +483,7 @@ SELECT COUNT(*) FROM pg_prepared_statements
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3002")]
         public void Replace_with_bad_sql()
         {
@@ -523,7 +523,7 @@ SELECT COUNT(*) FROM pg_prepared_statements
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, conn.ExecuteScalar("SELECT 2"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4082")]
         public void Batch_statement_execution_error_cleanup()
         {

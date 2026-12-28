@@ -15,7 +15,7 @@ namespace OpenGaussConnector.Tests
 {
     public abstract class TransactionTests : MultiplexingTestBase
     {
-        [SkippableTheory]
+        [Theory]
         [InlineData(PrepareOrNot.NotPrepared)]
         [InlineData(PrepareOrNot.Prepared)]
         public async Task Commit(PrepareOrNot prepare)
@@ -46,7 +46,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(PrepareOrNot.NotPrepared)]
         [InlineData(PrepareOrNot.Prepared)]
         public async Task CommitAsync(PrepareOrNot prepare)
@@ -77,7 +77,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(PrepareOrNot.NotPrepared)]
         [InlineData(PrepareOrNot.Prepared)]
         public async Task Rollback(PrepareOrNot prepare)
@@ -108,7 +108,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(PrepareOrNot.NotPrepared)]
         [InlineData(PrepareOrNot.Prepared)]
         public async Task RollbackAsync(PrepareOrNot prepare)
@@ -139,7 +139,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Rollback_on_Dispose()
         {
             await using var conn = await OpenConnectionAsync();
@@ -152,7 +152,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Rollback_on_Close()
         {
             await using var conn1 = await OpenConnectionAsync();
@@ -167,7 +167,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn1.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Rollback_failed()
         {
             await using var conn = await OpenConnectionAsync();
@@ -184,21 +184,21 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_commit()
         {
             await using var conn = await OpenConnectionAsync();
             await conn.BeginTransaction().CommitAsync();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_rollback()
         {
             await using var conn = await OpenConnectionAsync();
             await conn.BeginTransaction().RollbackAsync();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_Dispose()
         {
             using var _ = CreateTempPool(ConnectionString, out var connString);
@@ -218,7 +218,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(IsolationLevel.ReadCommitted, "read committed")]
         [InlineData(IsolationLevel.ReadUncommitted, "read uncommitted")]
         [InlineData(IsolationLevel.RepeatableRead, "repeatable read")]
@@ -232,7 +232,7 @@ namespace OpenGaussConnector.Tests
             await tx.CommitAsync();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsolationLevel_Chaos_is_unsupported()
         {
             await using var conn = await OpenConnectionAsync();
@@ -242,7 +242,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Rollback_twice()
         {
             await using var conn = await OpenConnectionAsync();
@@ -254,7 +254,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/559")]
         public async Task Default_IsolationLevel()
         {
@@ -268,11 +268,11 @@ namespace OpenGaussConnector.Tests
             tx.Rollback();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Via_sql()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: not implemented");
+                Assert.Skip( "Multiplexing: not implemented");
 
             await using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "name TEXT", out var table);
@@ -292,7 +292,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Nested()
         {
             await using var conn = await OpenConnectionAsync();
@@ -303,7 +303,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Begin_transaction_on_closed_connection_throws()
         {
             using var conn = new OpenGaussConnection();
@@ -313,7 +313,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Rollback_failed_transaction_with_timeout()
         {
             await using var conn = await OpenConnectionAsync();
@@ -335,7 +335,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/363")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/184")]
         public async Task Failed_transaction_cannot_rollback_to_savepoint_with_custom_timeout()
@@ -358,7 +358,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/719")]
         public async Task Failed_transaction_on_close_with_custom_timeout()
         {
@@ -387,12 +387,12 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/555")]
         public async Task Transaction_on_recycled_connection()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing: fails");
+                Assert.Skip( "Multiplexing: fails");
 
             // Use application name to make sure we have our very own private connection pool
             await using var conn = new OpenGaussConnection(ConnectionString + $";Application Name={GetUniqueIdentifier(nameof(Transaction_on_recycled_connection))}");
@@ -407,7 +407,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnection.ClearPool(conn);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Savepoint()
         {
             await using var conn = await OpenConnectionAsync();
@@ -431,7 +431,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Savepoint_async()
         {
             await using var conn = await OpenConnectionAsync();
@@ -455,7 +455,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Savepoint_quoted()
         {
             await using var conn = await OpenConnectionAsync();
@@ -464,7 +464,7 @@ namespace OpenGaussConnector.Tests
             tx.Rollback("a;b");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Savepoint_quoted_special_names()
         {
             await using var conn = await OpenConnectionAsync();
@@ -479,7 +479,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Savepoint_backtick_name_contract()
         {
             await using var conn = await OpenConnectionAsync();
@@ -514,7 +514,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Savepoint_prepends()
         {
             await using var postmasterMock = PgPostmasterMock.Start(ConnectionString);
@@ -542,7 +542,7 @@ namespace OpenGaussConnector.Tests
             await pgMock.ExpectExtendedQuery();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/985")]
         public async Task IsCompleted_commit()
         {
@@ -556,7 +556,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(tx.IsCompleted);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/985")]
         public async Task IsCompleted_rollback()
         {
@@ -570,7 +570,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(tx.IsCompleted);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/985")]
         public async Task IsCompleted_rollback_failed()
         {
@@ -590,11 +590,11 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Transaction_not_supported()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Need to rethink/redo dummy transaction mode");
+                Assert.Skip( "Need to rethink/redo dummy transaction mode");
 
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -636,7 +636,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3248")]
         // More at #3254
         public async Task Bug3248_Dispose_transaction_Rollback()
@@ -658,7 +658,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(conn.Connector);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3248")]
         // More at #3254
         public async Task Bug3248_Dispose_connection_Rollback()
@@ -679,7 +679,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(conn.Connector);
         }
 
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3306")]
         [InlineData(true)]
         [InlineData(false)]
@@ -703,7 +703,7 @@ namespace OpenGaussConnector.Tests
             await conn.DisposeAsync();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/efcore.pg/issues/1593")]
         public async Task Access_connection_on_completed_transaction()
         {
@@ -713,7 +713,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(conn, tx.Connection);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Unbound_transaction_reuse()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -780,7 +780,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3686")]
         public async Task Bug3686()
         {
@@ -822,7 +822,7 @@ namespace OpenGaussConnector.Tests
 
         // Older tests
 
-        [SkippableFact]
+        [Fact]
         public void Bug184_Rollback_fails_on_aborted_transaction()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString);

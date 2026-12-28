@@ -11,7 +11,7 @@ namespace OpenGaussConnector.Tests.Types
     public class MultirangeTests : TestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public async Task Read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -32,7 +32,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(new OpenGaussRange<int>(9, true, false, 0, false, true), multirangeList[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write()
         {
             var multirangeArray = new OpenGaussRange<int>[]
@@ -65,7 +65,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_nummultirange()
         {
             var multirangeArray = new OpenGaussRange<decimal>[]
@@ -98,7 +98,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_Datemultirange()
         {
             await using var conn = await OpenConnectionAsync();
@@ -131,7 +131,7 @@ namespace OpenGaussConnector.Tests.Types
 #endif
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_Datemultirange_DateOnly()
         {
             var multirangeArray = new OpenGaussRange<DateOnly>[]
@@ -164,7 +164,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_Datemultirange_DateTime()
         {
             var multirangeArray = new OpenGaussRange<DateTime>[]
@@ -199,14 +199,14 @@ namespace OpenGaussConnector.Tests.Types
             MinimumPgVersion(conn, "14.0", "Multirange types were introduced in PostgreSQL 14");
         }
 
-        public async Task InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
             await Setup();
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

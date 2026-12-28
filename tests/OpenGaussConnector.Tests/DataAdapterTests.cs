@@ -10,7 +10,7 @@ namespace OpenGaussConnector.Tests
 {
     public class DataAdapterTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task DataAdapter_SelectCommand()
         {
             using var conn = await OpenConnectionAsync();
@@ -22,7 +22,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapter.xml");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataAdapter_OpenGaussCommand_in_constructor()
         {
             using var conn = await OpenConnectionAsync();
@@ -34,7 +34,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapterOpenGaussConnectionConstructor.xml");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataAdapter_string_command_in_constructor()
         {
             using var conn = await OpenConnectionAsync();
@@ -44,7 +44,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapterStringOpenGaussConnectionConstructor.xml");
         }
 
-        [SkippableFact]
+        [Fact]
         public void DataAdapter_connection_string_in_constructor()
         {
             var da = new OpenGaussDataAdapter("SELECT 1", ConnectionString);
@@ -53,7 +53,7 @@ namespace OpenGaussConnector.Tests
             //ds.WriteXml("TestUseDataAdapterStringStringConstructor.xml");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Insert_with_DataSet()
         {
             using var conn = await OpenConnectionAsync();
@@ -98,7 +98,7 @@ namespace OpenGaussConnector.Tests
             dr2.Close();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataAdapter_update_return_value()
         {
             using var conn = await OpenConnectionAsync();
@@ -141,7 +141,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(2, daupdate);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataAdapter_update_return_value2()
         {
             using var conn = await OpenConnectionAsync();
@@ -168,7 +168,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<DBConcurrencyException>(() => da.Update(ds));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Fill_with_empty_resultset()
         {
             using var conn = await OpenConnectionAsync();
@@ -187,7 +187,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("field_numeric", ds.Tables[0].Columns[3].ColumnName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Fill_add_with_key()
         {
             using var conn = await OpenConnectionAsync();
@@ -237,7 +237,7 @@ field_numeric NUMERIC", out var table);
             Assert.False(field_numeric.Unique);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Fill_add_columns()
         {
             using var conn = await OpenConnectionAsync();
@@ -271,7 +271,7 @@ field_numeric NUMERIC", out var table);
             Assert.Equal(3, field_numeric.Ordinal);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Update_letting_null_field_falue()
         {
             using var conn = await OpenConnectionAsync();
@@ -319,7 +319,7 @@ field_numeric NUMERIC", out var table);
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, dr2["field_int2"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Fill_with_duplicate_column_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -330,7 +330,7 @@ field_numeric NUMERIC", out var table);
             da.Fill(ds);
         }
 
-        [SkippableFact]
+        [Fact]
         public Task Update_with_DataSet() => DoUpdateWithDataSet();
 
         public async Task DoUpdateWithDataSet()
@@ -365,7 +365,7 @@ field_numeric NUMERIC", out var table);
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, dr2["field_int2"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Insert_with_CommandBuilder_case_sensitive()
         {
             using var conn = await OpenConnectionAsync();
@@ -394,7 +394,7 @@ field_numeric NUMERIC", out var table);
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, dr2[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_as_TimeSpan()
         {
             using var conn = await OpenConnectionAsync();
@@ -417,7 +417,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             da.Fill(dt);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_as_TimeSpan2()
         {
             using var conn = await OpenConnectionAsync();
@@ -442,7 +442,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             da.Fill(dt);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataAdapter_command_access()
         {
             using var conn = await OpenConnectionAsync();
@@ -453,7 +453,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             Assert.NotNull(common.SelectCommand);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/179")]
         public async Task Auto_populate_adapter_commands()
         {
@@ -482,7 +482,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, await conn.ExecuteScalarAsync($"SELECT COUNT(*) FROM {table}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Command_builder_quoting()
         {
             var cb = new OpenGaussCommandBuilder();
@@ -492,7 +492,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             Assert.Equal(orig, cb.UnquoteIdentifier(quoted));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/397")]
         public async Task Get_UpdateCommand()
         {
@@ -520,7 +520,7 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
             da.Update(ds);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Load_DataTable()
         {
             using var conn = await OpenConnectionAsync();

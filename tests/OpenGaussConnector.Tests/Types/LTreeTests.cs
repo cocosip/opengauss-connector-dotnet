@@ -20,11 +20,11 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { "'Top.Science.Astronomy'::ltree", "Top.Science.Astronomy" }
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public Task Read(string query, string expected) => ReadCore(query, expected);
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public Task Write(string query, string expected) => WriteCore(query, expected);
 
@@ -35,14 +35,14 @@ namespace OpenGaussConnector.Tests.Types
             await TestUtil.EnsureExtensionAsync(conn, "ltree");
         }
 
-        public async Task InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
             await SetUp();
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
     public class LTreeTests_Case0 : LTreeTests

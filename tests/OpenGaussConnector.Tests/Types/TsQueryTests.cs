@@ -14,11 +14,11 @@ namespace OpenGaussConnector.Tests.Types
             useTypeName ? "tsquery" : null)
         { }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public Task Read(string query, OpenGaussTsQuery expected) => ReadCore(query, expected);
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public Task Write(string query, OpenGaussTsQuery expected) => WriteCore(query, expected);
 

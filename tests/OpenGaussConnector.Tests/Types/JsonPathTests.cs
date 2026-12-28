@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { "'$\"varname\"'", "$\"varname\"" },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Read(string query, string expected)
         {
@@ -25,7 +25,7 @@ namespace OpenGaussConnector.Tests.Types
             if (conn.OpenGaussVersion is null)
                 MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
             if (conn.CompatibilityMode == OpenGaussCompatibilityMode.A && query.Contains("\""))
-                Skip.If(true, "openGauss A mode rejects PostgreSQL quoted-member jsonpath syntax (22P02).");
+                Assert.Skip( "openGauss A mode rejects PostgreSQL quoted-member jsonpath syntax (22P02).");
 
             using var cmd = new OpenGaussCommand($"SELECT {query}::jsonpath", conn);
             using var rdr = await cmd.ExecuteReaderAsync();
@@ -35,7 +35,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, rdr.GetTextReader(0).ReadToEnd());
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Write(string query, string expected)
         {
@@ -43,7 +43,7 @@ namespace OpenGaussConnector.Tests.Types
             if (conn.OpenGaussVersion is null)
                 MinimumPgVersion(conn, "12.0", "The jsonpath type was introduced in PostgreSQL 12");
             if (conn.CompatibilityMode == OpenGaussCompatibilityMode.A && query.Contains("\""))
-                Skip.If(true, "openGauss A mode rejects PostgreSQL quoted-member jsonpath syntax (22P02).");
+                Assert.Skip( "openGauss A mode rejects PostgreSQL quoted-member jsonpath syntax (22P02).");
 
             using var cmd = new OpenGaussCommand($"SELECT 'Passed' WHERE @p::text = {query}::text", conn) { Parameters = { new OpenGaussParameter("p", OpenGaussDbType.JsonPath) { Value = expected } } };
             using var rdr = await cmd.ExecuteReaderAsync();

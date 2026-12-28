@@ -18,7 +18,7 @@ namespace OpenGaussConnector.Tests.Types
     /// </summary>
     public abstract class NumericTypeTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Int16()
         {
             using var conn = await OpenConnectionAsync();
@@ -55,7 +55,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Int32()
         {
             using var conn = await OpenConnectionAsync();
@@ -88,7 +88,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(OpenGaussDbType.Oid)]
         [InlineData(OpenGaussDbType.Cid)]
         public async Task UInt32(OpenGaussDbType opengaussDbType)
@@ -121,7 +121,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(ulong), reader.GetFieldType(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Int64()
         {
             using var conn = await OpenConnectionAsync();
@@ -152,7 +152,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Double()
         {
             using var conn = await OpenConnectionAsync();
@@ -175,7 +175,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(double.NaN)]
         [InlineData(double.PositiveInfinity)]
         [InlineData(double.NegativeInfinity)]
@@ -188,7 +188,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, actual);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Float()
         {
             const float expected = .123456F;
@@ -211,7 +211,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(double.NaN)]
         [InlineData(double.PositiveInfinity)]
         [InlineData(double.NegativeInfinity)]
@@ -224,7 +224,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, actual);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(OpenGaussDbType.Smallint, 1 + short.MaxValue)]
         [InlineData(OpenGaussDbType.Smallint, 1L + short.MaxValue)]
         [InlineData(OpenGaussDbType.Smallint, 1F + short.MaxValue)]
@@ -249,7 +249,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await conn.ExecuteScalarAsync("SELECT 1"));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData((byte)0, OpenGaussDbType.Smallint, 1D + byte.MaxValue)]
         [InlineData((sbyte)0, OpenGaussDbType.Smallint, 1D + sbyte.MaxValue)]
         [InlineData((byte)0, OpenGaussDbType.Integer, 1D + byte.MaxValue)]
@@ -284,7 +284,7 @@ namespace OpenGaussConnector.Tests.Types
 
         // Older tests
 
-        [SkippableFact]
+        [Fact]
         public async Task Double_without_prepared()
         {
             using var conn = await OpenConnectionAsync();
@@ -296,7 +296,7 @@ namespace OpenGaussConnector.Tests.Types
             TestUtil.AssertUlpsEqual(x, (double)valueReturned!, 100);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Money()
         {
             using var conn = await OpenConnectionAsync();

@@ -8,11 +8,11 @@ namespace OpenGaussConnector.Tests.Types
 {
     public abstract class DomainTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Domain_resolution()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -48,7 +48,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Domain()
         {
             using var conn = await OpenConnectionAsync();
@@ -57,11 +57,11 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("foo", await conn.ExecuteScalarAsync($"SELECT 'foo'::{type}"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Domain_in_composite()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             using var conn = await OpenConnectionAsync();
             await using var t1 = await GetTempTypeName(conn, out var domainType);

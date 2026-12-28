@@ -19,7 +19,7 @@ namespace OpenGaussConnector.Tests
     {
         #region Sequential reader bugs
 
-        [SkippableFact]
+        [Fact]
         public void SequentialNullCheckOnNonFirstField()
         {
             using var conn = OpenConnection();
@@ -29,7 +29,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(dr.IsDBNull(1));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1034")]
         public void SequentialSkipOverFirstRow()
         {
@@ -41,7 +41,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(2, reader.GetInt32(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public void SequentialConsumeWithNull()
         {
             using var conn = OpenConnection();
@@ -52,7 +52,7 @@ namespace OpenGaussConnector.Tests
 
         #endregion
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1210")]
         public void Many_parameters_with_mixed_FormatCode()
         {
@@ -77,7 +77,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1238")]
         public void Record_with_non_int_field()
         {
@@ -90,7 +90,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, record[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1450")]
         public void Bug1450()
         {
@@ -126,7 +126,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, conn.ExecuteScalar("SELECT COUNT(*) FROM data"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3600")]
         public async Task Bug3600()
         {
@@ -148,7 +148,7 @@ namespace OpenGaussConnector.Tests
             Assert.IsType<TimeoutException>(ex!.InnerException);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1497")]
         public void Bug1497()
         {
@@ -161,7 +161,7 @@ namespace OpenGaussConnector.Tests
             dt.Load(reader);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1558")]
         public void Bug1558()
         {
@@ -175,7 +175,7 @@ namespace OpenGaussConnector.Tests
             conn.Open();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Bug1695()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -195,7 +195,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(2, conn.ExecuteScalar("SELECT 2"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1700")]
         public void Bug1700()
         {
@@ -227,7 +227,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1964")]
         public void Bug1964()
         {
@@ -241,7 +241,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1986")]
         public void Bug1986()
         {
@@ -259,7 +259,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1987")]
         public void Bug1987()
         {
@@ -284,7 +284,7 @@ namespace OpenGaussConnector.Tests
 
         enum Mood { Sad, Ok, Happy };
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2003")]
         public void Bug2003()
         {
@@ -298,7 +298,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(8, reader.GetInt32(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Bug2046()
         {
             var expected = 64.27245f;
@@ -312,7 +312,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(expected, rdr.GetFieldValue<float>(2));
         }
 
-        [SkippableFact(Skip = "Multiplexing: fails")]
+        [Fact(Skip = "Multiplexing: fails")]
         public void Bug1761()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -349,7 +349,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Bug2274()
         {
             using var conn = OpenConnection();
@@ -406,7 +406,7 @@ namespace OpenGaussConnector.Tests
         }
 
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2178")]
         public void Bug2178()
         {
@@ -461,7 +461,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2660")]
         public void Standard_conforming_strings()
         {
@@ -481,7 +481,7 @@ WHERE table_name LIKE @p0 escape '\' AND (is_updatable = 'NO') = @p1";
 
         #region Bug1285
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1285")]
         public void Bug1285()
         {
@@ -1212,7 +1212,7 @@ CREATE TEMP TABLE ""OrganisatieQmo_Organisatie_QueryModelObjects_Imp""
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2371")]
         public void NRE_in_BeginTextExport()
         {
@@ -1252,7 +1252,7 @@ CREATE TEMP TABLE ""OrganisatieQmo_Organisatie_QueryModelObjects_Imp""
             public string SomeText { get; set; } = "";
         }
 
-        [SkippableFact]
+        [Fact]
         public void CompositePostgresType()
         {
             using var conn = OpenConnection();
@@ -1277,7 +1277,7 @@ $$;");
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3117")]
         public void Bug3117()
         {
@@ -1308,7 +1308,7 @@ $$;");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3209")]
         public async Task Bug3209()
         {
@@ -1319,7 +1319,7 @@ $$;");
             Assert.Equal(ConnectionState.Closed, conn.State);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3373")]
         public async Task Bug3373()
         {
@@ -1361,7 +1361,7 @@ $$;");
             }
         }
 
-        [SkippableFact(Timeout = 5000)]
+        [Fact(Timeout = 5000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3839")]
         public async Task SingleThreadedSynchronizationContext_deadlock()
         {
@@ -1382,7 +1382,7 @@ $$;");
             await Task.Yield();
         }
 
-        [SkippableFact(Timeout = 10000)]
+        [Fact(Timeout = 10000)]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3924")]
         public async Task Bug3924()
         {
@@ -1420,7 +1420,7 @@ $$;");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4099")]
         public async Task Bug4099()
         {
@@ -1465,7 +1465,7 @@ $$;");
             Assert.Equivalent((byte[])(await secondQuery)!, otherData);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4123")]
         public async Task Bug4123()
         {

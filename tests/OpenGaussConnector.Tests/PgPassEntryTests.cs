@@ -6,7 +6,7 @@ namespace OpenGaussConnector.Tests
 {
     public class PgPassEntryTests
     {
-        [SkippableFact]
+        [Fact]
         public void Parses_well_formed_entry()
         {
             var input = "test:1234:test2:test3:test4";
@@ -20,7 +20,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("test4", entry.Password);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("test:1234:test2:test3")]
         [InlineData("test:myport:test2:test3:test4")]
         public void Bad_entry_throws(string input)
@@ -28,7 +28,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<FormatException>(() => PgPassFile.Entry.Parse(input));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Escaped_characters()
         {
             var input = "t\\:est:1234:test2:test3:test\\\\4";
@@ -42,7 +42,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("test\\4", entry.Password);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Match_true_for_exact_match()
         {
             var input = "test:1234:test2:test3:test4";
@@ -53,7 +53,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(isMatch);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Match_true_for_wildcard_entry()
         {
             var input = "*:1234:test2:test3:test4";
@@ -64,7 +64,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(isMatch);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Match_true_for_wildcard_query()
         {
             var input = "test:1234:test2:test3:test4";
@@ -75,7 +75,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(isMatch);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Match_false_for_bad_query()
         {
             var input = "test:1234:test2:test3:test4";
@@ -86,7 +86,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(isMatch);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Match_true_for_null_query()
         {
             var input = "test:1234:test2:test3:test4";

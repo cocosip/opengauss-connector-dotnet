@@ -10,21 +10,21 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class ServerVersionTests
     {
-        [SkippableFact]
+        [Fact]
         public void Parses_product_version_without_a_postgresql_prefix()
     => Assert.Equal(new Version(6, 0, 6), OpenGaussServerVersion.TryParseProductVersion(
             "(openGauss 6.0.6 build 25f7a4d0) compiled at 2024-03-30 11:00:00 commit 0 last mr "));
 
-        [SkippableFact]
+        [Fact]
         public void Parses_product_version_after_a_postgresql_prefix()
     => Assert.Equal(new Version(7, 0, 0), OpenGaussServerVersion.TryParseProductVersion(
             "PostgreSQL 9.2.4 (openGauss 7.0.0 build 6a35e83b) on x86_64-pc-linux-gnu, compiled by gcc"));
 
-        [SkippableFact]
+        [Fact]
         public void Parses_a_two_component_product_version()
     => Assert.Equal(new Version(6, 0), OpenGaussServerVersion.TryParseProductVersion("openGauss 6.0 build 1"));
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("PostgreSQL 14.2 on x86_64-pc-linux-gnu, compiled by gcc")]
         [InlineData("openGauss")]
         [InlineData("openGauss build 25f7a4d0")]
@@ -33,7 +33,7 @@ namespace OpenGaussConnector.Tests
         public void Does_not_invent_a_product_version(string? longVersion)
     => Assert.Null(OpenGaussServerVersion.TryParseProductVersion(longVersion));
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(null)]
         [InlineData("")]
         [InlineData("Auto")]
@@ -41,14 +41,14 @@ namespace OpenGaussConnector.Tests
         public void Auto_means_identify_the_server(string? configured)
     => Assert.Null(OpenGaussServerVersion.ParseConfigured(configured, "Server Version"));
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("6.0.6", 6, 0, 6)]
         [InlineData("7.0", 7, 0, -1)]
         [InlineData(" 5.0.0 ", 5, 0, 0)]
         public void Parses_a_configured_version(string configured, int major, int minor, int build)
     => Assert.Equal(build < 0 ? new Version(major, minor) : new Version(major, minor, build), OpenGaussServerVersion.ParseConfigured(configured, "Server Version"));
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("6")]
         [InlineData("not-a-version")]
         [InlineData("6.x")]
@@ -58,7 +58,7 @@ namespace OpenGaussConnector.Tests
             Assert.Contains("Server Version", __ex.Message);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(6, 0, 6, 6, 0, 6, true)]
         [InlineData(6, 0, 6, 6, 0, 5, false)]
         [InlineData(6, 0, 6, 7, 0, 0, false)]
@@ -74,7 +74,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(compatible, OpenGaussServerVersion.IsCompatible(configured, product));
         }
 
-        [SkippableFact]
+        [Fact]
         public void A_two_component_setting_stays_two_components_so_it_keeps_matching_any_patch()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "h", ServerVersion = "6.0" };
@@ -85,11 +85,11 @@ namespace OpenGaussConnector.Tests
             Assert.True(OpenGaussServerVersion.IsCompatible(reparsed.ServerVersionParsed!, new Version(6, 0, 6)));
         }
 
-        [SkippableFact]
+        [Fact]
         public void An_unknown_product_version_accepts_any_configuration()
     => Assert.True(OpenGaussServerVersion.IsCompatible(new Version(6, 0, 6), null));
 
-        [SkippableFact]
+        [Fact]
         public void Connection_string_round_trips_the_version()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "h", ServerVersion = "6.0.6" };
@@ -100,7 +100,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("6.0.6", new OpenGaussConnectionStringBuilder(builder.ConnectionString).ServerVersion);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Connection_string_keeps_auto_out_of_the_canonical_form()
         {
             var builder = new OpenGaussConnectionStringBuilder { Host = "h", ServerVersion = "Auto" };
@@ -109,14 +109,14 @@ namespace OpenGaussConnector.Tests
             Assert.DoesNotContain("Server Version", builder.ConnectionString);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Connection_string_rejects_an_invalid_version()
         {
             var __ex = Assert.Throws<ArgumentException>(() => new OpenGaussConnectionStringBuilder { ServerVersion = "latest" });
             Assert.Contains("Server Version", __ex.Message);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData("4", null, true)]
         [InlineData(" 4 ", null, true)]
         [InlineData("64", null, true)]

@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests.Replication
     public class TestDecodingReplicationTests : SafeReplicationTestBase<LogicalReplicationConnection>
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public Task CreateTestDecodingReplicationSlot()
     => SafeReplicationTest(
         async (slotName, _) =>
@@ -37,7 +37,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.False(reader.Read());
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Insert()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -72,7 +72,7 @@ namespace OpenGaussConnector.Tests.Replication
             await AssertReplicationCancellation(messages);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Update_for_default_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -104,7 +104,7 @@ INSERT INTO {tableName} (name) VALUES ('val'), ('val2')");
             await AssertReplicationCancellation(messages);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Update_for_index_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -141,7 +141,7 @@ INSERT INTO {tableName} (name) VALUES ('val'), ('val2');
             await AssertReplicationCancellation(messages);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Update_for_full_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -176,7 +176,7 @@ INSERT INTO {tableName} (name) VALUES ('val'), ('val2');
             await AssertReplicationCancellation(messages);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Delete_for_default_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -210,7 +210,7 @@ INSERT INTO {tableName} (name) VALUES ('val'), ('val2');
             await AssertReplicationCancellation(messages);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Delete_for_index_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -247,7 +247,7 @@ INSERT INTO {tableName} (name) VALUES ('val'), ('val2');
             await AssertReplicationCancellation(messages);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Delete_for_full_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -282,7 +282,7 @@ INSERT INTO {tableName} (name) VALUES ('val'), ('val2');
             await AssertReplicationCancellation(messages);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Truncate()
     => SafeReplicationTest(
         async (slotName, tableName) =>
@@ -331,7 +331,7 @@ INSERT INTO {tableName} (name) VALUES ('val'), ('val2');
             TestUtil.MinimumPgVersion(c, "9.4", "Logical Replication was introduced in PostgreSQL 9.4");
         }
 
-        public override async Task InitializeAsync()
+        public override async ValueTask InitializeAsync()
         {
             await base.InitializeAsync();
             await SetUp();

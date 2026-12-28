@@ -130,7 +130,7 @@ namespace OpenGaussConnector.PluginTests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public void Read(Ordinates ordinates, Geometry geometry, string sqlRepresentation)
         {
@@ -141,7 +141,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.True(Equals(cmd.ExecuteScalar(), geometry));
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public void Write(Ordinates ordinates, Geometry geometry, string sqlRepresentation)
         {
@@ -152,7 +152,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.True((bool)cmd.ExecuteScalar()!);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Read_array()
         {
             using var conn = OpenConnection(handleOrdinates: Ordinates.XY);
@@ -163,7 +163,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equivalent(new[] { new Point(new Coordinate(1d, 1d)) }, result);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Write_array()
         {
             using var conn = OpenConnection(handleOrdinates: Ordinates.XY);
@@ -173,7 +173,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.True((bool)cmd.ExecuteScalar()!);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Read_as_concrete_type()
         {
             using var conn = OpenConnection(handleOrdinates: Ordinates.XY);
@@ -187,7 +187,7 @@ namespace OpenGaussConnector.PluginTests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_geometry_geography()
         {
             var point = new Point(new Coordinate(1d, 1d));
@@ -229,14 +229,14 @@ namespace OpenGaussConnector.PluginTests
             await TestUtil.EnsurePostgis(conn);
         }
 
-        public async Task InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
             await SetUp();
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

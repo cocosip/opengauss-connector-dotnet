@@ -18,7 +18,7 @@ namespace OpenGaussConnector.Tests.Types
     /// </remarks>
     abstract public class NetworkTypeTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Inet_v4()
         {
             using var conn = await OpenConnectionAsync();
@@ -69,7 +69,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Inet_v6()
         {
             using var conn = await OpenConnectionAsync();
@@ -121,7 +121,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IPAddress_Any()
         {
             using var conn = await OpenConnectionAsync();
@@ -135,7 +135,7 @@ namespace OpenGaussConnector.Tests.Types
                 Assert.Equal(IPAddress.Any, reader.GetFieldValue<IPAddress>(i));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cidr()
         {
             var expected = (Address: IPAddress.Parse("192.168.1.0"), Subnet: 24);
@@ -153,7 +153,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected, reader.GetValue(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Macaddr()
         {
             using var conn = await OpenConnectionAsync();
@@ -174,12 +174,12 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Macaddr8()
         {
             using var conn = await OpenConnectionAsync();
             if (conn.PostgreSqlVersion < new Version(10, 0))
-                Skip.If(true, "macaddr8 only supported on PostgreSQL 10 and above");
+                Assert.Skip( "macaddr8 only supported on PostgreSQL 10 and above");
 
             using var cmd = new OpenGaussCommand("SELECT @p1, @p2", conn);
             var send6 = PhysicalAddress.Parse("08-00-2B-01-02-03");
@@ -199,7 +199,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(PhysicalAddress), reader.GetFieldType(1));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/835")]
         public async Task Macaddr_multiple()
         {
@@ -214,12 +214,12 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(PhysicalAddress.Parse("08-00-2B-01-02-04"), p2);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Macaddr_validation()
         {
             using var conn = await OpenConnectionAsync();
             if (conn.PostgreSqlVersion < new Version(10, 0))
-                Skip.If(true, "macaddr8 only supported on PostgreSQL 10 and above");
+                Assert.Skip( "macaddr8 only supported on PostgreSQL 10 and above");
 
             using var cmd = new OpenGaussCommand("SELECT @p1", conn);
             // 6-byte macaddr8 gets FF and FE inserted in the middle

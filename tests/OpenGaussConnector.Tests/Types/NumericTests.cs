@@ -84,7 +84,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { "0::numeric", 0M },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Read_decimal(string query, decimal expected)
         {
@@ -93,7 +93,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(decimal.GetBits(expected), decimal.GetBits((decimal)(await cmd.ExecuteScalarAsync())!));
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Write_decimal(string query, decimal expected)
         {
@@ -106,7 +106,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.True(rdr.GetFieldValue<bool>(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Mapping()
         {
             using var conn = await OpenConnectionAsync();
@@ -134,7 +134,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact(Timeout = 5000)]
+        [Fact(Timeout = 5000)]
         public async Task Read_overflow_is_safe()
         {
             using var conn = await OpenConnectionAsync();
@@ -159,7 +159,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Read_BigInteger(string query, decimal expected)
         {
@@ -174,7 +174,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Write_BigInteger(string query, decimal expected)
         {
@@ -191,7 +191,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BigInteger_large()
         {
             var num = BigInteger.Parse(string.Join("", Enumerable.Range(0, 17).Select(i => ((i + 1) % 10).ToString())));

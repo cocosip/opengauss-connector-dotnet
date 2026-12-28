@@ -9,7 +9,7 @@ namespace OpenGaussConnector.Tests
 {
     public class PostgresTypeTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Base()
         {
             var databaseInfo = await GetDatabaseInfo();
@@ -20,7 +20,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("pg_catalog.text", text.FullName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Array()
         {
             var databaseInfo = await GetDatabaseInfo();
@@ -35,7 +35,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(textArray, text.Array);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Range()
         {
             var databaseInfo = await GetDatabaseInfo();
@@ -50,7 +50,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(intRange, integer.Range);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Multirange()
         {
             await using (var conn = await OpenConnectionAsync())

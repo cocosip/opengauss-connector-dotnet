@@ -13,7 +13,7 @@ namespace OpenGaussConnector.Tests.Types
     /// </remarks>
     abstract public class GeometricTypeTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Point()
         {
             using var conn = await OpenConnectionAsync();
@@ -35,7 +35,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task LineSegment()
         {
             using var conn = await OpenConnectionAsync();
@@ -58,7 +58,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Box()
         {
             using var conn = await OpenConnectionAsync();
@@ -80,7 +80,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Path()
         {
             using var conn = await OpenConnectionAsync();
@@ -109,7 +109,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Polygon()
         {
             using var conn = await OpenConnectionAsync();
@@ -133,7 +133,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Circle()
         {
             using var conn = await OpenConnectionAsync();

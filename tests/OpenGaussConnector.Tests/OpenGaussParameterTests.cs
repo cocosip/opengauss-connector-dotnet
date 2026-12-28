@@ -11,7 +11,7 @@ namespace OpenGaussConnector.Tests
 {
     public class OpenGaussParameterTest : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Implicit_setting_of_DbType()
         {
             var p = new OpenGaussParameter("p", DbType.Int32);
@@ -39,7 +39,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(DbType.Object, p.DbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Fixed_length_DbTypes_map_to_char()
         {
             foreach (var dbType in new[] { DbType.StringFixedLength, DbType.AnsiStringFixedLength })
@@ -51,7 +51,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void DataTypeName_is_authoritative_and_reflected_in_type_properties()
         {
             var p = new OpenGaussParameter("p", 42) { DbType = DbType.Int32, DataTypeName = "character varying(100)" };
@@ -70,7 +70,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("numeric(10,2)", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void DataTypeName_only_overrides_value_inference()
         {
             var p = new OpenGaussParameter("p", 42) { DataTypeName = "text" };
@@ -79,7 +79,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("text", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Unknown_DataTypeName_reports_object_and_unknown_metadata()
         {
             var p = new OpenGaussParameter("p", 42) { DataTypeName = "no_such_type" };
@@ -88,7 +88,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("no_such_type", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Unsigned_CLR_values_are_inferred()
         {
             var p = new OpenGaussParameter("p", (sbyte)-1);
@@ -108,7 +108,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussDbType.Numeric, p.OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public void B_mode_types_have_public_enum_mappings()
         {
             var cases = new (OpenGaussDbType Type, string Name, DbType DbType)[]
@@ -134,7 +134,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void DataTypeName()
         {
             using var conn = OpenConnection();
@@ -164,7 +164,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Positional_parameter_is_positional()
         {
             var p = new OpenGaussParameter(OpenGaussParameter.PositionalName, 1);
@@ -174,49 +174,49 @@ namespace OpenGaussConnector.Tests
             Assert.True(p2.IsPositional);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Infer_data_type_name_from_OpenGaussDbType()
         {
             var p = new OpenGaussParameter("par_field1", OpenGaussDbType.Varchar, 50);
             Assert.Equal("character varying", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Infer_data_type_name_from_DbType()
         {
             var p = new OpenGaussParameter("par_field1", DbType.String, 50);
             Assert.Equal("text", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Infer_data_type_name_from_OpenGaussDbType_for_array()
         {
             var p = new OpenGaussParameter("int_array", OpenGaussDbType.Array | OpenGaussDbType.Integer);
             Assert.Equal("integer[]", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Infer_data_type_name_from_OpenGaussDbType_for_built_in_range()
         {
             var p = new OpenGaussParameter("numeric_range", OpenGaussDbType.Range | OpenGaussDbType.Numeric);
             Assert.Equal("numrange", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Cannot_infer_data_type_name_from_OpenGaussDbType_for_unknown_range()
         {
             var p = new OpenGaussParameter("text_range", OpenGaussDbType.Range | OpenGaussDbType.Text);
             Assert.Null(p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Infer_data_type_name_from_ClrType()
         {
             var p = new OpenGaussParameter("p1", new Dictionary<string, string>());
             Assert.Equal("hstore", p.DataTypeName);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Setting_DbType_sets_OpenGaussDbType()
         {
             var p = new OpenGaussParameter();
@@ -224,7 +224,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Setting_OpenGaussDbType_sets_DbType()
         {
             var p = new OpenGaussParameter();
@@ -232,7 +232,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(DbType.Binary, p.DbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Setting_value_does_not_change_DbType()
         {
             var p = new OpenGaussParameter { DbType = DbType.String, OpenGaussDbType = OpenGaussDbType.Bytea };
@@ -245,7 +245,7 @@ namespace OpenGaussConnector.Tests
 
         #region Constructors
 
-        [SkippableFact]
+        [Fact]
         public void Constructor1()
         {
             var p = new OpenGaussParameter();
@@ -262,7 +262,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(p.Value);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Constructor2_Value_DateTime()
         {
             var value = new DateTime(2004, 8, 24);
@@ -281,7 +281,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Constructor2_Value_DBNull()
         {
             var p = new OpenGaussParameter("address", DBNull.Value);
@@ -298,7 +298,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DBNull.Value, p.Value);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Constructor2_Value_null()
         {
             var p = new OpenGaussParameter("address", null);
@@ -315,7 +315,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(p.Value);
         }
 
-        [SkippableFact]
+        [Fact]
         //.ctor (String, OpenGaussDbType, Int32, String, ParameterDirection, bool, byte, byte, DataRowVersion, object)
         public void Constructor7()
         {
@@ -341,7 +341,7 @@ namespace OpenGaussConnector.Tests
             //Assert.AreEqual ("schema", p1.XmlSchemaCollectionOwningSchema, "XmlSchemaCollectionOwningSchema");
         }
 
-        [SkippableFact]
+        [Fact]
         public void Clone()
         {
             var expected = new OpenGaussParameter
@@ -383,7 +383,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(expected.SourceColumnNullMapping, actual.SourceColumnNullMapping);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Clone_generic()
         {
             var expected = new OpenGaussParameter<int>
@@ -428,7 +428,7 @@ namespace OpenGaussConnector.Tests
 
         #endregion
 
-        [SkippableFact(Skip = "Ignored")]
+        [Fact(Skip = "Ignored")]
         public void InferType_invalid_throws()
         {
             var notsupported = new object[]
@@ -461,7 +461,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact] // bug #320196
+        [Fact] // bug #320196
         public void Parameter_null()
         {
             var param = new OpenGaussParameter("param", OpenGaussDbType.Numeric);
@@ -475,7 +475,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(0, param.Scale);
         }
 
-        [SkippableFact(Skip = "Ignored")]
+        [Fact(Skip = "Ignored")]
         public void Parameter_type()
         {
             OpenGaussParameter p;
@@ -533,7 +533,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussDbType.Bytea, p.OpenGaussDbType);
         }
 
-        [SkippableFact(Skip = "Ignored")]
+        [Fact(Skip = "Ignored")]
         public void ParameterName()
         {
             var p = new OpenGaussParameter();
@@ -558,7 +558,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(string.Empty, p.SourceColumn);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ResetDbType()
         {
             OpenGaussParameter p;
@@ -621,11 +621,11 @@ namespace OpenGaussConnector.Tests
             Assert.Null(p.Value);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ParameterName_retains_prefix()
     => Assert.Equal("@p", new OpenGaussParameter("@p", DbType.String).ParameterName);
 
-        [SkippableFact(Skip = "Ignored")]
+        [Fact(Skip = "Ignored")]
         public void SourceColumn()
         {
             var p = new OpenGaussParameter();
@@ -650,7 +650,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(string.Empty, p.SourceColumn);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Bug1011100_OpenGaussDbType()
         {
             var p = new OpenGaussParameter();
@@ -674,7 +674,7 @@ namespace OpenGaussConnector.Tests
             //Assert.AreEqual(3510, p.Value, "#B:Value");
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussParameter_Clone()
         {
             var param = new OpenGaussParameter();
@@ -709,7 +709,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Precision_via_interface()
         {
             var parameter = new OpenGaussParameter();
@@ -720,7 +720,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal((byte)42, paramIface.Precision);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Precision_via_base_class()
         {
             var parameter = new OpenGaussParameter();
@@ -731,7 +731,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal((byte)42, paramBase.Precision);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Scale_via_interface()
         {
             var parameter = new OpenGaussParameter();
@@ -742,7 +742,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal((byte)42, paramIface.Scale);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Scale_via_base_class()
         {
             var parameter = new OpenGaussParameter();
@@ -753,7 +753,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal((byte)42, paramBase.Scale);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Null_value_throws()
         {
             using var connection = OpenConnection();
@@ -768,7 +768,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Null_value_with_nullable_type()
         {
             using var connection = OpenConnection();
@@ -783,7 +783,7 @@ namespace OpenGaussConnector.Tests
         }
 
 #if NeedsPorting
-                [SkippableFact]
+                [Fact]
         [Category ("NotWorking")]
         public void InferType_Char()
         {
@@ -828,7 +828,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
         }
 
-                [SkippableFact]
+                [Fact]
         [Category ("NotWorking")]
         public void InferType_CharArray()
         {
@@ -874,7 +874,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(value, p.Value);
         }
 
-                [SkippableFact]
+                [Fact]
         public void InferType_Object()
         {
             Object value = new Object();
@@ -885,7 +885,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(DbType.Object, param.DbType);
         }
 
-                [SkippableFact]
+                [Fact]
         public void LocaleId ()
         {
             OpenGaussParameter parameter = new OpenGaussParameter ();

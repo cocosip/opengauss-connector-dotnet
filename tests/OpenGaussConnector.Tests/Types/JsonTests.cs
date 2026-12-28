@@ -11,7 +11,7 @@ namespace OpenGaussConnector.Tests.Types
 
     public abstract class JsonTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Roundtrip_string()
         {
             using var conn = await OpenConnectionAsync();
@@ -31,7 +31,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Roundtrip_string_long()
         {
             using var conn = await OpenConnectionAsync();
@@ -55,7 +55,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3085")]
         public async Task Roundtrip_string_types()
         {
@@ -78,7 +78,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(Encoding.ASCII.GetBytes(expectedString), reader.GetFieldValue<byte[]>(2));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Roundtrip_ArraySegment()
         {
             var expected = "{\"p\":1}";
@@ -97,7 +97,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_JsonDocument()
         {
             using var conn = await OpenConnectionAsync();
@@ -113,7 +113,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(10, root.GetProperty("TemperatureC").GetInt32());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_JsonDocument()
         {
             using var conn = await OpenConnectionAsync();
@@ -138,7 +138,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_object()
         {
             using var conn = await OpenConnectionAsync();
@@ -162,7 +162,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_object()
         {
             using var conn = await OpenConnectionAsync();
@@ -185,7 +185,7 @@ namespace OpenGaussConnector.Tests.Types
             public string Summary { get; set; } = "";
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2811")]
         [IssueLink("https://github.com/opengauss/efcore.pg/issues/1177")]
         [IssueLink("https://github.com/opengauss/efcore.pg/issues/1082")]
@@ -221,7 +221,7 @@ namespace OpenGaussConnector.Tests.Types
             using (var cmd = new OpenGaussCommand("SELECT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'jsonb')", conn))
             {
                 if (!(bool)cmd.ExecuteScalarAsync().GetAwaiter().GetResult()!)
-                    Skip.If(true, "JSONB data type not yet introduced");
+                    Assert.Skip( "JSONB data type not yet introduced");
             }
         }
 

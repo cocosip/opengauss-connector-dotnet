@@ -13,8 +13,8 @@ reachable instance. This script covers the rest, so a checkout can be verified w
   translator, pgpass files and entries, the server version probe and settings, compatibility mode
   configuration/placeholder handling, and the test environment resolver (260 tests)
 
-TRX results are written under artifacts/test-results. Each suite runs against the net8.0, net9.0 and
-net10.0 asset/host pairs, so one run executes 900 test cases
+TRX results are written per project and target framework under artifacts/test-results. Each suite runs
+against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 900 test cases
 (72 + 48 + 780). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
 
 .PARAMETER Configuration
@@ -38,37 +38,39 @@ $resultsDirectory = Join-Path $root 'artifacts/test-results'
 $null = New-Item -ItemType Directory -Path $resultsDirectory -Force
 
 # Fixtures verified to need no server. Extend this list when a fixture stops touching the network.
-$offlineFilter = @(
-    'FullyQualifiedName~ConnectionStringBuilderTests',
-    'FullyQualifiedName~PgPassEntryTests',
-    'FullyQualifiedName~PgPassFileTests',
-    'FullyQualifiedName~ReadBufferTests',
-    'FullyQualifiedName~WriteBufferTests',
-    'FullyQualifiedName~SnakeCaseNameTranslatorTests',
-    'FullyQualifiedName~SqlQueryParserTests',
-    'FullyQualifiedName~ServerVersionTests',
-    'FullyQualifiedName~CompatibilityModeTests',
-    'FullyQualifiedName~TestEnvironmentTests'
-) -join '|'
+$offlineClasses = @(
+    'OpenGaussConnector.Tests.ConnectionStringBuilderTests',
+    'OpenGaussConnector.Tests.PgPassEntryTests',
+    'OpenGaussConnector.Tests.PgPassFileTests',
+    'OpenGaussConnector.Tests.ReadBufferTests',
+    'OpenGaussConnector.Tests.WriteBufferTests',
+    'OpenGaussConnector.Tests.SnakeCaseNameTranslatorTests',
+    'OpenGaussConnector.Tests.SqlQueryParserTests',
+    'OpenGaussConnector.Tests.ServerVersionTests',
+    'OpenGaussConnector.Tests.CompatibilityModeTests',
+    'OpenGaussConnector.Tests.TestEnvironmentTests'
+)
 
 $suites = @(
     @{ Name = 'DependencyInjection.Tests'; Project = 'tests/OpenGaussConnector.DependencyInjection.Tests/OpenGaussConnector.DependencyInjection.Tests.csproj'; Filter = $null },
     @{ Name = 'Extensions.Tests'; Project = 'tests/OpenGaussConnector.Extensions.Tests/OpenGaussConnector.Extensions.Tests.csproj'; Filter = $null },
-    @{ Name = 'Tests (offline fixtures)'; Project = 'tests/OpenGaussConnector.Tests/OpenGaussConnector.Tests.csproj'; Filter = $offlineFilter }
+    @{ Name = 'Tests (offline fixtures)'; Project = 'tests/OpenGaussConnector.Tests/OpenGaussConnector.Tests.csproj'; Filter = $offlineClasses }
 )
 
 $failed = @()
 
 foreach ($suite in $suites) {
     Write-Host "==> $($suite.Name)" -ForegroundColor Cyan
-    $arguments = @('test', (Join-Path $root $suite.Project), '-c', $Configuration, '--nologo',
-        # CI collects these, and each suite writes its own file because the assemblies differ.
-        '--logger', 'trx', '--results-directory', $resultsDirectory)
+    $arguments = @('test', '--project', (Join-Path $root $suite.Project), '-c', $Configuration, '--nologo',
+        # CI collects these; per-module layout keeps the target frameworks from overwriting each other.
+        '--results-directory', $resultsDirectory, '--results-directory-layout', 'per-module',
+        '--report-xunit-trx', '--report-xunit-trx-filename',
+        ([IO.Path]::GetFileNameWithoutExtension($suite.Project) + '.trx'))
     if ($NoBuild) {
         $arguments += @('--no-build', '--no-restore')
     }
     if ($suite.Filter) {
-        $arguments += @('--filter', $suite.Filter)
+        $arguments += @('--filter-class') + $suite.Filter
     }
 
     & dotnet @arguments

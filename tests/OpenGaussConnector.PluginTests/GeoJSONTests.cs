@@ -110,7 +110,7 @@ namespace OpenGaussConnector.PluginTests
             },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestsRows))]
         public void Read(TestData data)
         {
@@ -124,7 +124,7 @@ namespace OpenGaussConnector.PluginTests
                 reader.GetFieldValue<GeoJSONObject>(0)));
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestsRows))]
         public void Write(TestData data)
         {
@@ -134,7 +134,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.True((bool)cmd.ExecuteScalar()!);
         }
 
-        [SkippableFact]
+        [Fact]
         public void IgnoreM()
         {
             using var conn = OpenConnection();
@@ -164,7 +164,7 @@ namespace OpenGaussConnector.PluginTests
             }
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(NotAllZSpecifiedTestsRows))]
         public void Not_all_Z_specified(TestData data)
         {
@@ -177,7 +177,7 @@ namespace OpenGaussConnector.PluginTests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Read_unknown_CRS()
         {
             using var conn = OpenConnection(option: GeoJSONOptions.ShortCRS);
@@ -190,7 +190,7 @@ namespace OpenGaussConnector.PluginTests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Read_unspecified_CRS()
         {
             using var conn = OpenConnection(option: GeoJSONOptions.ShortCRS);
@@ -200,7 +200,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Null(reader.GetFieldValue<Point>(0).CRS);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Read_short_CRS()
         {
             using var conn = OpenConnection(option: GeoJSONOptions.ShortCRS);
@@ -212,7 +212,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal("EPSG:4326", crs!.Properties["name"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Read_long_CRS()
         {
             using var conn = OpenConnection(option: GeoJSONOptions.LongCRS);
@@ -224,7 +224,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal("urn:ogc:def:crs:EPSG::4326", crs!.Properties["name"]);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Write_ill_formed_CRS()
         {
             using var conn = OpenConnection();
@@ -236,7 +236,7 @@ namespace OpenGaussConnector.PluginTests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Write_linked_CRS()
         {
             using var conn = OpenConnection();
@@ -248,7 +248,7 @@ namespace OpenGaussConnector.PluginTests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Write_unspecified_CRS()
         {
             using var conn = OpenConnection();
@@ -257,7 +257,7 @@ namespace OpenGaussConnector.PluginTests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(0, cmd.ExecuteScalar());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Write_short_CRS()
         {
             using var conn = OpenConnection();
@@ -266,7 +266,7 @@ namespace OpenGaussConnector.PluginTests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4326, cmd.ExecuteScalar());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Write_long_CRS()
         {
             using var conn = OpenConnection();
@@ -275,7 +275,7 @@ namespace OpenGaussConnector.PluginTests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4326, cmd.ExecuteScalar());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Write_CRS84()
         {
             using var conn = OpenConnection();
@@ -284,7 +284,7 @@ namespace OpenGaussConnector.PluginTests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4326, cmd.ExecuteScalar());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_geometry_geography()
         {
             var point = new Point(new Position(0d, 0d));
@@ -321,14 +321,14 @@ namespace OpenGaussConnector.PluginTests
             await TestUtil.EnsurePostgis(conn);
         }
 
-        public async Task InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
             await SetUp();
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
         public static IEnumerable<object[]> TestsRows => Tests.Select(t => new object[] { t });
 

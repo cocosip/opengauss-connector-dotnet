@@ -17,7 +17,7 @@ namespace OpenGaussConnector.PluginTests
 
     public abstract class JsonNetTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_object()
         {
             var expected = new Foo { Bar = 8 };
@@ -36,7 +36,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(expected, reader.GetFieldValue<Foo>(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Deserialize_failure()
         {
             using var conn = OpenConnection();
@@ -53,7 +53,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(1, (int)actual[0]);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3085")]
         public void Roundtrip_string_types()
         {
@@ -76,7 +76,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(Encoding.ASCII.GetBytes(expectedString), reader.GetFieldValue<byte[]>(2));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_ArraySegment()
         {
             var expected = "{\"p\":1}";
@@ -106,7 +106,7 @@ namespace OpenGaussConnector.PluginTests
             public int A { get; set; }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_JObject()
         {
             var expected = new JObject { ["Bar"] = 8 };
@@ -120,7 +120,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(8, (int)actual["Bar"]!);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_JArray()
         {
             var expected = new JArray(new[] { 1, 2, 3 });
@@ -134,7 +134,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(new[] { 1, 2, 3 }, jarray.ToObject<int[]>());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Clr_type_mapping()
         {
             var expected = new Foo { Bar = 8 };
@@ -149,7 +149,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(8, actual.Bar);
         }
 
-        [SkippableFact(Skip = "https://github.com/opengauss/opengauss/issues/2568")]
+        [Fact(Skip = "https://github.com/opengauss/opengauss/issues/2568")]
         public void Clr_type_mapping_two_types()
         {
             var value1 = new Foo { Bar = 8 };
@@ -168,7 +168,7 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(8, actual2.A);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_clr_array()
         {
             var expected = new[] { 1, 2, 3 };
@@ -224,13 +224,13 @@ namespace OpenGaussConnector.PluginTests
             Assert.Equal(expectedString, actualString);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_jsonb_custom_serializer_settings() => RoundtripCustomSerializerSettings(asJsonb: true);
 
-        [SkippableFact]
+        [Fact]
         public void Roundtrip_json_custom_serializer_settings() => RoundtripCustomSerializerSettings(asJsonb: false);
 
-        [SkippableFact]
+        [Fact]
         public void Bug3464()
         {
             var expected = new Bug3464Class { SomeString = new string('5', 8174) };

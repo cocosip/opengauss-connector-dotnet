@@ -8,7 +8,7 @@ namespace OpenGaussConnector.Tests
 {
     public class OpenGaussDataSourceTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task DataSource_opens_connection_and_executes_query()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -27,7 +27,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(ConnectionState.Closed, connection.State);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataSource_command_opens_and_closes_its_connection()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -41,7 +41,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(command.Connection);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataSource_command_reader_holds_connection_until_disposed()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -62,7 +62,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(command.Connection);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataSource_command_recovers_after_failure()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -79,7 +79,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(command.Connection);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataSource_batch_opens_and_closes_its_connection()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -101,7 +101,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(batch.Connection);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataSource_command_can_be_rebound_to_an_explicit_connection()
         {
             using var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();
@@ -114,7 +114,7 @@ namespace OpenGaussConnector.Tests
             Assert.Same(connection, command.Connection);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Disposed_DataSource_rejects_command_execution()
         {
             var dataSource = new OpenGaussDataSourceBuilder(ConnectionString).Build();

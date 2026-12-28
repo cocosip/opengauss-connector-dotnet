@@ -22,7 +22,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { "(-92233720368547758.08::numeric)::money", -92233720368547758.08M },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Read(string query, decimal expected)
         {
@@ -31,7 +31,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(decimal.GetBits(expected), decimal.GetBits((decimal)(await cmd.ExecuteScalarAsync())!));
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(ReadWriteCases))]
         public async Task Write(string query, decimal expected)
         {
@@ -50,7 +50,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { "0.005::money", 0.005M, 0.01M },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(WriteWithLargeScaleCases))]
         public async Task Write_with_large_scale(string query, decimal parameter, decimal expected)
         {
@@ -63,7 +63,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.True(rdr.GetFieldValue<bool>(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Mapping()
         {
             using var conn = await OpenConnectionAsync();

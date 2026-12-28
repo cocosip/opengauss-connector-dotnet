@@ -15,7 +15,7 @@ namespace OpenGaussConnector.Tests
         // TODO: REMOVE ME
         bool IsMultiplexing = false;
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_various()
         {
             using var conn = await OpenConnectionAsync();
@@ -60,7 +60,7 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(IN param1 INT, OUT param2 text, INOUT param3 INT)");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_in_only()
         {
             using var conn = await OpenConnectionAsync();
@@ -88,7 +88,7 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(IN param1 INT, IN param2 INT)");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_no_params()
         {
             using var conn = await OpenConnectionAsync();
@@ -112,7 +112,7 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}()");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_with_case_sensitive_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -132,7 +132,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_parameter_name_from_function()
         {
             using var conn = await OpenConnectionAsync();
@@ -148,7 +148,7 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(x int, y int, out sum int, out product int)");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_non_existing_function()
         {
             using var conn = await OpenConnectionAsync();
@@ -160,7 +160,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1212")]
         public async Task DeriveParameters_function_with_table_parameters()
         {
@@ -188,7 +188,7 @@ namespace OpenGaussConnector.Tests
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(t1 INT, t2 INT)");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_quote_characters_in_function_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -209,7 +209,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_dot_character_in_function_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -229,7 +229,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(OpenGaussDbType.Text, command.Parameters[1].OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_correct_schema_resolution()
         {
             if (IsMultiplexing)
@@ -269,7 +269,7 @@ SET search_path TO {schema2};
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, command.ExecuteScalar());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_throws_for_existing_function_that_is_not_in_search_path()
         {
             using var conn = await OpenConnectionAsync();
@@ -294,7 +294,7 @@ RESET search_path;
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_throws_for_multiple_function_name_hits_in_search_path()
         {
             if (IsMultiplexing)
@@ -334,7 +334,7 @@ SET search_path TO {schema1}, {schema2};
 
         #region Set returning functions
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_returning_setof_type()
         {
             using var conn = await OpenConnectionAsync();
@@ -371,7 +371,7 @@ $$ LANGUAGE SQL;
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(int)");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_returning_table()
         {
             using var conn = await OpenConnectionAsync();
@@ -409,7 +409,7 @@ $$ LANGUAGE SQL;
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(int)");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_function_returning_setof_record()
         {
             using var conn = await OpenConnectionAsync();
@@ -446,7 +446,7 @@ $$ LANGUAGE SQL;
             await conn.ExecuteNonQueryAsync($"DROP FUNCTION IF EXISTS {function}(int, OUT fooid int, OUT foosubid int, OUT fooname text)");
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2022")]
         public async Task DeriveParameters_function_returning_setof_type_with_dropped_column()
         {
@@ -480,7 +480,7 @@ $$ LANGUAGE SQL;
 
         #region CommandType.Text
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_one_parameter_with_same_type()
         {
             using var conn = await OpenConnectionAsync();
@@ -501,7 +501,7 @@ $$ LANGUAGE SQL;
             Assert.Equal("changed value", retVal);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_one_parameter_with_different_types()
         {
             using var conn = await OpenConnectionAsync();
@@ -516,7 +516,7 @@ $$ LANGUAGE SQL;
             Assert.Equal("The backend parser inferred different types for parameters with the same name. Please try explicit casting within your SQL statement or batch or use different placeholder names.", ex.Message);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_multiple_parameters()
         {
             using var conn = await OpenConnectionAsync();
@@ -543,7 +543,7 @@ $$ LANGUAGE SQL;
             Assert.Equal("changed value", retVal);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_prepared_statement()
         {
             const string query = "SELECT @p::integer";
@@ -574,7 +574,7 @@ $$ LANGUAGE SQL;
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_array()
         {
             using var conn = await OpenConnectionAsync();
@@ -591,7 +591,7 @@ $$ LANGUAGE SQL;
             Assert.Equal(val, reader.GetFieldValue<int[]>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_domain()
         {
             using var conn = await OpenConnectionAsync();
@@ -628,7 +628,7 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
             Assert.Equal(arrayVal, reader.GetFieldValue<int[]>(2));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_unmapped_enum()
         {
             using var conn = await OpenConnectionAsync();
@@ -655,7 +655,7 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
 
         enum Fruit { Apple, Cherry, Plum }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_mapped_enum()
         {
             using var conn = await OpenConnectionAsync();
@@ -694,7 +694,7 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
             public string SomeText { get; set; } = "";
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DeriveParameters_text_mapped_composite()
         {
             using var conn = await OpenConnectionAsync();
@@ -746,7 +746,7 @@ CREATE DOMAIN {domainArrayType} AS int[] CHECK(array_length(VALUE, 1) = 2);");
 
         #endregion
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1591")]
         public async Task Get_update_command_infers_parameters_with_NpgsqDbType()
         {
@@ -824,7 +824,7 @@ INSERT INTO {table} VALUES('key1', 'description', '2018-07-03', '2018-07-03 07:0
             Assert.Equal(1, daDataAdapter.Update(dtTable));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2560")]
         public async Task Get_update_command_with_column_aliases()
         {
@@ -847,7 +847,7 @@ CREATE TEMP TABLE {table} (
             Assert.Contains("SET \"cod\" = @p1, \"descr\" = @p2, \"data\" = @p3 WHERE ((\"cod\" = @p4) AND ((@p5 = 1 AND \"descr\" IS NULL) OR (\"descr\" = @p6)) AND ((@p7 = 1 AND \"data\" IS NULL) OR (\"data\" = @p8)))", daDataAdapter.UpdateCommand.CommandText);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2846")]
         public async Task Get_update_command_with_array_column_type()
         {

@@ -16,7 +16,7 @@ namespace OpenGaussConnector.Tests
 
     public class DistributedTransactionTests : TestBase
     , IAsyncLifetime{
-                [SkippableFact]
+                [Fact]
         public void Two_connections()
         {
             using (var conn1 = OpenConnection(ConnectionStringEnlistOff))
@@ -39,7 +39,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(2);
         }
 
-                [SkippableFact]
+                [Fact]
         public void Two_connections_rollback()
         {
             using (new TransactionScope())
@@ -55,7 +55,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(0);
         }
 
-                [SkippableFact(Skip = "Flaky")]
+                [Fact(Skip = "Flaky")]
         public void Distributed_rollback()
         {
             var disposedCalled = false;
@@ -86,7 +86,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-                [SkippableTheory(Skip = "Explicit: Fails on Appveyor (https://ci.appveyor.com/project/roji/opengauss/build/3.3.0-250)")]
+                [Theory(Skip = "Explicit: Fails on Appveyor (https://ci.appveyor.com/project/roji/opengauss/build/3.3.0-250)")]
         [InlineData(false)]
         [InlineData(true)]
         public void Transaction_race(bool distributed)
@@ -155,7 +155,7 @@ Exception {2}",
             }
         }
 
-                [SkippableFact]
+                [Fact]
         public void Two_connections_with_failure()
         {
             using (var conn1 = OpenConnection(ConnectionStringEnlistOff))
@@ -184,7 +184,7 @@ Exception {2}",
             }
         }
 
-                [SkippableTheory(Skip = "Explicit")]
+                [Theory(Skip = "Explicit")]
         [InlineData(false)]
         [InlineData(true)]
         public void Connection_reuse_race_after_transaction(bool distributed)
@@ -235,7 +235,7 @@ Exception {2}",
             }
         }
 
-                [SkippableTheory(Skip = "Explicit: Currently failing.")]
+                [Theory(Skip = "Explicit: Currently failing.")]
         [InlineData(false)]
         [InlineData(true)]
         public void Connection_reuse_race_after_rollback(bool distributed)
@@ -286,7 +286,7 @@ Exception {2}",
             }
         }
 
-                [SkippableTheory(Skip = "Explicit")]
+                [Theory(Skip = "Explicit")]
         [InlineData(false)]
         [InlineData(true)]
         public void Connection_reuse_race_chaining_transaction(bool distributed)
@@ -361,7 +361,7 @@ Exception {2}",
             }
         }
 
-                [SkippableFact]
+                [Fact]
         public void Reuse_connection_with_escalation()
         {
             using (new TransactionScope())
@@ -380,7 +380,7 @@ Exception {2}",
             }
         }
 
-                [SkippableFact]
+                [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1594")]
         public void Bug1594()
         {
@@ -400,7 +400,7 @@ Exception {2}",
             }
         }
 
-                [SkippableFact]
+                [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1737")]
         public void Multiple_unpooled_connections_do_not_reuse()
         {
@@ -603,7 +603,7 @@ Start formatting event queue, going to sleep a bit for late events
                 }
                 catch (NotImplementedException)
                 {
-                    Skip.If(true, "Promotable single phase transactions aren't supported (mono < 3.0.0?)");
+                    Assert.Skip( "Promotable single phase transactions aren't supported (mono < 3.0.0?)");
                 }
             }
 
@@ -669,17 +669,17 @@ Start formatting event queue, going to sleep a bit for late events
 
         #endregion
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             OneTimeSetUp();
             SetUp();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             OneTimeTearDown();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
         }
 }

@@ -23,7 +23,7 @@ namespace OpenGaussConnector.Tests
 
         public void TearDown() => OpenGaussActivitySource.Configure(new OpenGaussTracingOptions());
 
-        [SkippableFact]
+        [Fact]
         public async Task Live_command_span_redacts_sql_and_credentials_by_default()
         {
             await using var conn = await OpenConnectionAsync();
@@ -48,7 +48,7 @@ namespace OpenGaussConnector.Tests
             Assert.DoesNotContain("live-trace-secret", RecordedText(span));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Live_command_span_includes_sql_and_connection_details_only_when_enabled()
         {
             OpenGaussActivitySource.Configure(new OpenGaussTracingOptions
@@ -74,7 +74,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(-1, connectionString!.IndexOf("Password=", StringComparison.OrdinalIgnoreCase));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Live_command_span_marks_errors_and_keeps_exception_details_redacted()
         {
             await using var conn = await OpenConnectionAsync();
@@ -136,16 +136,16 @@ namespace OpenGaussConnector.Tests
                     .Concat(span.Events.SelectMany(e => e.Tags).Select(t => t.Value?.ToString()))
                     .Where(v => v is not null));
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             SetUp();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             TearDown();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
     public class TracingLiveTests_Case0 : TracingLiveTests

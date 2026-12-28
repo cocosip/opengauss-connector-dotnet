@@ -14,12 +14,12 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class OpenGaussSmpBinaryResultTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task OpenGauss_smp_stream_binary_integer_and_long_results_decode_correctly()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.OpenGaussVersion is null)
-                Skip.If(true, "openGauss-specific SMP binary result format workaround");
+                Assert.Skip( "openGauss-specific SMP binary result format workaround");
 
             var queryDop = (await conn.ExecuteScalarAsync("SHOW query_dop")) as string;
             Assert.Equal("1", queryDop);
@@ -66,7 +66,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Pooled_connection_reset_keeps_the_smp_workaround()
         {
             var pooled = new OpenGaussConnectionStringBuilder(ConnectionString) { Pooling = true };
@@ -74,7 +74,7 @@ namespace OpenGaussConnector.Tests
             await using var pooledConn = new OpenGaussConnection(connectionString);
             await pooledConn.OpenAsync();
             if (pooledConn.OpenGaussVersion is null)
-                Skip.If(true, "openGauss-specific SMP binary result format workaround");
+                Assert.Skip( "openGauss-specific SMP binary result format workaround");
 
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("1", await pooledConn.ExecuteScalarAsync("SHOW query_dop"));
             await pooledConn.CloseAsync();

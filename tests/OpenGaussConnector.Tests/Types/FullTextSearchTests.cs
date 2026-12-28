@@ -10,7 +10,7 @@ namespace OpenGaussConnector.Tests.Types
         public FullTextSearchTests(MultiplexingMode multiplexingMode)
             : base(multiplexingMode) { }
 
-        [SkippableFact]
+        [Fact]
         public async Task TsVector()
         {
             using var conn = await OpenConnectionAsync();

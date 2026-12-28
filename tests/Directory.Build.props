@@ -7,15 +7,18 @@
     <!-- Suppress warnings for [RequiresPreviewFeatures] (<EnablePreviewFeatures> doesn't seem to work across <ProjectReference>) -->
     <!-- CA2022: tests deliberately perform partial stream reads. SYSLIB0050/0051: tests exercise the
          formatter-based serialization members that the provider still ships for netstandard consumers. -->
-    <NoWarn>$(NoWarn);CA2252;CA2022;SYSLIB0050;SYSLIB0051</NoWarn>
+    <!-- xUnit1013/1031/1051/1069: the ported upstream suites intentionally expose helper methods, use
+         blocking waits (sync-over-async) and do not thread TestContext.Current.CancellationToken through
+         every API call; the v3 analyzers flag these pre-existing patterns as errors under warnings-as-errors. -->
+    <NoWarn>$(NoWarn);CA2252;CA2022;SYSLIB0050;SYSLIB0051;xUnit1013;xUnit1031;xUnit1051;xUnit1069</NoWarn>
   </PropertyGroup>
 
   <!-- A raw `dotnet test` must pass on a checkout without a database. Without a configured live
        connection, run the same offline core fixtures as eng/Test-Offline.ps1; the server-only
-       suites are opted out in Directory.Build.targets. An explicit filter or a live connection
-       string overrides this. -->
-  <PropertyGroup Condition="'$(OPENGAUSS_TEST_DB.Trim())' == '' And '$(NPGSQL_TEST_DB.Trim())' == '' And '$(VSTestTestCaseFilter)' == ''">
-    <VSTestTestCaseFilter Condition="'$(MSBuildProjectName)' == 'OpenGaussConnector.Tests'">FullyQualifiedName~ConnectionStringBuilderTests|FullyQualifiedName~PgPassEntryTests|FullyQualifiedName~PgPassFileTests|FullyQualifiedName~ReadBufferTests|FullyQualifiedName~WriteBufferTests|FullyQualifiedName~SnakeCaseNameTranslatorTests|FullyQualifiedName~SqlQueryParserTests|FullyQualifiedName~ServerVersionTests|FullyQualifiedName~CompatibilityModeTests|FullyQualifiedName~TestEnvironmentTests</VSTestTestCaseFilter>
+       suites are opted out in Directory.Build.targets. An explicit TestingPlatformCommandLineArguments
+       or a live connection string overrides this. -->
+  <PropertyGroup Condition="'$(OPENGAUSS_TEST_DB.Trim())' == '' And '$(NPGSQL_TEST_DB.Trim())' == '' And '$(TestingPlatformCommandLineArguments)' == ''">
+    <TestingPlatformCommandLineArguments Condition="'$(MSBuildProjectName)' == 'OpenGaussConnector.Tests'">--filter-class OpenGaussConnector.Tests.ConnectionStringBuilderTests OpenGaussConnector.Tests.PgPassEntryTests OpenGaussConnector.Tests.PgPassFileTests OpenGaussConnector.Tests.ReadBufferTests OpenGaussConnector.Tests.WriteBufferTests OpenGaussConnector.Tests.SnakeCaseNameTranslatorTests OpenGaussConnector.Tests.SqlQueryParserTests OpenGaussConnector.Tests.ServerVersionTests OpenGaussConnector.Tests.CompatibilityModeTests OpenGaussConnector.Tests.TestEnvironmentTests</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
 </Project>

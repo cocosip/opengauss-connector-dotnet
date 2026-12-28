@@ -16,7 +16,7 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class TypesTests
     {
-        [SkippableFact]
+        [Fact]
         public void OpenGaussIntervalParse()
         {
             string input;
@@ -116,7 +116,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussIntervalConstructors()
         {
             OpenGaussTimeSpan test;
@@ -194,7 +194,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(7000, test.Microseconds);
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussIntervalToString()
         {
             Assert.Equal("00:00:00", new OpenGaussTimeSpan().ToString());
@@ -229,7 +229,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussDateConstructors()
         {
             OpenGaussDate date;
@@ -282,7 +282,7 @@ namespace OpenGaussConnector.Tests
 #endif
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussDateToString()
         {
             Assert.Equal("2009-05-31", new OpenGaussDate(2009, 5, 31).ToString());
@@ -295,7 +295,7 @@ namespace OpenGaussConnector.Tests
                 Assert.Equal("2009-05-31", new OpenGaussDate(2009, 5, 31).ToString());
         }
 
-        [SkippableFact]
+        [Fact]
         public void SpecialDates()
         {
             OpenGaussDate date;
@@ -342,7 +342,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(-1, date.Year);
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussDateMath()
         {
             OpenGaussDate date;
@@ -390,7 +390,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(dateForTestMonths.AddMonths(-13), new OpenGaussDate(2008, 2, 29));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3019")]
         public void OpenGaussDateTimeMath()
         {
@@ -404,7 +404,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new OpenGaussDateTime(2020, 3, 31, 0, 0, 0), new OpenGaussDateTime(2020, 2, 1, 0, 0, 0).AddMonths(1).Add(new OpenGaussTimeSpan(1, 0, 0)));
         }
 
-        [SkippableFact]
+        [Fact]
         public void TsVector()
         {
             OpenGaussTsVector vec;
@@ -428,7 +428,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("'1' '2' 'a':24,25A,26B,27,28,12345C 'b' 'c' 'd'", vec.ToString());
         }
 
-        [SkippableFact]
+        [Fact]
         public void TsQuery()
         {
             OpenGaussTsQuery query;
@@ -478,7 +478,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<FormatException>(() => OpenGaussTsQuery.Parse("a <-1> b"));
         }
 
-        [SkippableFact]
+        [Fact]
         public void TsQueryEquatibility()
         {
             //Debugger.Launch();
@@ -567,7 +567,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void TsQueryOperatorPrecedence()
         {
             var query = OpenGaussTsQuery.Parse("!a <-> b & c | d & e");
@@ -575,7 +575,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(expectedGrouping.ToString(), query.ToString());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Bug1011018()
         {
             var p = new OpenGaussParameter();
@@ -585,7 +585,7 @@ namespace OpenGaussConnector.Tests
         }
 
 #pragma warning disable 618
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/750")]
         public void OpenGaussInet()
         {

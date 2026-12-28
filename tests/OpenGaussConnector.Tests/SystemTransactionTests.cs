@@ -13,7 +13,7 @@ namespace OpenGaussConnector.Tests
     public class SystemTransactionTests : TestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void Explicit_enlist()
         {
             using var conn = new OpenGaussConnection(ConnectionStringEnlistOff);
@@ -35,7 +35,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Implicit_enlist()
         {
             var conn = new OpenGaussConnection(ConnectionStringEnlistOn);
@@ -54,7 +54,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Enlist_Off()
         {
             using (new TransactionScope())
@@ -73,7 +73,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Rollback_explicit_enlist()
         {
             using var conn = OpenConnection();
@@ -92,7 +92,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2408")]
         [InlineData(true)]
         [InlineData(false)]
@@ -115,7 +115,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(0);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Two_consecutive_connections()
         {
             using (var scope = new TransactionScope())
@@ -139,7 +139,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(2);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Close_connection()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionStringEnlistOn)
@@ -163,7 +163,7 @@ namespace OpenGaussConnector.Tests
                 OpenGaussConnection.ClearPool(conn);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Enlist_to_two_transactions()
         {
             using var conn = OpenConnection(ConnectionStringEnlistOff);
@@ -180,7 +180,7 @@ namespace OpenGaussConnector.Tests
             tx.Rollback();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Enlist_twice_to_same_transaction()
         {
             using var conn = OpenConnection(ConnectionStringEnlistOff);
@@ -194,7 +194,7 @@ namespace OpenGaussConnector.Tests
             tx.Rollback();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Scope_after_scope()
         {
             using var conn = OpenConnection(ConnectionStringEnlistOff);
@@ -210,7 +210,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Reuse_connection()
         {
             using (var scope = new TransactionScope())
@@ -231,7 +231,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(2);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Reuse_connection_rollback()
         {
             using (new TransactionScope())
@@ -252,7 +252,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(0);
         }
 
-        [SkippableFact(Skip = "Timeout doesn't seem to fire on .NET Core / Linux")]
+        [Fact(Skip = "Timeout doesn't seem to fire on .NET Core / Linux")]
         public void Timeout_triggers_rollback_while_busy()
         {
             using (var conn = OpenConnection(ConnectionStringEnlistOff))
@@ -271,7 +271,7 @@ namespace OpenGaussConnector.Tests
             AssertNumberOfRows(0);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1579")]
         public void Schema_connection_should_not_enlist()
         {
@@ -285,7 +285,7 @@ namespace OpenGaussConnector.Tests
             tran.Complete();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1737")]
         public void Single_unpooled_connection()
         {
@@ -305,7 +305,7 @@ namespace OpenGaussConnector.Tests
             scope.Complete();
         }
 
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3863")]
         [InlineData(true)]
         [InlineData(false)]
@@ -323,7 +323,7 @@ namespace OpenGaussConnector.Tests
             conn.Connector!.Break(new Exception(nameof(Break_connector_while_in_transaction_scope_with_rollback)));
         }
 
-        [SkippableTheory]
+        [Theory]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3863")]
         [InlineData(true)]
         [InlineData(false)]
@@ -349,7 +349,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(nameof(Break_connector_while_in_transaction_scope_with_commit), ex.InnerException!.InnerException!.Message);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/4085")]
         public void Open_connection_with_enlist_and_aborted_TransactionScope()
         {
@@ -446,17 +446,17 @@ namespace OpenGaussConnector.Tests
 
         #endregion
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             OneTimeSetUp();
             SetUp();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             OneTimeTearDown();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

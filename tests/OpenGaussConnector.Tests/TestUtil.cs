@@ -76,7 +76,7 @@ namespace OpenGaussConnector.Tests
             if (IsOnBuildServer)
                 Assert.Fail(message);
             else
-                Skip.If(true, message);
+                Assert.Skip( message);
 
             throw new Exception("Should not occur");
         }
@@ -92,7 +92,7 @@ namespace OpenGaussConnector.Tests
                 var msg = $"Postgresql backend version {conn.PostgreSqlVersion} is less than the required {min}";
                 if (ignoreText != null)
                     msg += ": " + ignoreText;
-                Skip.If(true, msg);
+                Assert.Skip( msg);
             }
         }
 
@@ -104,7 +104,7 @@ namespace OpenGaussConnector.Tests
                 var msg = $"Postgresql backend version {conn.PostgreSqlVersion} is greater than or equal to the required (exclusive) maximum of {maxVersion}";
                 if (ignoreText != null)
                     msg += ": " + ignoreText;
-                Skip.If(true, msg);
+                Assert.Skip( msg);
             }
         }
 
@@ -125,7 +125,7 @@ namespace OpenGaussConnector.Tests
                 MinimumPgVersion(conn, minVersion, $"The extension '{extension}' only works for PostgreSQL {minVersion} and higher.");
 
             if (conn.PostgreSqlVersion < MinCreateExtensionVersion)
-                Skip.If(true, $"The 'CREATE EXTENSION' command only works for PostgreSQL {MinCreateExtensionVersion} and higher.");
+                Assert.Skip( $"The 'CREATE EXTENSION' command only works for PostgreSQL {MinCreateExtensionVersion} and higher.");
 
             if (async)
                 await conn.ExecuteNonQueryAsync($"CREATE EXTENSION IF NOT EXISTS {extension}");
@@ -168,7 +168,7 @@ namespace OpenGaussConnector.Tests
             }
             catch (PostgresException e) when (e.SqlState == "0A000"/*feature_not_supported*/)
             {
-                Skip.If(true, e.Message);
+                Assert.Skip( e.Message);
             }
         }
 
@@ -180,7 +180,7 @@ namespace OpenGaussConnector.Tests
             }
             catch (PostgresException e) when (e.SqlState == "58P01")
             {
-                Skip.If(true, $"PostGIS extension is not available ({e.MessageText}); ignoring test suite.");
+                Assert.Skip( $"PostGIS extension is not available ({e.MessageText}); ignoring test suite.");
             }
         }
 
@@ -376,7 +376,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussCommand.EnableSqlRewriting = false;
             return new DeferredExecutionDisposable(() => OpenGaussCommand.EnableSqlRewriting = true);
 #else
-            Skip.If(true, "Cannot disable SQL rewriting in RELEASE builds");
+            Assert.Skip( "Cannot disable SQL rewriting in RELEASE builds");
             throw new NotSupportedException("Cannot disable SQL rewriting in RELEASE builds");
 #endif
         }

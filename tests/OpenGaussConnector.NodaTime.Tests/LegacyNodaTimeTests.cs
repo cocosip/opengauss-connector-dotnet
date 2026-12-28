@@ -25,7 +25,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             //    .SetName("TimestampMicroseconds"),
         };
 
-        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [Theory(Skip = "Timestamp data cases are disabled upstream")]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_read(LocalDateTime localDateTime, string s)
         {
@@ -58,7 +58,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             Assert.Null(Record.Exception(() => reader.GetInt64(0)));
         }
 
-        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [Theory(Skip = "Timestamp data cases are disabled upstream")]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_write_values(LocalDateTime localDateTime, string expected)
         {
@@ -93,7 +93,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampParametersRows))]
         public async Task Timestamp_resolution(Func<OpenGaussParameter> parameterFunc)
         {
@@ -113,7 +113,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("1998-04-12 13:26:38", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamp_read_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -128,7 +128,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             Assert.Equal(DateTime.MinValue, reader.GetFieldValue<DateTime>(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamp_write_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -151,7 +151,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[3]);
         }
 
-        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [Theory(Skip = "Timestamp data cases are disabled upstream")]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamptz_read(LocalDateTime expectedLocalDateTime, string s)
         {
@@ -189,7 +189,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             Assert.Null(Record.Exception(() => reader.GetInt64(0)));
         }
 
-        [SkippableTheory(Skip = "Timestamp data cases are disabled upstream")]
+        [Theory(Skip = "Timestamp data cases are disabled upstream")]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamptz_write_values(LocalDateTime localDateTime, string expected)
         {
@@ -226,7 +226,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestamptzParametersRows))]
         public async Task Timestamptz_resolution(OpenGaussParameter parameter)
         {
@@ -246,7 +246,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("1998-04-12 13:26:38+00", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamptz_read_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -261,7 +261,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             Assert.Equal(DateTime.MinValue, reader.GetFieldValue<DateTime>(1));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamptz_write_infinity()
         {
             await using var conn = await OpenConnectionAsync();
@@ -284,7 +284,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("-infinity", reader[3]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task TimeTz()
         {
             await using var conn = await OpenConnectionAsync();
@@ -334,7 +334,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             Internal.NodaTimeUtils.LegacyTimestampBehavior = true;
             Util.Statics.LegacyTimestampBehavior = true;
 #else
-            Skip.If(true,
+            Assert.Skip(
                 "Legacy NodaTime tests rely on the OpenGaussConnector.EnableLegacyTimestampBehavior AppContext switch and can only be run in DEBUG builds");
 #endif
 
@@ -350,16 +350,16 @@ namespace OpenGaussConnector.NodaTime.Tests
 
         #endregion Support
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             Setup();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             Teardown();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
         public static IEnumerable<object[]> TimestampParametersRows => TimestampParameters.Select(p => new object[] { p });
 

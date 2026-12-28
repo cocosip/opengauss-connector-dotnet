@@ -7,7 +7,7 @@ namespace OpenGaussConnector.Tests
 {
     public class AsyncTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task NonQuery()
         {
             using var conn = OpenConnection();
@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(4, conn.ExecuteScalar("SELECT int FROM data"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Scalar()
         {
             using var conn = OpenConnection();
@@ -25,7 +25,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, await cmd.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Reader()
         {
             using var conn = OpenConnection();
@@ -35,7 +35,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, reader[0]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Columnar()
         {
             using var conn = OpenConnection();

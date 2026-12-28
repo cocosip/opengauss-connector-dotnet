@@ -9,7 +9,7 @@ namespace OpenGaussConnector.Tests
     public class PgPassFileTests
      : IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void Should_parse_all_entries()
         {
             var file = new PgPassFile(_pgpassFile);
@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(3, entries.Count);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Should_find_first_entry_when_multiple_match()
         {
             var file = new PgPassFile(_pgpassFile);
@@ -25,7 +25,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal("testpass", entry.Password);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Should_find_default_for_no_matches()
         {
             var file = new PgPassFile(_pgpassFile);
@@ -52,16 +52,16 @@ testhost:*:*:*:testdefaultpass
                 File.Delete(_pgpassFile);
         }
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             CreateTestFile();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             DeleteTestFile();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

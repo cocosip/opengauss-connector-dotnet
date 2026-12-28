@@ -25,23 +25,23 @@ namespace OpenGaussConnector.Tests.Types
             assert(() => reader.GetFieldValue<T>(0), composite);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Read_class_with_property() =>
     Read<ClassWithProperty>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [SkippableFact]
+        [Fact]
         public void Read_class_with_field() =>
     Read<ClassWithField>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [SkippableFact]
+        [Fact]
         public void Read_struct_with_property() =>
     Read<StructWithProperty>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [SkippableFact]
+        [Fact]
         public void Read_struct_with_field() =>
     Read<StructWithField>((execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_two_properties() =>
     Read<TypeWithTwoProperties>((execute, expected) =>
     {
@@ -50,7 +50,7 @@ namespace OpenGaussConnector.Tests.Types
         Assert.Equal(expected.StringValue, actual.StringValue);
     });
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_two_properties_inverted() =>
     Read<TypeWithTwoPropertiesReversed>((execute, expected) =>
     {
@@ -59,35 +59,35 @@ namespace OpenGaussConnector.Tests.Types
         Assert.Equal(expected.StringValue, actual.StringValue);
     });
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_private_property_throws() =>
     Read(new TypeWithPrivateProperty(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_private_getter() =>
     Read(new TypeWithPrivateGetter(), (execute, expected) => execute());
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_private_setter_throws() =>
     Read(new TypeWithPrivateSetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_without_getter() =>
     Read(new TypeWithoutGetter(), (execute, expected) => execute());
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_without_setter_throws() =>
     Read(new TypeWithoutSetter(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_explicit_property_name() =>
     Read(new TypeWithExplicitPropertyName { MyValue = HelloSlonik }, (execute, expected) => Assert.Equal(expected.MyValue, execute().MyValue));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_explicit_parameter_name() =>
     Read(new TypeWithExplicitParameterName(HelloSlonik), (execute, expected) => OpenGaussConnector.Tests.TestUtil.AssertValueEqual(expected.Value, execute().Value));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_more_properties_than_attributes() =>
      Read(new TypeWithMorePropertiesThanAttributes(), (execute, expected) =>
      {
@@ -95,23 +95,23 @@ namespace OpenGaussConnector.Tests.Types
          Assert.Null(actual.StringValue);
      });
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_less_properties_than_attributes_throws() =>
     Read(new TypeWithLessPropertiesThanAttributes(), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_less_parameters_than_attributes_throws() =>
     Read(new TypeWithLessParametersThanAttributes(TheAnswer), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_more_parameters_than_attributes_throws() =>
     Read(new TypeWithMoreParametersThanAttributes(TheAnswer, HelloSlonik), (execute, expected) => Assert.Throws<InvalidOperationException>(() => execute()));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_one_parameter() =>
     Read(new TypeWithOneParameter(1), (execute, expected) => Assert.Equal(expected.Value1, execute().Value1));
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_two_parameters() =>
     Read(new TypeWithTwoParameters(TheAnswer, HelloSlonik), (execute, expected) =>
     {
@@ -120,7 +120,7 @@ namespace OpenGaussConnector.Tests.Types
         Assert.Equal(expected.StringValue, actual.StringValue);
     });
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_two_parameters_reversed() =>
     Read(new TypeWithTwoParametersReversed(HelloSlonik, TheAnswer), (execute, expected) =>
     {
@@ -129,7 +129,7 @@ namespace OpenGaussConnector.Tests.Types
         Assert.Equal(expected.StringValue, actual.StringValue);
     });
 
-        [SkippableFact]
+        [Fact]
         public void Read_type_with_nine_parameters() =>
     Read(new TypeWithNineParameters(1, 2, 3, 4, 5, 6, 7, 8, 9), (execute, expected) =>
     {

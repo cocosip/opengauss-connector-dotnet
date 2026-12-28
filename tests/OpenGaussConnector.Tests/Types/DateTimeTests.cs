@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests.Types
     {
         #region Date
 
-        [SkippableFact]
+        [Fact]
         public async Task Date()
         {
             using var conn = await OpenConnectionAsync();
@@ -55,7 +55,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 #if NET6_0_OR_GREATER
-        [SkippableFact]
+        [Fact]
         public async Task Date_DateOnly()
         {
             using var conn = await OpenConnectionAsync();
@@ -78,7 +78,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(dateTime, reader.GetValue(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Date_DateOnly_range()
         {
             using var conn = await OpenConnectionAsync();
@@ -101,7 +101,7 @@ namespace OpenGaussConnector.Tests.Types
 
         #region Time
 
-        [SkippableFact]
+        [Fact]
         public async Task Time()
         {
             using var conn = await OpenConnectionAsync();
@@ -124,7 +124,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 #if NET6_0_OR_GREATER
-        [SkippableFact]
+        [Fact]
         public async Task Time_TimeOnly()
         {
             using var conn = await OpenConnectionAsync();
@@ -150,13 +150,13 @@ namespace OpenGaussConnector.Tests.Types
 
         #region Time with timezone
 
-        [SkippableFact]
+        [Fact]
         public async Task TimeTz()
         {
             using var conn = await OpenConnectionAsync();
             var tzOffset = TimeZoneInfo.Local.BaseUtcOffset;
             if (tzOffset == TimeSpan.Zero)
-                Skip.If(true, "Test cannot run when machine timezone is UTC");
+                Assert.Skip( "Test cannot run when machine timezone is UTC");
 
             // Note that the date component of the below is ignored
             var dto = new DateTimeOffset(5, 5, 5, 13, 3, 45, 510, tzOffset);
@@ -176,7 +176,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task TimeTz_before_utc_zero()
         {
             using var conn = await OpenConnectionAsync();
@@ -196,7 +196,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { new DateTime(2015, 1, 27, 8, 45, 12, 345, DateTimeKind.Unspecified), "2015-01-27 08:45:12.345" },
             new object[] { new DateTime(2013, 7, 25, 0, 0, 0, DateTimeKind.Unspecified), "2013-07-25 00:00:00" }};
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_read(DateTime dateTime, string s)
         {
@@ -230,7 +230,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Null(Record.Exception(() => reader.GetInt64(0)));
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_write_values(DateTime dateTime, string expected)
         {
@@ -267,7 +267,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampParametersRows))]
         public async Task Timestamp_resolution(OpenGaussParameter parameter)
         {
@@ -296,7 +296,7 @@ namespace OpenGaussConnector.Tests.Types
                 new() { Value = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero), OpenGaussDbType = OpenGaussDbType.Timestamp }
             };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampInvalidParametersRows))]
         public async Task Timestamp_resolution_failure(OpenGaussParameter parameter)
         {
@@ -312,7 +312,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamp_array_resolution()
         {
             await using var conn = await OpenConnectionAsync();
@@ -331,7 +331,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(@"{""1998-04-12 13:26:38""}", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamp_range_resolution()
         {
             await using var conn = await OpenConnectionAsync();
@@ -358,7 +358,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(@"[""1998-04-12 13:26:38"",""1998-04-12 15:26:38""]", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamp_multirange_resolution()
         {
             await using var conn = await OpenConnectionAsync();
@@ -402,7 +402,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { new DateTime(2015, 1, 27, 8, 45, 12, 345, DateTimeKind.Utc), "2015-01-27 08:45:12.345+00" },
             new object[] { new DateTime(2013, 7, 25, 0, 0, 0, DateTimeKind.Utc), "2013-07-25 00:00:00+00" }};
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampTzReadValues))]
         public async Task Timestamptz_read(DateTime dateTime, string s)
         {
@@ -446,7 +446,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { DateTime.MinValue, "-infinity" },
             new object[] { DateTime.MaxValue, "infinity" }};
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampTzWriteValues))]
         public async Task Timestamptz_write_values(object dateTime, string expected)
         {
@@ -479,7 +479,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestamptzParametersRows))]
         public async Task Timestamptz_resolution(OpenGaussParameter parameter)
         {
@@ -510,7 +510,7 @@ namespace OpenGaussConnector.Tests.Types
                 new() { Value = new DateTimeOffset(DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified), TimeSpan.FromHours(2)) }
             };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestamptzInvalidParametersRows))]
         public async Task Timestamptz_resolution_failure(OpenGaussParameter parameter)
         {
@@ -526,7 +526,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamptz_array_resolution()
         {
             await using var conn = await OpenConnectionAsync();
@@ -545,7 +545,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(@"{""1998-04-12 15:26:38+02""}", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamptz_range_resolution()
         {
             await using var conn = await OpenConnectionAsync();
@@ -572,7 +572,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(@"[""1998-04-12 15:26:38+02"",""1998-04-12 17:26:38+02""]", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamptz_multirange_resolution()
         {
             await using var conn = await OpenConnectionAsync();
@@ -606,7 +606,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(@"{[""1998-04-12 15:26:38+02"",""1998-04-12 17:26:38+02""],[""1998-04-13 15:26:38+02"",""1998-04-13 17:26:38+02""]}", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cannot_mix_DateTime_Kinds_in_array()
         {
             await using var conn = await OpenConnectionAsync();
@@ -631,7 +631,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cannot_mix_DateTime_Kinds_in_range()
         {
             await using var conn = await OpenConnectionAsync();
@@ -654,7 +654,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Cannot_mix_DateTime_Kinds_in_multirange()
         {
             await using var conn = await OpenConnectionAsync();
@@ -684,7 +684,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussParameterDbType_is_value_dependent_datetime_or_datetime2()
         {
             var localtimestamp = new OpenGaussParameter { Value = DateTime.Now };
@@ -703,7 +703,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(DbType.DateTime, dtotimestamptz.DbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussParameterOpenGaussDbType_is_value_dependent_timestamp_or_timestamptz()
         {
             var localtimestamp = new OpenGaussParameter { Value = DateTime.Now };
@@ -721,7 +721,7 @@ namespace OpenGaussConnector.Tests.Types
 
         #region Interval
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval()
         {
             using var conn = await OpenConnectionAsync();
@@ -769,7 +769,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_with_months_cannot_read_as_TimeSpan()
         {
             using var conn = await OpenConnectionAsync();

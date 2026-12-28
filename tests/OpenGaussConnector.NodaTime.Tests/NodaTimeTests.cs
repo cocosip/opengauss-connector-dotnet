@@ -25,7 +25,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             new object[] { new LocalDateTime(2015, 1, 27, 8, 45, 12, 345), "2015-01-27 08:45:12.345" },
             new object[] { new LocalDateTime(1999, 12, 31, 23, 59, 59, 999).PlusNanoseconds(456000), "1999-12-31 23:59:59.999456" }};
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_read(LocalDateTime localDateTime, string s)
         {
@@ -55,7 +55,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             Assert.Null(Record.Exception(() => reader.GetInt64(0)));
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_write_values(LocalDateTime localDateTime, string expected)
         {
@@ -89,7 +89,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampParametersRows))]
         public async Task Timestamp_resolution(OpenGaussParameter parameter)
         {
@@ -116,7 +116,7 @@ namespace OpenGaussConnector.NodaTime.Tests
                 new() { Value = DateTime.UtcNow, OpenGaussDbType = OpenGaussDbType.Timestamp }
             };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampInvalidParametersRows))]
         public async Task Timestamp_resolution_failure(OpenGaussParameter parameter)
         {
@@ -136,7 +136,7 @@ namespace OpenGaussConnector.NodaTime.Tests
 
         #region Timestamp with time zone
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamptz_read(LocalDateTime expectedLocalDateTime, string s)
         {
@@ -179,7 +179,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             new object[] { new LocalDateTime(1999, 12, 31, 23, 59, 59, 999).PlusNanoseconds(456000), "2000-01-01 00:59:59.999456+01" },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampTzValues))]
         public async Task Timestamptz_write_values(LocalDateTime localDateTime, string expected)
         {
@@ -213,7 +213,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestamptzParametersRows))]
         public async Task Timestamptz_resolution(OpenGaussParameter parameter)
         {
@@ -243,7 +243,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             new object[] { new LocalDateTime().InUtc().ToInstant().InZone(DateTimeZoneProviders.Tzdb["America/New_York"]) },
             new object[] { new LocalDateTime().WithOffset(Offset.FromHours(1)) }};
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestamptzInvalidParameters))]
         public async Task Timestamptz_resolution_failure(object value)
         {
@@ -283,7 +283,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(Timestamptz_range_read_values))]
         public async Task Timestamptz_range_read(string sql, Interval interval, OpenGaussRange<Instant> range)
         {
@@ -332,7 +332,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(Timestamptz_range_resolution_valuesRows))]
         public async Task Timestamptz_range_resolution(OpenGaussParameter parameter)
         {
@@ -352,7 +352,7 @@ namespace OpenGaussConnector.NodaTime.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(@"[""2020-01-01 13:00:00+01"",""2020-01-05 13:00:00+01"")", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamptz_multirange_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -445,7 +445,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(Timestamptz_multirange_resolution_parametersRows))]
         public async Task Timestamptz_multirange_resolution(OpenGaussParameter parameter)
         {
@@ -471,7 +471,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
 
 #pragma warning disable 618 // OpenGaussDate is obsolete, remove in 7.0
 
-        [SkippableFact]
+        [Fact]
         public async Task Date()
         {
             await using var conn = await OpenConnectionAsync();
@@ -524,7 +524,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
 #pragma warning restore 618 // OpenGaussDate is obsolete, remove in 7.0
 
 #if NET6_0_OR_GREATER
-        [SkippableFact]
+        [Fact]
         public async Task Date_DateOnly()
         {
             await using var conn = await OpenConnectionAsync();
@@ -563,7 +563,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
 
         #region Time
 
-        [SkippableFact]
+        [Fact]
         public async Task Time()
         {
             await using var conn = await OpenConnectionAsync();
@@ -587,7 +587,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
         }
 
 #if NET6_0_OR_GREATER
-        [SkippableFact]
+        [Fact]
         public async Task Time_TimeOnly()
         {
             await using var conn = await OpenConnectionAsync();
@@ -610,7 +610,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
 
         #region Time with time zone
 
-        [SkippableFact]
+        [Fact]
         public async Task TimeTz()
         {
             await using var conn = await OpenConnectionAsync();
@@ -656,7 +656,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
 
         #region Interval
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_as_Period()
         {
             // PG has microsecond precision, so sub-microsecond values are stripped
@@ -688,7 +688,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_as_Duration()
         {
             await using var conn = await OpenConnectionAsync();
@@ -709,7 +709,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3438")]
         public async Task Bug3438()
         {
@@ -728,7 +728,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_as_TimeSpan()
         {
             var expected = new TimeSpan(1, 2, 3, 4, 5);
@@ -762,7 +762,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Interval_as_OpenGaussInterval()
         {
             var expected = new OpenGaussInterval(0, 1, 7384005000);
@@ -784,7 +784,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
 
         #region DateInterval
 
-        [SkippableFact]
+        [Fact]
         public async Task Date_range_read()
         {
             var dateInterval = new DateInterval(new(2020, 1, 1), new(2020, 1, 5));
@@ -825,7 +825,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(DaterangeParametersRows))]
         public async Task Date_range_resolution(OpenGaussParameter parameter)
         {
@@ -844,7 +844,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("[2020-01-01,2020-01-06)", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Date_multirange_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -899,7 +899,7 @@ SELECT '{[""2020-01-01 12:00:00Z"",""2020-01-05 12:00:00Z""), (""2020-01-07 12:0
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(DatemultirangeParametersRows))]
         public async Task Date_multirange_resolution(OpenGaussParameter parameter)
         {

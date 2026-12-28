@@ -7,7 +7,7 @@ namespace OpenGaussConnector.Tests.Types
 {
     public abstract class InternalTypeTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Read_internal_char()
         {
             using var conn = await OpenConnectionAsync();
@@ -20,7 +20,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(char), reader.GetFieldType(0));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(OpenGaussDbType.Oid)]
         [InlineData(OpenGaussDbType.Regtype)]
         [InlineData(OpenGaussDbType.Regconfig)]
@@ -43,7 +43,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8u, reader.GetValue(3));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Tid()
         {
             var expected = new OpenGaussTid(3, 5);
@@ -69,7 +69,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { new OpenGaussLogSequenceNumber(1ul), new OpenGaussLogSequenceNumber(1ul), true },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(EqualsObjectCases))]
         public void OpenGaussLogSequenceNumber_equals(OpenGaussLogSequenceNumber lsn, object? obj, bool expected)
     => Assert.Equal(expected, lsn.Equals(obj));

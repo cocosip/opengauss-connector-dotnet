@@ -19,7 +19,7 @@ namespace OpenGaussConnector.Tests.Types
         [PgName("explicitly_named_mood")]
         enum MoodUnmapped { Sad, Ok, Happy };
 
-        [SkippableFact]
+        [Fact]
         public async Task Unmapped_enum()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -69,7 +69,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Enum_resolution_with_global_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -130,7 +130,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Enum_resolution_with_late_mapping()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -186,7 +186,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Late_mapping()
         {
             using var conn = await OpenConnectionAsync();
@@ -216,7 +216,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Dual_enums()
         {
             using var conn = await OpenConnectionAsync();
@@ -241,7 +241,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             Assert.Equal(expected, result);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Global_mapping()
         {
             using var adminConn = await OpenConnectionAsync();
@@ -278,7 +278,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Global_mapping_when_type_not_found()
         {
             using var conn = await OpenConnectionAsync();
@@ -293,7 +293,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Array()
         {
             using var conn = await OpenConnectionAsync();
@@ -323,7 +323,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_unmapped_enum_as_string()
         {
             using var conn = new OpenGaussConnection(ConnectionString);
@@ -340,7 +340,7 @@ CREATE TYPE {type2} AS ENUM ('label1', 'label2', 'label3')");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(new[] { "Ok", "Happy" }, reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_string_to_backend_enum()
         {
             using var conn = await OpenConnectionAsync();
@@ -358,7 +358,7 @@ CREATE TABLE {table} (id SERIAL, value1 {type}, value2 {type});");
             cmd.ExecuteNonQuery();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_unmapped_denum()
         {
             await using var conn = await OpenConnectionAsync();
@@ -378,7 +378,7 @@ CREATE TABLE {table} (id SERIAL, value1 {type}, value2 {type});");
             Assert.Equal("happy", reader.GetFieldValue<string>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Write_enum_as_OpenGaussDbType_Unknown()
         {
             using var conn = await OpenConnectionAsync();
@@ -394,7 +394,7 @@ CREATE TABLE {table} (value1 {type})");
             cmd.ExecuteNonQuery();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/859")]
         public async Task Name_translation_default_snake_case()
         {
@@ -445,7 +445,7 @@ CREATE TABLE {table} (value1 {type})");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/859")]
         public async Task Name_translation_null()
         {
@@ -473,7 +473,7 @@ CREATE TABLE {table} (value1 {type})");
             SomeClrName
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/632")]
         public async Task Schemas()
         {
@@ -537,7 +537,7 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
         enum Enum1 { One }
         enum Enum2 { Alpha }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1017")]
         public async Task Global_mappings_and_pooling()
         {
@@ -568,7 +568,7 @@ CREATE TYPE {schema2}.my_enum AS ENUM ('alpha');");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1779")]
         public async Task GetPostgresType()
         {

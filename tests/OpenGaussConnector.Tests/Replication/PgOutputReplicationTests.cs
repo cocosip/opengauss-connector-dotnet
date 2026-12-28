@@ -42,7 +42,7 @@ namespace OpenGaussConnector.Tests.Replication
                     : null;
         }
 
-        [SkippableFact]
+        [Fact]
         public Task CreatePgOutputReplicationSlot()
     => SafeReplicationTest(
         async (slotName, _) =>
@@ -66,7 +66,7 @@ namespace OpenGaussConnector.Tests.Replication
             Assert.False(reader.Read());
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Insert()
     => SafePgOutputReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -150,7 +150,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Update_for_default_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -211,7 +211,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Update_for_index_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -282,7 +282,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Update_for_full_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -355,7 +355,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Delete_for_default_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -415,7 +415,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Delete_for_index_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -475,7 +475,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Delete_for_full_replica_identity()
     => SafeReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -537,7 +537,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(TruncateOptions.None)]
         [InlineData(TruncateOptions.Cascade)]
         [InlineData(TruncateOptions.RestartIdentity)]
@@ -601,7 +601,7 @@ namespace OpenGaussConnector.Tests.Replication
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         }, nameof(Truncate) + truncateOptionFlags.ToString("D"));
 
-        [SkippableFact]
+        [Fact]
         public Task Dispose_while_replicating()
     => SafeReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -624,7 +624,7 @@ CREATE PUBLICATION {publicationName} FOR TABLE {tableName};
             await rc.DisposeAsync();
         }, nameof(Dispose_while_replicating));
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public Task LogicalDecodingMessage(bool writeMessages)
@@ -766,7 +766,7 @@ CREATE PUBLICATION {publicationName} FOR TABLE {tableName};
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         }, $"{GetObjectName(nameof(LogicalDecodingMessage))}_m_{BoolToChar(writeMessages)}");
 
-        [SkippableFact]
+        [Fact]
         public Task Stream()
         {
             if (!IsBinary)
@@ -827,7 +827,7 @@ CREATE PUBLICATION {publicationName} FOR TABLE {tableName};
                 });
         }
 
-        [SkippableFact]
+        [Fact]
         public Task TextReader()
     => SafePgOutputReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -862,7 +862,7 @@ CREATE PUBLICATION {publicationName} FOR TABLE {tableName};
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task ValueMetadata()
     => SafePgOutputReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -897,7 +897,7 @@ CREATE PUBLICATION {publicationName} FOR TABLE {tableName};
             await rc.DropReplicationSlot(slotName, cancellationToken: CancellationToken.None);
         });
 
-        [SkippableFact]
+        [Fact]
         public Task Null()
     => SafePgOutputReplicationTest(
         async (slotName, tableName, publicationName) =>
@@ -1103,7 +1103,7 @@ CREATE PUBLICATION {publicationName} FOR TABLE {tableName};
             StreamingTransactionMode,
         }
 
-        public override async Task InitializeAsync()
+        public override async ValueTask InitializeAsync()
         {
             await base.InitializeAsync();
             await SetUp();

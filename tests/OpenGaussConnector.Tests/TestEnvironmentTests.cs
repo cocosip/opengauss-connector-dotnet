@@ -5,15 +5,15 @@ namespace OpenGaussConnector.Tests
 {
     public class TestEnvironmentTests
     {
-        [SkippableFact]
+        [Fact]
         public void Primary_variable_wins_over_the_legacy_one()
     => Assert.Equal("Host=primary", TestEnvironment.Resolve("Host=primary", "Host=legacy"));
 
-        [SkippableFact]
+        [Fact]
         public void Legacy_variable_is_the_fallback_when_the_primary_is_missing()
     => Assert.Equal("Host=legacy", TestEnvironment.Resolve(null, "Host=legacy"));
 
-        [SkippableFact]
+        [Fact]
         public void Missing_both_variables_is_a_configuration_error()
         {
             var exception = Assert.Throws<InvalidOperationException>(

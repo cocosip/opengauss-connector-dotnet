@@ -11,12 +11,12 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class ProcedureTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Explicit_CALL_returns_OUT_parameter()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.CompatibilityMode == OpenGaussCompatibilityMode.B)
-                Skip.If(true, "B mode stored-procedure syntax is different");
+                Assert.Skip( "B mode stored-procedure syntax is different");
 
             var procedure = TestUtil.GetUniqueIdentifier("proc_e08_out_");
             try
@@ -35,12 +35,12 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Explicit_CALL_returns_INOUT_parameter()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.CompatibilityMode == OpenGaussCompatibilityMode.B)
-                Skip.If(true, "B mode stored-procedure syntax is different");
+                Assert.Skip( "B mode stored-procedure syntax is different");
 
             var procedure = TestUtil.GetUniqueIdentifier("proc_e08_inout_");
             try
@@ -59,12 +59,12 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Explicit_CALL_returns_refcursor_that_can_be_fetched()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.CompatibilityMode == OpenGaussCompatibilityMode.B)
-                Skip.If(true, "B mode stored-procedure syntax is different");
+                Assert.Skip( "B mode stored-procedure syntax is different");
 
             var procedure = TestUtil.GetUniqueIdentifier("proc_e08_cur_");
             try
@@ -94,12 +94,12 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task B_mode_single_query_procedure_returns_its_row()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Skip.If(true, "Requires a B-mode database in OPENGAUSS_TEST_DB");
+                Assert.Skip( "Requires a B-mode database in OPENGAUSS_TEST_DB");
 
             var procedure = TestUtil.GetUniqueIdentifier("proc_e08_b_");
             try
@@ -121,12 +121,12 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task B_mode_single_query_procedure_with_OUT_uses_a_uservar()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Skip.If(true, "Requires a B-mode database in OPENGAUSS_TEST_DB");
+                Assert.Skip( "Requires a B-mode database in OPENGAUSS_TEST_DB");
 
             var procedure = TestUtil.GetUniqueIdentifier("proc_e08_bout_");
             try
@@ -144,12 +144,12 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task B_mode_single_query_procedure_with_INOUT_uses_a_uservar()
         {
             await using var conn = await OpenConnectionAsync();
             if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
-                Skip.If(true, "Requires a B-mode database in OPENGAUSS_TEST_DB");
+                Assert.Skip( "Requires a B-mode database in OPENGAUSS_TEST_DB");
 
             var procedure = TestUtil.GetUniqueIdentifier("proc_e08_binout_");
             try

@@ -7,7 +7,7 @@ namespace OpenGaussConnector.Tests
 {
     public class NestedDataReaderTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Basic()
         {
             await using var conn = await OpenConnectionAsync();
@@ -43,7 +43,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Different_field_count()
         {
             await using var conn = await OpenConnectionAsync();
@@ -69,7 +69,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(nestedReader.Read());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Nested()
         {
             await using var conn = await OpenConnectionAsync();
@@ -120,7 +120,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Single_row()
         {
             await using var conn = await OpenConnectionAsync();
@@ -141,7 +141,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(nestedReader2.Read());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_array()
         {
             await using var conn = await OpenConnectionAsync();
@@ -153,7 +153,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(nestedReader.NextResult());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Composite()
         {
             await using var conn = await OpenConnectionAsync();
@@ -181,7 +181,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void GetBytes()
         {
             using var conn = OpenConnection();
@@ -209,7 +209,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => nestedReader.GetBytes(0, 4, buf, 0, 1));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Throw_after_next_row()
         {
             await using var conn = await OpenConnectionAsync();

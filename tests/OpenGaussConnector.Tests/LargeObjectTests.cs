@@ -7,7 +7,7 @@ namespace OpenGaussConnector.Tests
 {
     public class LargeObjectTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Test()
         {
             using var conn = OpenConnection();

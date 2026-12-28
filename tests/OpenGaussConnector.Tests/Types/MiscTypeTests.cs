@@ -14,11 +14,11 @@ namespace OpenGaussConnector.Tests.Types
     /// </summary>
     abstract public class MiscTypeTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Base_type_resolution()
         {
             if (IsMultiplexing)
-                Skip.If(true, "Multiplexing, ReloadTypes");
+                Assert.Skip( "Multiplexing, ReloadTypes");
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -90,7 +90,7 @@ namespace OpenGaussConnector.Tests.Types
         /// <summary>
         /// https://www.postgresql.org/docs/current/static/datatype-boolean.html
         /// </summary>
-        [SkippableFact]
+        [Fact]
         public async Task Bool()
         {
             using var conn = await OpenConnectionAsync();
@@ -125,7 +125,7 @@ namespace OpenGaussConnector.Tests.Types
         /// <summary>
         /// https://www.postgresql.org/docs/current/static/datatype-uuid.html
         /// </summary>
-        [SkippableFact]
+        [Fact]
         public async Task Uuid()
         {
             using var conn = await OpenConnectionAsync();
@@ -150,7 +150,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Read_unknown()
         {
             const string expected = "some_text";
@@ -164,7 +164,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(string), reader.GetFieldType(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Null()
         {
             using var conn = await OpenConnectionAsync();
@@ -195,7 +195,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/724")]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1980")]
         public async Task Record()
@@ -215,7 +215,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, arr[1][0]);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/694")]
         public async Task DbType_causes_inference()
         {
@@ -227,7 +227,7 @@ namespace OpenGaussConnector.Tests.Types
 
         #region Unrecognized types
 
-        [SkippableFact]
+        [Fact]
         public async Task AllResultTypesAreUnknown()
         {
             using var conn = await OpenConnectionAsync();
@@ -239,7 +239,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal("t", reader.GetString(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task UnknownResultTypeList()
         {
             if (IsMultiplexing)
@@ -255,7 +255,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(8, reader.GetInt32(1));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/711")]
         public async Task Known_type_as_unknown()
         {
@@ -265,7 +265,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("8", await cmd.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Unrecognized_null()
         {
             using var conn = await OpenConnectionAsync();
@@ -278,7 +278,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(typeof(string), reader.GetFieldType(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Send_unknown()
         {
             using var conn = await OpenConnectionAsync();
@@ -293,7 +293,7 @@ namespace OpenGaussConnector.Tests.Types
 
         #endregion
 
-        [SkippableFact]
+        [Fact]
         public async Task Int2Vector()
         {
             var expected = new short[] { 4, 5, 6 };
@@ -307,7 +307,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, reader.GetFieldValue<short[]>(0));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1138")]
         public async Task Void()
         {
@@ -315,7 +315,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Same(DBNull.Value, await conn.ExecuteScalarAsync("SELECT pg_sleep(0)"));
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1364")]
         public async Task Unsigned_DbTypes()
         {
@@ -346,7 +346,7 @@ namespace OpenGaussConnector.Tests.Types
 
         // Older tests
 
-        [SkippableFact]
+        [Fact]
         public async Task Bug1011085()
         {
             // Money format is not set in accordance with the system locale format
@@ -368,7 +368,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expectedValue, result);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task UUIDDataType()
         {
             using var conn = await OpenConnectionAsync();
@@ -393,7 +393,7 @@ CREATE TABLE {table} (
             Assert.Equal(typeof(Guid), result!.GetType());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task OidVector()
         {
             using var conn = await OpenConnectionAsync();

@@ -13,7 +13,7 @@ namespace OpenGaussConnector.Tests
 {
     public class ExceptionTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Basic()
         {
             using var conn = OpenConnection(new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -58,7 +58,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, conn.ExecuteScalar("SELECT 1"));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Error_details_are_redacted()
         {
             await using var conn = await OpenConnectionAsync();
@@ -90,7 +90,7 @@ $$ LANGUAGE 'plpgsql';");
             Assert.DoesNotContain("secret", notice!.Detail);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IncludeErrorDetail()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString) { IncludeErrorDetail = true };
@@ -124,7 +124,7 @@ $$ LANGUAGE 'plpgsql';");
             Assert.Contains("secret", notice!.Detail);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Error_position()
         {
             await using var conn = await OpenConnectionAsync();
@@ -133,7 +133,7 @@ $$ LANGUAGE 'plpgsql';");
             Assert.Contains("POSITION: 15", ex.Message);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Exception_fields_are_populated()
         {
             using var conn = OpenConnection();
@@ -154,7 +154,7 @@ $$ LANGUAGE 'plpgsql';");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Column_name_exception_field_is_populated()
         {
             using var conn = OpenConnection();
@@ -172,7 +172,7 @@ $$ LANGUAGE 'plpgsql';");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void DataTypeName_is_populated()
         {
             // On reading the source code for PostgreSQL9.3beta1, the only time that the
@@ -205,7 +205,7 @@ $$ LANGUAGE 'plpgsql';");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussException_with_async()
         {
             using var conn = OpenConnection();
@@ -217,7 +217,7 @@ $$ LANGUAGE 'plpgsql';");
             Assert.Equal(ConnectionState.Open, conn.FullState);
         }
 
-        [SkippableFact]
+        [Fact]
         public void OpenGaussException_IsTransient()
         {
             Assert.True(new OpenGaussException("", new IOException()).IsTransient);
@@ -227,7 +227,7 @@ $$ LANGUAGE 'plpgsql';");
             Assert.False(new OpenGaussException("", new Exception("Inner Exception")).IsTransient);
         }
 
-        [SkippableFact]
+        [Fact]
         public void PostgresException_IsTransient()
         {
             Assert.True(CreateWithSqlState("53300").IsTransient);
@@ -263,15 +263,15 @@ $$ LANGUAGE 'plpgsql';");
 
 #pragma warning disable SYSLIB0011
 #pragma warning disable 618
-        [SkippableFact]
+        [Fact]
         public void Serialization()
-    => Skip.If(true, "BinaryFormatter serialization is disabled on .NET 8 and later by default.");
+    => Assert.Skip( "BinaryFormatter serialization is disabled on .NET 8 and later by default.");
 
         SerializationInfo CreateSerializationInfo() => new(typeof(PostgresException), new FormatterConverter());
 #pragma warning restore 618
 #pragma warning restore SYSLIB0011
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3204")]
         public void Base_exception_property_serialization()
         {

@@ -9,7 +9,7 @@ namespace OpenGaussConnector.Tests.Types
 {
     public abstract class DateTimeInfinityTests : TestBase, IDisposable
     {
-        [SkippableFact]
+        [Fact]
         public async Task TimestampTz_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -35,7 +35,7 @@ namespace OpenGaussConnector.Tests.Types
                 OpenGaussConnector.Tests.TestUtil.AssertValueEqual("infinity", await cmd.ExecuteScalarAsync());
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task TimestampTz_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -65,7 +65,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamp_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -87,7 +87,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timestamp_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -117,7 +117,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Date_DateTime_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -138,7 +138,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Date_DateTime_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -167,7 +167,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 #if NET6_0_OR_GREATER
-        [SkippableFact]
+        [Fact]
         public async Task Date_DateOnly_write()
         {
             await using var conn = await OpenConnectionAsync();
@@ -188,7 +188,7 @@ namespace OpenGaussConnector.Tests.Types
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(DisableDateTimeInfinityConversions ? "9999-12-31" : "infinity", reader[1]);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Date_DateOnly_read()
         {
             await using var conn = await OpenConnectionAsync();
@@ -224,7 +224,7 @@ namespace OpenGaussConnector.Tests.Types
 #else
             if (disableDateTimeInfinityConversions)
             {
-                Skip.If(true,
+                Assert.Skip(
                     "DateTimeInfinityTests rely on the OpenGaussConnector.DisableDateTimeInfinityConversions AppContext switch and can only be run in DEBUG builds");
             }
 #endif

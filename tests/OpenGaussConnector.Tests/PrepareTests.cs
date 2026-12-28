@@ -13,7 +13,7 @@ namespace OpenGaussConnector.Tests
 {
     public class PrepareTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Basic()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -32,7 +32,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Async()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -51,7 +51,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/3443")]
         public void Bug3443()
         {
@@ -74,11 +74,11 @@ namespace OpenGaussConnector.Tests
             Assert.True(cmd2.IsPrepared);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Unprepare()
     => UnprepareCore(false).GetAwaiter().GetResult();
 
-        [SkippableFact]
+        [Fact]
         public Task UnprepareAsync()
     => UnprepareCore(true);
 
@@ -104,7 +104,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, cmd.ExecuteScalar());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Named_parameters()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -129,7 +129,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Positional_parameters()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -154,7 +154,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1207")]
         public void Double_prepare_same_sql()
         {
@@ -167,7 +167,7 @@ namespace OpenGaussConnector.Tests
             AssertNumPreparedStatements(conn, 0);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Double_prepare_different_sql()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -186,7 +186,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/395")]
         public void Across_close_open_same_connector()
         {
@@ -209,7 +209,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnection.ClearPool(conn);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Across_close_open_different_connector()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -234,7 +234,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnection.ClearPool(conn1);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Reuse_prepared_statement()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -263,7 +263,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnection.ClearPool(conn1);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Legacy_batching()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -299,7 +299,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Batch()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -348,7 +348,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void One_command_same_sql_twice()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -359,7 +359,7 @@ namespace OpenGaussConnector.Tests
             cmd.Unprepare();
         }
 
-        [SkippableFact]
+        [Fact]
         public void One_command_same_sql_auto_prepare()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -376,7 +376,7 @@ namespace OpenGaussConnector.Tests
             AssertNumPreparedStatements(conn, 1);
         }
 
-        [SkippableFact]
+        [Fact]
         public void One_command_same_sql_twice_with_params()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -401,7 +401,7 @@ namespace OpenGaussConnector.Tests
             cmd.Unprepare();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Unprepare_via_different_command()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -423,7 +423,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Overloaded_sql()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -448,7 +448,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Many_statements_on_unprepare()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -462,7 +462,7 @@ namespace OpenGaussConnector.Tests
             cmd.Unprepare();
         }
 
-        [SkippableFact]
+        [Fact]
         public void IsPrepared_is_false_after_changing_CommandText()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -477,7 +477,7 @@ namespace OpenGaussConnector.Tests
             cmd.Unprepare();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Persistent_across_commands()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -506,7 +506,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Persistent_across_connections()
         {
             var connSettings = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -542,7 +542,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnection.ClearPool(conn);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Persistent_double_prepare_command_unchanged()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -560,7 +560,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Persistent_double_prepare_command_changed()
         {
             using var conn = OpenConnectionAndUnprepare();
@@ -578,7 +578,7 @@ namespace OpenGaussConnector.Tests
             conn.UnprepareAll();
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/2665")]
         public void Prepared_command_failure()
         {
@@ -673,7 +673,7 @@ namespace OpenGaussConnector.Tests
         }
         */
 
-        [SkippableFact]
+        [Fact]
         public void Invalid_statement()
         {
             using var conn = OpenConnection();
@@ -684,7 +684,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Prepare_multiple_commands_with_parameters()
         {
             using var conn = OpenConnection();
@@ -716,7 +716,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Multiplexing_not_supported()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString) { Multiplexing = true };

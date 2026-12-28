@@ -11,7 +11,7 @@ namespace OpenGaussConnector.Tests
     public class SecurityTests : TestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void Basic_ssl()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -24,11 +24,11 @@ namespace OpenGaussConnector.Tests
             Assert.True(conn.IsSecure);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Default_user_uses_md5_password()
         {
             if (!TestUtil.IsOnBuildServer)
-                Skip.If(true, "Only executed in CI");
+                Assert.Skip( "Only executed in CI");
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
             {
@@ -41,7 +41,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(conn.IsScramPlus);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(SslMode.VerifyCA)]
         [InlineData(SslMode.VerifyFull)]
         public void Reject_self_signed_certificate(SslMode sslMode)
@@ -59,11 +59,11 @@ namespace OpenGaussConnector.Tests
             Assert.IsType<AuthenticationException>(ex.InnerException);
         }
 
-        [SkippableFact]
+        [Fact]
         public void VerifyCA_accepts_certificate_with_trusted_root()
     => AssertTrustedRoot(SslMode.VerifyCA);
 
-        [SkippableFact]
+        [Fact]
         public void VerifyFull_accepts_certificate_with_trusted_root()
     => AssertTrustedRoot(SslMode.VerifyFull);
 
@@ -72,7 +72,7 @@ namespace OpenGaussConnector.Tests
             var root = Environment.GetEnvironmentVariable("OPENGAUSS_TEST_CA");
             if (string.IsNullOrWhiteSpace(root))
             {
-                Skip.If(true, "Set OPENGAUSS_TEST_CA to the server CA certificate path to run TLS root verification.");
+                Assert.Skip( "Set OPENGAUSS_TEST_CA to the server CA certificate path to run TLS root verification.");
                 return;
             }
 
@@ -87,7 +87,7 @@ namespace OpenGaussConnector.Tests
             Assert.True(conn.IsSecure);
         }
 
-        [SkippableFact]
+        [Fact]
         public void No_ssl_renegotiation()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -98,13 +98,13 @@ namespace OpenGaussConnector.Tests
 
             using var conn = OpenConnection(csb);
             if (conn.OpenGaussVersion is not null)
-                Skip.If(true, "openGauss does not support DISCARD ALL.");
+                Assert.Skip( "openGauss does not support DISCARD ALL.");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("0", conn.ExecuteScalar("SHOW ssl_renegotiation_limit"));
             conn.ExecuteNonQuery("DISCARD ALL");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("0", conn.ExecuteScalar("SHOW ssl_renegotiation_limit"));
         }
 
-        [SkippableFact]
+        [Fact]
         public void IsSecure_without_ssl()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -115,7 +115,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(conn.IsSecure);
         }
 
-        [SkippableFact(Skip = "Explicit: Needs to be set up (and run with with Kerberos credentials on Linux)")]
+        [Fact(Skip = "Explicit: Needs to be set up (and run with with Kerberos credentials on Linux)")]
         public void IntegratedSecurity_with_Username()
         {
             var username = Environment.UserName;
@@ -138,11 +138,11 @@ namespace OpenGaussConnector.Tests
                 if (TestUtil.IsOnBuildServer)
                     throw;
                 Console.WriteLine(e);
-                Skip.If(true, "Integrated security (GSS/SSPI) doesn't seem to be set up");
+                Assert.Skip( "Integrated security (GSS/SSPI) doesn't seem to be set up");
             }
         }
 
-        [SkippableFact(Skip = "Explicit: Needs to be set up (and run with with Kerberos credentials on Linux)")]
+        [Fact(Skip = "Explicit: Needs to be set up (and run with with Kerberos credentials on Linux)")]
         public void IntegratedSecurity_without_Username()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -161,11 +161,11 @@ namespace OpenGaussConnector.Tests
                 if (TestUtil.IsOnBuildServer)
                     throw;
                 Console.WriteLine(e);
-                Skip.If(true, "Integrated security (GSS/SSPI) doesn't seem to be set up");
+                Assert.Skip( "Integrated security (GSS/SSPI) doesn't seem to be set up");
             }
         }
 
-        [SkippableFact(Skip = "Explicit: Needs to be set up (and run with with Kerberos credentials on Linux)")]
+        [Fact(Skip = "Explicit: Needs to be set up (and run with with Kerberos credentials on Linux)")]
         public void Connection_database_is_populated_on_Open()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -185,12 +185,12 @@ namespace OpenGaussConnector.Tests
                 if (TestUtil.IsOnBuildServer)
                     throw;
                 Console.WriteLine(e);
-                Skip.If(true, "Integrated security (GSS/SSPI) doesn't seem to be set up");
+                Assert.Skip( "Integrated security (GSS/SSPI) doesn't seem to be set up");
             }
             Assert.NotNull(conn.Database);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1718")]
         public void Bug1718()
         {
@@ -211,7 +211,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void ScramPlus()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -234,11 +234,11 @@ namespace OpenGaussConnector.Tests
             catch (Exception e) when (!TestUtil.IsOnBuildServer)
             {
                 Console.WriteLine(e);
-                Skip.If(true, "scram-sha-256-plus doesn't seem to be set up");
+                Assert.Skip( "scram-sha-256-plus doesn't seem to be set up");
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -247,7 +247,7 @@ namespace OpenGaussConnector.Tests
         {
             if (multiplexing && keepAlive)
             {
-                Skip.If(true, "Multiplexing doesn't support keepalive");
+                Assert.Skip( "Multiplexing doesn't support keepalive");
             }
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -267,11 +267,11 @@ namespace OpenGaussConnector.Tests
             catch (Exception e) when (!TestUtil.IsOnBuildServer)
             {
                 Console.WriteLine(e);
-                Skip.If(true, "Only ssl user doesn't seem to be set up");
+                Assert.Skip( "Only ssl user doesn't seem to be set up");
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void SslMode_Require_throws_without_TSC()
         {
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -285,7 +285,7 @@ namespace OpenGaussConnector.Tests
                     "See https://www.opengauss.org/doc/release-notes/6.0.html for more details.", ex.Message);
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true, true)]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -294,7 +294,7 @@ namespace OpenGaussConnector.Tests
         {
             if (multiplexing && keepAlive)
             {
-                Skip.If(true, "Multiplexing doesn't support keepalive");
+                Assert.Skip( "Multiplexing doesn't support keepalive");
             }
 
             var csb = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -314,7 +314,7 @@ namespace OpenGaussConnector.Tests
             catch (Exception e) when (!TestUtil.IsOnBuildServer)
             {
                 Console.WriteLine(e);
-                Skip.If(true, "Only nonssl user doesn't seem to be set up");
+                Assert.Skip( "Only nonssl user doesn't seem to be set up");
             }
         }
 
@@ -330,15 +330,15 @@ namespace OpenGaussConnector.Tests
 
         #endregion
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             CheckSslSupport();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

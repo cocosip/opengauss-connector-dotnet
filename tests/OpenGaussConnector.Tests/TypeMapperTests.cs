@@ -19,7 +19,7 @@ namespace OpenGaussConnector.Tests
     public class TypeMapperTests : TestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void Global_mapping()
         {
             var myFactory = new MyInt32TypeHandlerResolverFactory();
@@ -53,7 +53,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Local_mapping()
         {
             var myFactory = new MyInt32TypeHandlerResolverFactory();
@@ -80,7 +80,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Global_reset()
         {
             var myFactory = new MyInt32TypeHandlerResolverFactory();
@@ -211,15 +211,15 @@ namespace OpenGaussConnector.Tests
 
         public void TearDown() => OpenGaussConnection.GlobalTypeMapper.Reset();
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             TearDown();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

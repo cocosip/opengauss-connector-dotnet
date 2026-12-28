@@ -11,7 +11,7 @@ namespace OpenGaussConnector.Tests
     public class OpenGaussEventSourceTests : TestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void Command_start_stop()
         {
             using (var conn = OpenConnection())
@@ -53,17 +53,17 @@ namespace OpenGaussConnector.Tests
             protected override void OnEventWritten(EventWrittenEventArgs eventData) => _events.Add(eventData);
         }
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             EnableEventSource();
             ClearEvents();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             DisableEventSource();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

@@ -12,7 +12,7 @@ namespace OpenGaussConnector.Tests
     /// </summary>
     public class FunctionTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public void Resultset()
         {
             using var conn = OpenConnection();
@@ -21,7 +21,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, cmd.ExecuteScalar());
         }
 
-        [SkippableFact]
+        [Fact]
         public void Param_Input()
         {
             using var conn = OpenConnection();
@@ -33,7 +33,7 @@ namespace OpenGaussConnector.Tests
             conn.ExecuteNonQuery(@"DROP FUNCTION pg_temp.echo(IN param text)");
         }
 
-        [SkippableFact]
+        [Fact]
         public void Param_Output()
         {
             using var conn = OpenConnection();
@@ -49,7 +49,7 @@ namespace OpenGaussConnector.Tests
             conn.ExecuteNonQuery(@"DROP FUNCTION pg_temp.echo(IN param_in text, OUT param_out text)");
         }
 
-        [SkippableFact]
+        [Fact]
         public void Param_InputOutput()
         {
             using var conn = OpenConnection();
@@ -66,7 +66,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(9, outParam.Value);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Void()
         {
             using var conn = OpenConnection();
@@ -77,12 +77,12 @@ namespace OpenGaussConnector.Tests
             command.ExecuteNonQuery();
         }
 
-        [SkippableFact]
+        [Fact]
         public void Named_parameters()
         {
             using var conn = OpenConnection();
             if (conn.OpenGaussVersion is not null)
-                Skip.If(true, "openGauss does not support named function argument notation required by named stored-procedure parameters.");
+                Assert.Skip( "openGauss does not support named function argument notation required by named stored-procedure parameters.");
             TestUtil.MinimumPgVersion(conn, "9.4.0", "make_timestamp was introduced in 9.4");
             using var command = new OpenGaussCommand("make_timestamp", conn);
             command.CommandType = CommandType.StoredProcedure;
@@ -102,7 +102,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(new DateTime(2014, 8, 1, 2, 3, 4), dt);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Too_many_output_params()
         {
             using var conn = OpenConnection();

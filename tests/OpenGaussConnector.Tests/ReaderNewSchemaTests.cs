@@ -18,7 +18,7 @@ namespace OpenGaussConnector.Tests
     public abstract class ReaderNewSchemaTests : SyncOrAsyncTestBase
     {
         // ReSharper disable once InconsistentNaming
-        [SkippableFact]
+        [Fact]
         public async Task Allow_DBNull()
         {
             using var conn = await OpenConnectionAsync();
@@ -32,7 +32,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[2].AllowDBNull);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BaseCatalogName()
         {
             var dbName = new OpenGaussConnectionStringBuilder(ConnectionString).Database;
@@ -46,7 +46,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(dbName, columns[1].BaseCatalogName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BaseColumnName()
         {
             await using var conn = await OpenConnectionAsync();
@@ -63,7 +63,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[4].BaseColumnName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BaseColumnName_with_column_aliases()
         {
             using var conn = OpenConnection();
@@ -99,7 +99,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(cols[3].IsAliased);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BaseSchemaName()
         {
             using var conn = await OpenConnectionAsync();
@@ -112,7 +112,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[1].BaseSchemaName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BaseServerName()
         {
             var host = new OpenGaussConnectionStringBuilder(ConnectionString).Host;
@@ -126,7 +126,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(host, columns[1].BaseServerName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task BaseTableName()
         {
             using var conn = await OpenConnectionAsync();
@@ -139,7 +139,7 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[1].BaseTableName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ColumnName()
         {
             await using (var conn = await OpenConnectionAsync())
@@ -171,7 +171,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ColumnOrdinal()
         {
             using var conn = await OpenConnectionAsync();
@@ -186,7 +186,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(1, columns[1].ColumnOrdinal);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ColumnAttributeNumber()
         {
             using var conn = await OpenConnectionAsync();
@@ -201,11 +201,11 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual((short?)(short?)1, columns[1].ColumnAttributeNumber);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ColumnSize()
         {
             if (IsRedshift)
-                Skip.If(true, "Column size is never unlimited on Redshift");
+                Assert.Skip( "Column size is never unlimited on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "bounded VARCHAR(30), unbounded VARCHAR", out var table);
 
@@ -218,11 +218,11 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[3].ColumnSize);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsAutoIncrement()
         {
             if (IsRedshift)
-                Skip.If(true, "Serial columns not support on Redshift");
+                Assert.Skip( "Serial columns not support on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "inc SERIAL, non_inc INT", out var table);
 
@@ -234,12 +234,12 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[2].IsAutoIncrement);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsAutoIncrement_identity()
         {
             using var conn = await OpenConnectionAsync();
             if (conn.OpenGaussVersion is null && conn.PostgreSqlVersion < new Version(10, 0))
-                Skip.If(true, "IDENTITY introduced in PostgreSQL 10");
+                Assert.Skip( "IDENTITY introduced in PostgreSQL 10");
 
             await using var _ = await CreateTempTable(
                 conn,
@@ -257,11 +257,11 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[3].IsAutoIncrement);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsKey()
         {
             if (IsRedshift)
-                Skip.If(true, "Key not supported in reader schema on Redshift");
+                Assert.Skip( "Key not supported in reader schema on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "id INT PRIMARY KEY, non_id INT, uniq INT UNIQUE", out var table);
 
@@ -279,11 +279,11 @@ namespace OpenGaussConnector.Tests
             Assert.Null(columns[3].IsKey);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsKey_composite()
         {
             if (IsRedshift)
-                Skip.If(true, "Key not supported in reader schema on Redshift");
+                Assert.Skip( "Key not supported in reader schema on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "id1 INT, id2 INT, PRIMARY KEY (id1, id2)", out var table);
 
@@ -294,11 +294,11 @@ namespace OpenGaussConnector.Tests
             Assert.True(columns[1].IsKey);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsLong()
         {
             if (IsRedshift)
-                Skip.If(true, "bytea not supported on Redshift");
+                Assert.Skip( "bytea not supported on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "long BYTEA, non_long INT", out var table);
 
@@ -310,7 +310,7 @@ namespace OpenGaussConnector.Tests
             Assert.False(columns[2].IsLong);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsReadOnly_on_view()
         {
             using var conn = await OpenConnectionAsync();
@@ -328,7 +328,7 @@ CREATE TABLE {table} (bar INTEGER)");
             Assert.False(columns[1].IsReadOnly);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsReadOnly_on_non_column()
         {
             using var conn = await OpenConnectionAsync();
@@ -338,11 +338,11 @@ CREATE TABLE {table} (bar INTEGER)");
             Assert.True(columns.Single().IsReadOnly);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsUnique()
         {
             if (IsRedshift)
-                Skip.If(true, "Unique not supported in reader schema on Redshift");
+                Assert.Skip( "Unique not supported in reader schema on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var __ = await GetTempTableName(conn, out var table);
 
@@ -361,11 +361,11 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             Assert.False(columns[5].IsUnique);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task NumericPrecision()
         {
             if (IsRedshift)
-                Skip.If(true, "Precision is never unlimited on Redshift");
+                Assert.Skip( "Precision is never unlimited on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "a NUMERIC(8), b NUMERIC, c INTEGER", out var table);
 
@@ -378,11 +378,11 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(8, columns[3].NumericPrecision);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task NumericScale()
         {
             if (IsRedshift)
-                Skip.If(true, "Scale is never unlimited on Redshift");
+                Assert.Skip( "Scale is never unlimited on Redshift");
             using var conn = await OpenConnectionAsync();
             await using var _ = await CreateTempTable(conn, "a NUMERIC(8,5), b NUMERIC, c INTEGER", out var table);
 
@@ -395,7 +395,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(5, columns[3].NumericScale);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataType()
         {
             using var conn = await OpenConnectionAsync();
@@ -408,7 +408,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             Assert.Same(typeof(int), columns[1].DataType);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1305")]
         public async Task DataType_unknown_type()
         {
@@ -422,11 +422,11 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             Assert.Same(typeof(int), columns[0].DataType);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DataType_with_composite()
         {
             if (IsRedshift)
-                Skip.If(true, "Composite types not support on Redshift");
+                Assert.Skip( "Composite types not support on Redshift");
             // if (IsMultiplexing)
             //     Assert.Ignore("Multiplexing: ReloadTypes");
 
@@ -451,7 +451,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(typeof(SomeComposite).AssemblyQualifiedName, columns[1].UdtAssemblyQualifiedName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task UdtAssemblyQualifiedName()
         {
             // Also see DataTypeWithComposite
@@ -465,7 +465,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             Assert.Null(columns[1].UdtAssemblyQualifiedName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task PostgresType()
         {
             using var conn = await OpenConnectionAsync();
@@ -480,7 +480,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             Assert.Equal("int4", intType.InternalName);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ColumnSchema_with_and_without_KeyInfo()
         {
             await using var conn = await OpenConnectionAsync();
@@ -567,7 +567,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
         }
 
         /// <seealso cref="ReaderTests.GetDataTypeName"/>
-        [SkippableTheory]
+        [Theory]
         [InlineData("integer")]
         [InlineData("real")]
         [InlineData("integer[]")]
@@ -616,7 +616,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             Assert.Equal(scale, nonTableColumn.NumericScale);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task DefaultValue()
         {
             using var conn = await OpenConnectionAsync();
@@ -631,7 +631,7 @@ CREATE UNIQUE INDEX idx_{table} ON {table} (non_id_second, non_id_third)");
             Assert.Null(columns[2].DefaultValue);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Same_column_name()
         {
             using var conn = await OpenConnectionAsync();
@@ -652,12 +652,12 @@ CREATE TABLE {table2} (foo INTEGER)");
             OpenGaussConnector.Tests.TestUtil.AssertValueNotEqual(columns[1].BaseTableName, columns[0].BaseTableName);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1553")]
         public async Task Domain_type()
         {
             if (IsRedshift)
-                Skip.If(true, "Domain types not support on Redshift");
+                Assert.Skip( "Domain types not support on Redshift");
             // if (IsMultiplexing)
             //     Assert.Ignore("Multiplexing: ReloadTypes");
             using var conn = await OpenConnectionAsync();
@@ -674,7 +674,7 @@ CREATE TABLE {table2} (foo INTEGER)");
             Assert.Equal("character varying", ((PostgresDomainType)pgType).BaseType.Name);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task OpenGaussDbType()
         {
             using var conn = await OpenConnectionAsync();
@@ -687,7 +687,7 @@ CREATE TABLE {table2} (foo INTEGER)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(OpenGaussConnector.Types.OpenGaussDbType.Integer, columns[1].OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task OpenGaussDbType_extension()
         {
             using var conn = await OpenConnectionAsync();
@@ -700,7 +700,7 @@ CREATE TABLE {table2} (foo INTEGER)");
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual(OpenGaussConnector.Types.OpenGaussDbType.Hstore, columns[0].OpenGaussDbType);
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/1950")]
         public async Task No_resultset()
         {
@@ -711,7 +711,7 @@ CREATE TABLE {table2} (foo INTEGER)");
             await GetColumnSchema(reader);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsAliased()
         {
             await using var conn = await OpenConnectionAsync();
@@ -728,7 +728,7 @@ CREATE TABLE {table2} (foo INTEGER)");
 
         #region Not supported
 
-        [SkippableFact]
+        [Fact]
         public async Task IsExpression()
         {
             using var conn = await OpenConnectionAsync();
@@ -739,7 +739,7 @@ CREATE TABLE {table2} (foo INTEGER)");
             Assert.False(reader.GetColumnSchema().Single().IsExpression);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsHidden()
         {
             using var conn = await OpenConnectionAsync();
@@ -750,7 +750,7 @@ CREATE TABLE {table2} (foo INTEGER)");
             Assert.False(reader.GetColumnSchema().Single().IsHidden);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task IsIdentity()
         {
             using var conn = await OpenConnectionAsync();

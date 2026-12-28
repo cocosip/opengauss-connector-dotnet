@@ -7,12 +7,12 @@ namespace OpenGaussConnector.Tests
 {
     public class SnakeCaseNameTranslatorTests
     {
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public void TranslateTypeName(string value, bool legacyMode, string expected)
     => Assert.Equal(expected, new OpenGaussSnakeCaseNameTranslator(legacyMode).TranslateTypeName(value));
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TestCases))]
         public void TranslateMemberName(string value, bool legacyMode, string expected)
     => Assert.Equal(expected, new OpenGaussSnakeCaseNameTranslator(legacyMode).TranslateMemberName(value));

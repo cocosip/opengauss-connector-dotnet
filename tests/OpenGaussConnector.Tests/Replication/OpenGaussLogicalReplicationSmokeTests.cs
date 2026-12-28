@@ -12,12 +12,12 @@ namespace OpenGaussConnector.Tests.Replication
 {
     public class OpenGaussLogicalReplicationSmokeTests : TestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task PgOutput_slot_streams_insert()
         {
             if (Environment.GetEnvironmentVariable("OPENGAUSS_TEST_REPLICATION") != "1")
             {
-                Skip.If(true, "Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
+                Assert.Skip( "Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
                 return;
             }
 
@@ -78,12 +78,12 @@ namespace OpenGaussConnector.Tests.Replication
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task PgOutput_slot_streams_update_and_delete()
         {
             if (Environment.GetEnvironmentVariable("OPENGAUSS_TEST_REPLICATION") != "1")
             {
-                Skip.If(true, "Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
+                Assert.Skip( "Set OPENGAUSS_TEST_REPLICATION=1 for a role with REPLICATION and max_wal_senders>=50.");
                 return;
             }
 

@@ -25,7 +25,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { new DateTime(2013, 7, 25, 0, 0, 0, DateTimeKind.Utc), "2013-07-25 00:00:00" },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_read(DateTime dateTime, string s)
         {
@@ -56,7 +56,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamp_write_values(DateTime dateTime, string expected)
         {
@@ -95,7 +95,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampParametersRows))]
         public async Task Timestamp_resolution(Func<OpenGaussParameter> parameterFunc)
         {
@@ -123,7 +123,7 @@ namespace OpenGaussConnector.Tests.Types
                 new() { Value = new DateTimeOffset(), OpenGaussDbType = OpenGaussDbType.Timestamp }
             };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampInvalidParametersRows))]
         public async Task Timestamp_resolution_failure(OpenGaussParameter parameter)
         {
@@ -139,7 +139,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampValues))]
         public async Task Timestamptz_read(DateTime dateTime, string s)
         {
@@ -177,7 +177,7 @@ namespace OpenGaussConnector.Tests.Types
             new object[] { new DateTime(2013, 7, 25, 0, 0, 0, DateTimeKind.Utc), "2013-07-25 02:00:00+02" },
         };
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestampTzValues))]
         public async Task Timestamptz_write_values(DateTime dateTime, string expected)
         {
@@ -211,7 +211,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [MemberData(nameof(TimestamptzParametersRows))]
         public async Task Timestamptz_resolution(OpenGaussParameter parameter)
         {
@@ -248,7 +248,7 @@ namespace OpenGaussConnector.Tests.Types
             LegacyTimestampBehavior = true;
             BuiltInTypeHandlerResolver.ResetMappings();
 #else
-            Skip.If(true,
+            Assert.Skip(
                 "Legacy DateTime tests rely on the OpenGaussConnector.EnableLegacyTimestampBehavior AppContext switch and can only be run in DEBUG builds");
 #endif
         }
@@ -261,16 +261,16 @@ namespace OpenGaussConnector.Tests.Types
 #endif
         }
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
             Setup();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             Teardown();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
         public static IEnumerable<object[]> TimestampParametersRows => TimestampParameters.Select(p => new object[] { p });
 

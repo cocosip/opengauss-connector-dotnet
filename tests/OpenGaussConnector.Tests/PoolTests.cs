@@ -14,7 +14,7 @@ namespace OpenGaussConnector.Tests
     public class PoolTests : TestBase
     , IAsyncLifetime
     {
-        [SkippableFact]
+        [Fact]
         public void MinPoolSize_equals_MaxPoolSize()
         {
             using var conn = CreateConnection(new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -26,7 +26,7 @@ namespace OpenGaussConnector.Tests
             conn.Open();
         }
 
-        [SkippableFact]
+        [Fact]
         public void MinPoolSize_bigger_than_MaxPoolSize_throws()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -42,7 +42,7 @@ namespace OpenGaussConnector.Tests
 
         }
 
-        [SkippableFact]
+        [Fact]
         public void Reuse_connector_before_creating_new()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -58,7 +58,7 @@ namespace OpenGaussConnector.Tests
             Assert.Equal(backendId, conn.Connector.BackendProcessId);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Get_connector_from_exhausted_pool()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -96,7 +96,7 @@ namespace OpenGaussConnector.Tests
                 await conn2.OpenAsync();
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public async Task Timeout_getting_connector_from_exhausted_pool(bool async)
@@ -126,7 +126,7 @@ namespace OpenGaussConnector.Tests
                 conn3.Open();
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Timeout_getting_connector_from_exhausted_pool_async()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -152,7 +152,7 @@ namespace OpenGaussConnector.Tests
                 conn3.Open();
         }
 
-        [SkippableFact(Timeout = 10000, Skip = "Explicit: Timing-based")]
+        [Fact(Timeout = 10000, Skip = "Explicit: Timing-based")]
         public async Task OpenAsync_cancel()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -189,7 +189,7 @@ namespace OpenGaussConnector.Tests
             AssertPoolState(pool, open: 1, idle: 1);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ResetOnClose()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -209,7 +209,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnector.Tests.TestUtil.AssertValueEqual("public", conn.ExecuteScalar("SHOW search_path"));
         }
 
-        [SkippableFact]
+        [Fact]
         public void ConnectionPruningInterval_zero_throws()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -221,7 +221,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<ArgumentException>(() => OpenConnection(connString));
         }
 
-        [SkippableFact]
+        [Fact]
         public void ConnectionPruningInterval_bigger_than_ConnectionIdleLifetime_throws()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -234,7 +234,7 @@ namespace OpenGaussConnector.Tests
             Assert.Throws<ArgumentException>(() => OpenConnection(connString));
         }
 
-        [SkippableTheory(Skip = "Explicit: Slow, and flaky under pressure, based on timing")]
+        [Theory(Skip = "Explicit: Slow, and flaky under pressure, based on timing")]
         [InlineData(0, 2, 1, 2)]
         [InlineData(1, 2, 1, 2)]
         [InlineData(2, 2, 1, 2)]
@@ -282,7 +282,7 @@ namespace OpenGaussConnector.Tests
             AssertPoolState(pool, open: Math.Max(1, minPoolSize), idle: Math.Max(0, minPoolSize - 1));
         }
 
-        [SkippableFact]
+        [Fact]
         public void Close_releases_waiter_on_another_thread()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -324,7 +324,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void Release_waiter_on_connection_failure()
         {
             var connectionString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -360,7 +360,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(1)]
         [InlineData(2)]
         public void ClearPool(int iterations)
@@ -383,7 +383,7 @@ namespace OpenGaussConnector.Tests
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public void ClearPool_with_busy()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -403,7 +403,7 @@ namespace OpenGaussConnector.Tests
             AssertPoolState(pool, open: 0, idle: 0);
         }
 
-        [SkippableFact]
+        [Fact]
         public void ClearPool_with_no_pool()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -414,7 +414,7 @@ namespace OpenGaussConnector.Tests
             OpenGaussConnection.ClearPool(conn);
         }
 
-        [SkippableFact]
+        [Fact]
         public void Open_physical_failure()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -469,7 +469,7 @@ namespace OpenGaussConnector.Tests
             Console.WriteLine("Done");
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ConnectionLifetime()
         {
             var builder = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -505,7 +505,7 @@ namespace OpenGaussConnector.Tests
 
         // With MaxPoolSize=1, opens many connections in parallel and executes a simple SELECT. Since there's only one
         // physical connection, all operations will be completely serialized
-        [SkippableFact]
+        [Fact]
         public Task OnePhysicalConnectionManyCommands()
         {
             const int numParallelCommands = 10000;
@@ -533,7 +533,7 @@ namespace OpenGaussConnector.Tests
         // the connector with the least commands in flight and execute on it. We must never select a connector with
         // a pending transaction on it.
         // TODO: Test not tested
-        [SkippableFact(Skip = "Multiplexing: fails")]
+        [Fact(Skip = "Multiplexing: fails")]
         public void MultiplexedCommandDoesntGetExecutedOnTransactionedConnector()
         {
             var connString = new OpenGaussConnectionStringBuilder(ConnectionString)
@@ -572,15 +572,15 @@ namespace OpenGaussConnector.Tests
 
         #endregion
 
-        public Task InitializeAsync()
+        public ValueTask InitializeAsync()
         {
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
 
-        public Task DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             Cleanup();
-            return Task.CompletedTask;
+            return ValueTask.CompletedTask;
         }
     }
 }

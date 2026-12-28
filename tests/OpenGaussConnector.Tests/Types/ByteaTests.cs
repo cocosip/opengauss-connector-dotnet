@@ -17,7 +17,7 @@ namespace OpenGaussConnector.Tests.Types
     /// </summary>
     public abstract class ByteaTests : MultiplexingTestBase
     {
-        [SkippableFact]
+        [Fact]
         public async Task Roundtrip()
         {
             using var conn = await OpenConnectionAsync();
@@ -43,7 +43,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Roundtrip_large()
         {
             using var conn = await OpenConnectionAsync();
@@ -58,7 +58,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, reader.GetFieldValue<byte[]>(0));
         }
 
-        [SkippableTheory]
+        [Theory]
         [InlineData(CommandBehavior.Default)]
         [InlineData(CommandBehavior.SequentialAccess)]
         public async Task Read(CommandBehavior behavior)
@@ -96,7 +96,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Empty_roundtrip()
         {
             using var conn = await OpenConnectionAsync();
@@ -108,7 +108,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(expected, result);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Truncate()
         {
             using var conn = await OpenConnectionAsync();
@@ -137,7 +137,7 @@ namespace OpenGaussConnector.Tests.Types
 
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Bytea_over_array_of_bytes()
         {
             using var conn = await OpenConnectionAsync();
@@ -148,7 +148,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal("bytea", reader.GetDataTypeName(0));
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task Array_of_bytea()
         {
             using var conn = await OpenConnectionAsync();
@@ -163,7 +163,7 @@ namespace OpenGaussConnector.Tests.Types
         }
 
 #if !NETSTANDARD2_0
-        [SkippableFact]
+        [Fact]
         public async Task Memory()
         {
             using var conn = await OpenConnectionAsync();
@@ -188,7 +188,7 @@ namespace OpenGaussConnector.Tests.Types
 
         // Older tests from here
 
-        [SkippableFact]
+        [Fact]
         public async Task Insert1()
         {
             using var conn = await OpenConnectionAsync();
@@ -199,7 +199,7 @@ namespace OpenGaussConnector.Tests.Types
             Assert.Equal(toStore, result!);
         }
 
-        [SkippableFact]
+        [Fact]
         public async Task ArraySegment()
         {
             using var conn = await OpenConnectionAsync();
@@ -240,7 +240,7 @@ namespace OpenGaussConnector.Tests.Types
             }
         }
 
-        [SkippableFact]
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/654")]
         public async Task Write_does_not_fit_initially_but_fits_later()
         {
