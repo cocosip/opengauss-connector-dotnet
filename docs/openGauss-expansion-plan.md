@@ -1,12 +1,24 @@
 # openGauss Connector — Remaining Scope and Release Notes
 
-Updated 2026-12-23. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment and account details are kept in the deployment manual outside this repository.
+Updated 2026-12-30. Current verified status is in [opengauss-connector-progress.md](opengauss-connector-progress.md); deployment and account details are kept in the deployment manual outside this repository.
 
 ## Release position
 
 The current preview release covers the capabilities verified on the supplied openGauss 7.0.0 single-node instance. It does not claim full openGauss 6.0.6/7.0.0 compatibility. The release checklist is: Release build with 0 warnings/errors, offline tests, seven-package verification, the current live core results, and these documented limitations.
 
 Some capabilities only work with a non-default server setting. Notifications/Wait and logical replication are verified with `enable_thread_pool=off` on port 5432; the default `enable_thread_pool=on` deployment rejects `LISTEN` with SQLSTATE 0A000 and requires HA port 5433 for replication. Those default-mode paths are marked **temporarily not done** below.
+
+## 0.2.3 release notes
+
+Prepared 2026-12-30. The version is single-sourced from `<Version>` in `Directory.Build.props`; pushing the matching `v0.2.3` tag after merging is the publication trigger. No tag or NuGet publication is performed by this preparation.
+
+- Fixed `time` / `time without time zone` parameter metadata so `OpenGaussParameter.DataTypeName` reports the canonical `time without time zone` name instead of `timeout time zone`.
+- Made unrestricted `GetSchema("Columns")` safe against openGauss's `pg_node_tree` cast limitation, and made unrestricted `GetSchema("Sequences")` filter by readable schema/sequence privileges and skip per-sequence `42501` errors. The metadata contract now lists all 20 supported collections in `MetaDataCollections`, completes `Restrictions` (including `Schemata`, constraint collections and canonical `Databases`), and matches constraint collection names case-insensitively while returning canonical table names.
+- Updated `OpenGaussCommandBuilder` to use backtick identifier quoting in B compatibility mode, including generated `DataAdapter.Update` INSERT/UPDATE/DELETE commands, while builders without an attached connection keep double-quote quoting. `OpenGaussConnection` caches the resolved compatibility mode so command generation does not require re-opening the connection.
+- Reported 64-bit large-object support on openGauss 7.0.0 (`OpenGaussLargeObjectManager.Has64BitSupport` and `OpenGaussLargeObjectStream.Has64BitSupport`) despite the server reporting PostgreSQL compatibility 9.2.4, enabling 64-bit offsets, seeks and truncation.
+- Added offline parameter mapping tests and live schema, DataAdapter/CommandBuilder, large-object and parameter regression tests. Upstream fidelity records these changes as deviation D43.
+
+Verification for this release is recorded in the [development progress](opengauss-connector-progress.md): Release build 0 warnings / 0 errors, 906 offline cases, seven-package verification for 0.2.3, upstream fidelity `no unexpected differences`, full live core on openGauss 7.0.0 net10.0 (PG 3074 passed / 328 skipped / 0 failed; A 3070 / 332 / 0), focused PG fixtures 133 / 7 / 0 on each of net8.0, net9.0 and net10.0, unprivileged `appuser` metadata/LO/parameter checks 85 / 4 / 0, A targeted 14 / 1 / 0 and B targeted 15 / 0 / 0. Live tests remain manual; CI runs only offline build, tests and package verification.
 
 ## 0.2.2 release notes
 
@@ -57,7 +69,7 @@ Protocol and server boundaries that remain intentionally unchanged:
 - E10 notifications: `NotificationTests` is restored. `OpenGaussConnection.Wait`/`WaitAsync` now probe openGauss idle connections with a Sync at the keepalive interval (1 second fallback when KeepAlive is unset), which flushes pending LISTEN/NOTIFY frames. With `enable_thread_pool=off` all 6 cases pass (sync/async receive, timeout, cancellation, multiplexing rejection). Under the default `enable_thread_pool=on`, the two receive cases are skipped because the server rejects LISTEN (0A000); timeout/cancellation/multiplexing cases pass.
 - JSON and text handlers: `ArraySegment<char>` reading is implemented and the previously ignored JSON/Json.NET round-trip tests now pass live (4 core + 2 Json.NET cases). `OpenGaussTsQuery.GetHashCode` no longer throws.
 - Legacy/infinity behavior: the AppContext-opt-in tests that are compiled out in RELEASE were run in the Debug configuration on 2026-12-21: core `LegacyDateTimeTests` + `DateTimeInfinityTests` 45 passed; NodaTime `LegacyNodaTimeTests` + `NodaTimeInfinityTests` (both switches) 38 passed. The Release matrix remains the default-mode baseline.
-- B-mode focused: `CompatibilityModeTypeTests`, `ProcedureTests` and `FetchSizeTests` passed 13 / skipped 3 / failed 0 on `appdb_b` (2026-12-21). The skips are the three PG/A stored-procedure `CALL` cases that do not apply to the B dialect.
+- B-mode focused: `CompatibilityModeTypeTests`, `ProcedureTests`, `FetchSizeTests` and `OpenGaussSmpBinaryResultTests` passed 15 / skipped 3 / failed 0 on `appdb_b` (0.2.2 rerun, 2026-12-23). The skips are the three PG/A stored-procedure `CALL` cases that do not apply to the B dialect. D43 added B-mode metadata, CommandBuilder, large-object and `TimeOnly` coverage, which passed 15 / 0 / 0 (2026-12-30).
 - CI live database testing is intentionally not part of this repository: CI has no database environment. `.github/workflows/ci-cd.yml` runs only offline build/tests/packages; live suites run manually with `OPENGAUSS_TEST_DB`.
 
 ## Temporarily not done (server, environment or scope)
@@ -74,7 +86,7 @@ These items are intentionally not being implemented or claimed for the current r
 | E10 LISTEN/NOTIFY under default thread-pool mode | `enable_thread_pool=on` rejects `LISTEN` with 0A000 `LISTEN is not supported in thread pool mode`; with `enable_thread_pool=off` notifications, Wait and WaitAsync pass | Temporarily not done for the default deployment; verified alternative is documented |
 | E13 distributed transactions | `DistributedTransactionTests` is compiled only under `DISTRIBUTED_TRANSACTIONS`; modern .NET `System.Transactions` does not support distributed promotion, and the flag is not defined for any target | Temporarily not done; only local `TransactionScope` enlistment is verified |
 | T04 multirange, ltree/lquery/ltxtquery, macaddr8, domains over arrays/arrays of domains | `multirange` types absent; `ltree`/`lquery`/`ltxtquery`/`macaddr8` types do not exist; `DOMAIN` array construction fails with `DOMAIN is not yet supported`; those extensions are not in `pg_available_extensions` | Temporarily not done; base range/composite/enum/domain cases stay verified |
-| T05 full B-mode suite and B refcursor | Only focused B tests are accepted (13 passed / 3 skipped); the exploratory full B run is not a support commitment; single-query B procedure bodies reject cursor-open syntax and refcursor | Temporarily not done beyond the focused B path |
+| T05 full B-mode suite and B refcursor | Only focused B tests are accepted (15 passed / 3 skipped for the focused fixture set and 15 passed / 0 failed for D43 B-mode checks); the exploratory full B run is not a support commitment; single-query B procedure bodies reject cursor-open syntax and refcursor | Temporarily not done beyond the focused B path |
 | T06 named function arguments | openGauss 7.0.0 has `make_timestamp` but does not support named function argument notation (`:=`/`=>`), which the named stored-procedure parameter test uses | Temporarily not done; test skips with an explicit openGauss reason |
 | X01 GeoJSON / X03 NetTopologySuite live acceptance | Server has no `postgis` extension in `pg_available_extensions`; GeoJSON/NTS live cases are skipped (22 Json.NET cases pass; 54 PostGIS-dependent cases skip) | Temporarily not done; offline registration/mapping tests remain |
 | X04 NodaTime multirange | openGauss 7.0.0 has no multirange types (11 cases skipped); legacy/infinity opt-in tests were verified in Debug | Multirange temporarily not done; other NodaTime paths verified |
@@ -85,6 +97,7 @@ These items are intentionally not being implemented or claimed for the current r
 ## Manual verification commands
 
 ```powershell
+./eng/Test-ReleaseNotes.ps1
 ./eng/Test-Offline.ps1 -Configuration Release
 ./eng/Verify-Packages.ps1 -Configuration Release
 ./eng/Verify-UpstreamFidelity.ps1

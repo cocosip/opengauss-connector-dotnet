@@ -24,26 +24,48 @@ Start with the [documentation index](docs/README.md):
 
 ## Status
 
-The `0.2.2` release preparation covers the capabilities verified on the supplied openGauss 7.0.0 LTS
+The `0.2.3` release preparation covers the capabilities verified on the supplied openGauss 7.0.0 LTS
 single-node instance. The core provider, data source and dependency injection integration, the five
 extension packages and the migrated test suites build and pass the offline tests.
-0.2.2 is a test-infrastructure release: every test suite now uses xUnit, and the runtime libraries are
-unchanged from 0.2.1.
-Live verification covers PG mode on `net8.0`, `net9.0` and `net10.0`, A-mode core, focused B checks, CSV
-COPY, notifications/Wait, TLS trusted-root verification and logical replication insert/update/delete. The
-notification receive tests and logical replication smoke tests require `enable_thread_pool=off` on port
-5432; the default thread-pool mode is recorded as temporarily not done.
+0.2.3 is a runtime contract-fix release: it corrects openGauss 7.0.0 behavior in `time` type metadata,
+`GetSchema` columns/sequences and collection metadata, constraint collection casing, B-mode
+`OpenGaussCommandBuilder` quoting and 64-bit large-object support. The 0.2.2 release was a
+test-infrastructure release that migrated the suites to xUnit.
+Live verification for 0.2.3 covers full core on `net10.0` (PG and A), focused PG fixtures on `net8.0`,
+`net9.0` and `net10.0`, unprivileged `appuser` metadata checks and targeted B-mode checks. Historical
+coverage also includes CSV COPY, notifications/Wait, TLS trusted-root verification and logical
+replication insert/update/delete; the notification receive tests and logical replication smoke tests
+require `enable_thread_pool=off` on port 5432, and the default thread-pool mode is recorded as
+temporarily not done.
 
 The release is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. The 6.0.6 matrix, PostGIS
 live cases, real primary/standby failover, Unix sockets, C04 authentication variants, distributed
 transactions, physical replication and other server/environment-limited items are listed with evidence
-under **Temporarily not done** in the [expansion plan](docs/openGauss-expansion-plan.md). The [0.2.2 release
-notes](docs/openGauss-expansion-plan.md#022-release-notes) record the xUnit migration; the
-[0.2.1 release notes](docs/openGauss-expansion-plan.md#021-release-notes) record the SMP binary-result fix; the
-[0.2.0 release notes](docs/openGauss-expansion-plan.md#020-release-notes) record the earlier parameter,
-type, metadata and savepoint fixes. Publication is triggered only by pushing the matching `v0.2.2`
-tag; see the [development progress](docs/opengauss-connector-progress.md) for exactly what has and has not
-been verified.
+under **Temporarily not done** in the [expansion plan](docs/openGauss-expansion-plan.md). The [0.2.3 release
+notes](docs/openGauss-expansion-plan.md#023-release-notes) record these openGauss 7.0.0 contract fixes;
+the [0.2.2 release notes](docs/openGauss-expansion-plan.md#022-release-notes) record the xUnit migration;
+the [0.2.1 release notes](docs/openGauss-expansion-plan.md#021-release-notes) record the SMP binary-result
+fix; the [0.2.0 release notes](docs/openGauss-expansion-plan.md#020-release-notes) record the earlier
+parameter, type, metadata and savepoint fixes. Publication is triggered only by pushing the matching
+`v0.2.3` tag; see the [development progress](docs/opengauss-connector-progress.md) for exactly what has and
+has not been verified.
+
+### What changed in 0.2.3
+
+- `time` and `time without time zone` parameters now report the canonical `time without time zone`
+  data type name instead of the malformed `timeout time zone`.
+- Unrestricted `GetSchema("Columns")` no longer fails on `pg_node_tree`; unrestricted
+  `GetSchema("Sequences")` skips sequences in unreadable schemas or without SELECT privileges and handles
+  permission errors per sequence.
+- `MetaDataCollections` now lists all 20 supported collections and `Restrictions` describes them; the
+  `Database` restriction row was corrected to `Databases`. Constraint collection names are
+  case-insensitive and return canonical table names.
+- `OpenGaussCommandBuilder` uses backtick identifier quoting for B-mode connections, including generated
+  `DataAdapter.Update` INSERT/UPDATE/DELETE commands; builders without a connection keep double quotes.
+- `OpenGaussLargeObjectManager` and `OpenGaussLargeObjectStream` report 64-bit support on openGauss
+  7.0.0, allowing large offsets/seeks and truncation despite the reported PostgreSQL 9.2.4 version.
+- Added offline parameter-mapping tests and live schema, CommandBuilder, large-object and parameter
+  regression tests. Upstream deviation D43 records the code changes.
 
 ### What changed in 0.2.2
 
@@ -85,7 +107,7 @@ been verified.
 | `OpenGaussConnector.NodaTime` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.NodaTime.svg)](https://www.nuget.org/packages/OpenGaussConnector.NodaTime/) | Date and time types mapped to NodaTime types. |
 | `OpenGaussConnector.OpenTelemetry` | [![NuGet](https://img.shields.io/nuget/v/OpenGaussConnector.OpenTelemetry.svg)](https://www.nuget.org/packages/OpenGaussConnector.OpenTelemetry/) | Command tracing through the provider's `OpenGauss` `ActivitySource`. |
 
-All seven packages share the `0.2.2` version defined in `Directory.Build.props` and target `netstandard2.0`,
+All seven packages share the `0.2.3` version defined in `Directory.Build.props` and target `netstandard2.0`,
 `netstandard2.1`, `net8.0`, `net9.0` and `net10.0`. Data sources and batches are available on the
 .NET 8/9/10 assets. A matching version tag publishes all packages through the release workflow. Each package
 also has its own usage notes under [src](src/).

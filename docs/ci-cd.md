@@ -90,7 +90,7 @@ dotnet restore OpenGaussConnector.slnx
 dotnet build OpenGaussConnector.slnx -c Release --no-restore
 ./eng/Test-Offline.ps1 -Configuration Release -NoBuild
 ./eng/Verify-Packages.ps1 -Configuration Release -NoBuild
-./eng/Assert-PackageVersions.ps1 -PackageDirectory artifacts/packages -Version 0.2.2
+./eng/Assert-PackageVersions.ps1 -PackageDirectory artifacts/packages -Version 0.2.3
 ```
 
 These checks and the hosted workflow automate engineering verification and publication mechanics; they

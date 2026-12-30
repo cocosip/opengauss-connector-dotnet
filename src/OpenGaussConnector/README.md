@@ -45,6 +45,8 @@ Setting `DataTypeName`, `DbType` or `OpenGaussDbType` explicitly makes it the au
 the getters reflect that choice. An unknown or invalid name throws `NotSupportedException` when the handler is
 resolved.
 
+`time` and `time without time zone` parameters report the canonical `time without time zone` data type name.
+
 Standard unsigned mappings (`DbType.SByte`, `UInt16`, `UInt32`, `UInt64`, and CLR `sbyte`, `ushort`, `uint`,
 `ulong`) use cross-mode `smallint`, `integer`, `bigint` and `numeric` targets. B-mode-only types
 `uint1/2/4/8`, `year`, `varbinary`, `binary`, `tinyblob`, `mediumblob` and `longblob` are available through
@@ -77,6 +79,25 @@ In `PG`, `A`, `C` and `D` modes, named `@name`/`:name` placeholders are rewritte
 `Save`, `Rollback` and `Release` savepoint names are quoted for the active mode. openGauss 7.0.0 B mode cannot
 represent an embedded backtick in an identifier, so a savepoint name containing a backtick throws
 `NotSupportedException` in B mode instead of sending invalid SQL; PG/A modes accept it.
+
+`OpenGaussCommandBuilder` uses backtick identifier quoting when its adapter's `SelectCommand` is connected in
+B mode, including generated `DataAdapter.Update` INSERT/UPDATE/DELETE commands and `QuoteIdentifier` /
+`UnquoteIdentifier`. A builder without an attached connection keeps double-quote quoting.
+
+## Schema metadata
+
+`OpenGaussConnection.GetSchema` and `GetSchemaAsync` support the 20 collections listed by
+`MetaDataCollections`, including `Columns`, `Sequences`, `Schemata`, `Constraints`, `PrimaryKey`,
+`UniqueKeys`, `ForeignKeys` and `ConstraintColumns`. Unrestricted `Columns` and `Sequences` queries tolerate
+openGauss catalog and permission differences by skipping unreadable sequences; constraint collection names are
+case-insensitive and return canonical table names. The `Restrictions` collection describes all supported
+collections.
+
+## Large objects
+
+`OpenGaussLargeObjectManager` and `OpenGaussLargeObjectStream` implement the PostgreSQL-style large-object
+API and must be used inside a transaction. On openGauss 7.0.0 `Has64BitSupport` is true even though the server
+reports PostgreSQL compatibility 9.2.4, so streams support 64-bit offsets, seeks and lengths beyond 2 GB.
 
 ## Server SMP workaround
 

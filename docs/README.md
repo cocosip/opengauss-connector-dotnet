@@ -6,21 +6,28 @@ in the documents below.
 
 ## Current status at a glance
 
-- **0.2.2 release preparation** (version from `Directory.Build.props`) — seven packages: core,
+- **0.2.3 release preparation** (version from `Directory.Build.props`) — seven packages: core,
   DependencyInjection, GeoJSON, Json.NET, NetTopologySuite, NodaTime and OpenTelemetry; five assets each
   (`netstandard2.0`, `netstandard2.1`, `net8.0`, `net9.0`, `net10.0`). Publishing is triggered by the
-  matching `v0.2.2` tag after merge; see the [0.2.2 release notes](openGauss-expansion-plan.md#022-release-notes).
-  0.2.2 migrates all test suites from NUnit to xUnit; the runtime libraries are unchanged from 0.2.1.
-  The [0.2.1 release notes](openGauss-expansion-plan.md#021-release-notes) record the SMP binary-result fix.
-- **Build and offline gates pass (2026-12-23)** — Release build 0 warnings/0 errors; `Test-Offline.ps1`
-  passed with core offline 260 cases per runtime plus DependencyInjection 24 and Extensions 16 (900 total);
-  `Verify-Packages.ps1` 7 packages × 5 assets at 0.2.2 passed; `Verify-UpstreamFidelity.ps1` no unexpected
+  matching `v0.2.3` tag after merge; see the [0.2.3 release notes](openGauss-expansion-plan.md#023-release-notes).
+  0.2.3 corrects openGauss 7.0.0 `time` type metadata, `GetSchema` columns/sequences and collection
+  metadata, constraint collection casing, B-mode `CommandBuilder` quoting and 64-bit large-object
+  support. The [0.2.2 release notes](openGauss-expansion-plan.md#022-release-notes) record the xUnit
+  migration and the [0.2.1 release notes](openGauss-expansion-plan.md#021-release-notes) record the SMP
+  binary-result fix.
+- **Build and offline gates pass (2026-12-30)** — Release build 0 warnings/0 errors; `Test-Offline.ps1`
+  passed with core offline 262 cases per runtime plus DependencyInjection 24 and Extensions 16 (906 total);
+  `Verify-Packages.ps1` 7 packages × 5 assets at 0.2.3 passed; `Verify-UpstreamFidelity.ps1` no unexpected
   differences.
-- **Live evidence is openGauss 7.0.0 LTS, single node** — the 0.2.2 xUnit suites were rerun live; see the
+- **Live evidence is openGauss 7.0.0 LTS, single node** — 0.2.3 reran the full core suite on `net10.0`
+  (PG 3074 passed / 328 skipped / 0 failed; A 3070 / 332 / 0), focused PG fixtures on all three TFMs
+  (133 / 7 / 0 each), unprivileged `appuser` metadata/LO/parameter checks (85 / 4 / 0) and B-mode
+  targeted checks (15 / 0 / 0); see the
   [development progress](opengauss-connector-progress.md#live-verification-matrix) for the current
-  per-runtime PG/A/B matrix, plugin/NodaTime/specification totals and the focused PG/A/B SMP regression
-  results. TLS trusted-root verification, CSV COPY, notifications/Wait and pgoutput insert/update/delete
-  remain verified as recorded there; notifications and pgoutput require `enable_thread_pool=off` on port 5432.
+  verification record and the historical 0.2.2 per-runtime matrix, plugin/NodaTime/specification totals
+  and focused PG/A/B SMP regression results. TLS trusted-root verification, CSV COPY, notifications/Wait
+  and pgoutput insert/update/delete remain verified as recorded there; notifications and pgoutput require
+  `enable_thread_pool=off` on port 5432.
 - **Temporarily not done** — C04 auth variants, C06 Unix sockets, C09 real primary/standby, C10 ATF,
   C11 oGRAC, C12 TLCP/full encryption, E13 distributed transactions, physical replication/`test_decoding`,
   HA port 5433 under thread pool, PostGIS live cases, multirange/ltree/macaddr8/domain arrays, full B-mode
@@ -55,7 +62,7 @@ in the documents below.
 | `OpenGaussConnector.OpenTelemetry` | [Tracing setup, options and sensitive-data defaults](../src/OpenGaussConnector.OpenTelemetry/README.md) |
 
 The design baseline was updated on 2026-11-24; implementation and acceptance status was refreshed on
-2026-12-23. The 0.2.2 release contains seven packages — core, dependency injection, GeoJSON, Json.NET,
+2026-12-30. The 0.2.3 release contains seven packages — core, dependency injection, GeoJSON, Json.NET,
 NetTopologySuite, NodaTime and OpenTelemetry — each built for five target frameworks. JDBC release
 differences and the server versions to verify are in the [feature matrix](opengauss-connector-feature-matrix.md).
 Implementation and acceptance status is in [development progress](opengauss-connector-progress.md).

@@ -3,7 +3,7 @@ name: CI/CD Pipeline
 # Shared conventions with the sibling connectors (obconnector-dotnet, kbconnector-dotnet):
 #   push master / pull request -> master : restore, build, offline tests
 #   push master                          : the above plus pack, inspect and consume the packages (Windows)
-#   push a version tag (v0.2.0 or 0.2.0): the above plus publish to NuGet and create the GitHub Release
+#   push a version tag (v<Version> or <Version>): the above plus publish to NuGet and create the GitHub Release
 #   workflow_dispatch                    : restore, build, offline tests; never packages or publishes
 #   other branches / non-version tags    : nothing
 #

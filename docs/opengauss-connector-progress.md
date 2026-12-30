@@ -1,24 +1,26 @@
 # openGauss ADO.NET Driver Development Progress
 
-Updated 2026-12-30 · D43 openGauss 7.0.0 contract fixes (package version single-sourced from `Directory.Build.props`)
+Updated 2026-12-30 · 0.2.3 release preparation (D43 openGauss 7.0.0 contract fixes; package version single-sourced from `Directory.Build.props`)
 
 This is the current implementation and verification status. The historical feature matrix is in [opengauss-connector-feature-matrix.md](opengauss-connector-feature-matrix.md), upstream deviations in [opengauss-connector-import.md](opengauss-connector-import.md), and remaining actions/limits in [openGauss-expansion-plan.md](openGauss-expansion-plan.md).
 
 ## Release readiness
 
-The 0.2.2 release was a test-infrastructure release: the runtime libraries were unchanged from 0.2.1. D43 adds runtime contract fixes on top of 0.2.2, so the current runtime libraries differ from 0.2.1 while the package version remains 0.2.2. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan; the user-facing change list is in the [0.2.2 release notes](openGauss-expansion-plan.md#022-release-notes).
+The 0.2.2 release was a test-infrastructure release: the runtime libraries were unchanged from 0.2.1. The 0.2.3 release adds the D43 runtime contract fixes on top of 0.2.2, so the runtime libraries now differ from 0.2.1. Release notes must keep the known limitations in this document; it is not a claim of complete openGauss 6.0.6/7.0.0 compatibility. Items the server or environment does not support are recorded as **temporarily not done** in the expansion plan; the user-facing change list is in the [0.2.3 release notes](openGauss-expansion-plan.md#023-release-notes).
 
 Latest checks (2026-12-30):
 
 - `dotnet build OpenGaussConnector.slnx -c Release`: 0 warnings / 0 errors.
 - `eng/Test-Offline.ps1 -Configuration Release`: passed; 906 offline cases across net8.0/net9.0/net10.0 (DependencyInjection 24, Extensions 16, core offline 262 per runtime including 12 SMP workaround unit cases and 2 parameter type mapping cases).
-- `eng/Verify-Packages.ps1 -Configuration Release`: passed for version `0.2.2` (rerun after D43); 7 packages, 5 assets each, netstandard2.0/2.1/net8.0/net9.0/net10.0 consumers and net48 via the netstandard2.0 asset.
+- `eng/Test-ReleaseNotes.ps1`: passed (release-tooling self-test; no repository tag is created).
+- `eng/Resolve-Version.ps1`: reports `0.2.3`; `eng/Assert-PackageVersions.ps1 -PackageDirectory artifacts/packages -Version 0.2.3`: PASS for all seven packages.
+- `eng/Verify-Packages.ps1 -Configuration Release`: passed for version `0.2.3`; 7 packages, 5 assets each, netstandard2.0/2.1/net8.0/net9.0/net10.0 consumers and net48 via the netstandard2.0 asset.
 - `eng/Verify-UpstreamFidelity.ps1`: `no unexpected differences`.
 - SMP binary-result regression (`OpenGaussSmpBinaryResultTests`, net10.0, openGauss 7.0.0): 2 passed / 0 failed / 0 skipped on PG (`appdb`), A (`appdb_a`) and B (`appdb_b`). Covers `SHOW query_dop = 1` after open, cross-join `integer`/`bigint` values and pooled close/reopen reset persistence.
 - D43 full live core rerun (2026-12-30, openGauss 7.0.0, `ogadmin`, net10.0): PG (`appdb`) 3074 passed / 328 skipped / 0 failed; A (`appdb_a`) 3070 passed / 332 skipped / 0 failed. B (`appdb_b`) full core was not rerun; B targeted 15 passed / 0 failed.
 - D43 focused live verification (2026-12-30, openGauss 7.0.0, `ogadmin` unless noted): PG (`appdb`) `SchemaTests_Case0/1`, `LargeObjectTests`, `OpenGaussParameterTest`, `DataAdapterTests` and `CommandBuilderTests` 133 passed / 7 skipped / 0 failed on each of net8.0, net9.0 and net10.0; PG as `appuser` (metadata/LO/parameter) 85 passed / 4 skipped / 0 failed (net10.0); A (`appdb_a`) targeted 14 passed / 1 skipped / 0 failed; B (`appdb_b`) targeted 15 passed / 0 failed. Covers canonical `time` type name, unrestricted `Columns`/`Sequences`, all 20 metadata collections, case-insensitive constraint collections, B-mode CommandBuilder quoting/DataAdapter updates, and 64-bit large-object support/seek.
 - Live xUnit matrix (2026-12-23, openGauss 7.0.0, ogadmin): PG core 3060 passed / 326 skipped / 0 failed on net8.0, net9.0 and net10.0; A core net10.0 3056 / 330 / 0; B focused net10.0 15 / 3 / 0. Plugin 22 / 56 / 0, NodaTime 60 / 44 / 0 and ADO.NET specification 200 / 0 / 0 per runtime.
-- The live matrix below is the 0.2.2 xUnit record from 2026-12-23.
+- The full live matrix below is the 0.2.2 xUnit record from 2026-12-23; the 0.2.3 D43 live reruns are listed above and in the focused-verification note below.
 
 ## Supported and verified
 
