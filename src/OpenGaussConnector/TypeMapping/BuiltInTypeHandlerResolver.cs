@@ -87,12 +87,12 @@ namespace OpenGaussConnector.TypeMapping
                 , typeof(DateOnly)
 #endif
             ) },
-            { "time without time zone",      new(OpenGaussDbType.Time,        "timeout time zone"
+            { "time without time zone",      new(OpenGaussDbType.Time,        "time without time zone"
 #if NET6_0_OR_GREATER
                 , typeof(TimeOnly)
 #endif
             ) },
-            { "time",                        new(OpenGaussDbType.Time,        "timeout time zone"
+            { "time",                        new(OpenGaussDbType.Time,        "time without time zone"
 #if NET6_0_OR_GREATER
                 , typeof(TimeOnly)
 #endif

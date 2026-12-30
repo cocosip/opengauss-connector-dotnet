@@ -874,5 +874,31 @@ CONSTRAINT PK_test_Cod PRIMARY KEY (Cod)
 
             daDataAdapter.Update(dtTable);
         }
+
+        [Fact]
+        public async Task Get_update_command_uses_backticks_in_B_mode()
+        {
+            using var conn = await OpenConnectionAsync();
+            if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
+                Assert.Skip("This test requires openGauss B compatibility mode.");
+
+            var table = "cb_b_" + Guid.NewGuid().ToString("N");
+            try
+            {
+                await conn.ExecuteNonQueryAsync($"CREATE TABLE `{table}` (cod INT PRIMARY KEY, `select` TEXT)");
+                using var cmd = new OpenGaussCommand($"SELECT cod, `select` FROM `{table}`", conn);
+                using var adapter = new OpenGaussDataAdapter(cmd);
+                using var builder = new OpenGaussCommandBuilder(adapter);
+
+                adapter.UpdateCommand = builder.GetUpdateCommand();
+                Assert.Contains($"`{table}` SET ", adapter.UpdateCommand.CommandText);
+                Assert.Contains("`select` = @p", adapter.UpdateCommand.CommandText);
+                Assert.DoesNotContain("\"", adapter.UpdateCommand.CommandText);
+            }
+            finally
+            {
+                await conn.ExecuteNonQueryAsync($"DROP TABLE IF EXISTS `{table}`");
+            }
+        }
     }
 }

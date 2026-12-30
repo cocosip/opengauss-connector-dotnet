@@ -782,6 +782,22 @@ namespace OpenGaussConnector.Tests
             Assert.Null(reader.GetFieldValue<int?>(0));
         }
 
+#if NET6_0_OR_GREATER
+        [Fact]
+        public void TimeOnly_parameter_has_canonical_type_and_roundtrips()
+        {
+            var parameter = new OpenGaussParameter("p", new TimeOnly(12, 34, 56));
+            Assert.Equal("time without time zone", parameter.DataTypeName);
+            Assert.Equal(OpenGaussDbType.Time, parameter.OpenGaussDbType);
+            Assert.Equal(DbType.Time, parameter.DbType);
+
+            using var conn = OpenConnection();
+            using var command = new OpenGaussCommand("SELECT @p", conn);
+            command.Parameters.Add(new OpenGaussParameter("p", new TimeOnly(12, 34, 56)));
+            Assert.Equal(new TimeSpan(12, 34, 56), command.ExecuteScalar());
+        }
+#endif
+
 #if NeedsPorting
                 [Fact]
         [Category ("NotWorking")]

@@ -11,11 +11,11 @@ reachable instance. This script covers the rest, so a checkout can be verified w
 - Extension registration, OpenTelemetry subscription/redaction and mapping tables (16 tests)
 - Upstream fixtures that are pure in-memory: connection string builder, buffers, SQL parser, name
   translator, pgpass files and entries, the server version probe and settings, compatibility mode
-  configuration/placeholder handling, and the test environment resolver (260 tests)
+  configuration/placeholder handling, parameter type mappings, and the test environment resolver (262 tests)
 
 TRX results are written per project and target framework under artifacts/test-results. Each suite runs
-against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 900 test cases
-(72 + 48 + 780). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
+against the net8.0, net9.0 and net10.0 asset/host pairs, so one run executes 906 test cases
+(72 + 48 + 786). Every packaged asset group is separately validated by eng/Verify-Packages.ps1.
 
 .PARAMETER Configuration
 Build configuration; Release by default.
@@ -48,6 +48,7 @@ $offlineClasses = @(
     'OpenGaussConnector.Tests.SqlQueryParserTests',
     'OpenGaussConnector.Tests.ServerVersionTests',
     'OpenGaussConnector.Tests.CompatibilityModeTests',
+    'OpenGaussConnector.Tests.ParameterTypeMappingTests',
     'OpenGaussConnector.Tests.TestEnvironmentTests'
 )
 

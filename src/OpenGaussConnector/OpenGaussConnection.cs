@@ -57,6 +57,12 @@ namespace OpenGaussConnector
         internal PhysicalConnector? Connector { get; set; }
 
         /// <summary>
+        /// The compatibility mode resolved when the connection was opened or temporarily bound to a physical
+        /// connector. Retained after close so command builders can quote identifiers without re-opening the connection.
+        /// </summary>
+        internal OpenGaussCompatibilityMode? ResolvedCompatibilityMode { get; private set; }
+
+        /// <summary>
         /// The parsed connection string. Set only after the connection is opened.
         /// </summary>
         public OpenGaussConnectionStringBuilder Settings { get; private set; } = DefaultSettings;
@@ -314,6 +320,7 @@ namespace OpenGaussConnector
                     ConnectorBindingScope = ConnectorBindingScope.Connection;
                     connector.Connection = this;
                     Connector = connector;
+                    ResolvedCompatibilityMode = connector.CompatibilityMode;
 
                     if (enlistToTransaction is not null)
                         EnlistTransaction(enlistToTransaction);
@@ -336,6 +343,7 @@ namespace OpenGaussConnector
                     FullState = ConnectionState.Closed;
                     ConnectorBindingScope = ConnectorBindingScope.None;
                     Connector = null;
+                    ResolvedCompatibilityMode = null;
                     EnlistedTransaction = null;
 
                     if (connector is not null)
@@ -388,6 +396,7 @@ namespace OpenGaussConnector
                     throw new InvalidOperationException("The connection string cannot be changed on a connection created by an OpenGaussDataSource.");
 
                 _userFacingConnectionString = _connectionString = value ?? string.Empty;
+                ResolvedCompatibilityMode = null;
                 if (_connectionString.Length == 0)
                 {
                     _pool = null;
@@ -1829,6 +1838,7 @@ namespace OpenGaussConnector
                     var connector = await _pool.Get(this, timeout, async, cancellationToken);
                     Connector = connector;
                     connector.Connection = this;
+                    ResolvedCompatibilityMode = connector.CompatibilityMode;
                     ConnectorBindingScope = scope;
                     return connector;
                 }

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text;
 using Xunit;
@@ -13,9 +14,12 @@ namespace OpenGaussConnector.Tests
             using var conn = OpenConnection();
             using var transaction = conn.BeginTransaction();
             var manager = new OpenGaussLargeObjectManager(conn);
+            var expected64BitSupport = conn.OpenGaussVersion is not null || conn.PostgreSqlVersion >= new Version(9, 3);
+            Assert.Equal(expected64BitSupport, manager.Has64BitSupport);
             var oid = manager.Create();
             using (var stream = manager.OpenReadWrite(oid))
             {
+                Assert.Equal(manager.Has64BitSupport, stream.Has64BitSupport);
                 var buf = Encoding.UTF8.GetBytes("Hello");
                 stream.Write(buf, 0, buf.Length);
                 stream.Seek(0, System.IO.SeekOrigin.Begin);
@@ -45,6 +49,35 @@ namespace OpenGaussConnector.Tests
             manager.Unlink(oid);
 
             transaction.Rollback();
+        }
+
+        [Fact]
+        public void Seek_uses_64_bit_offset_when_supported()
+        {
+            using var conn = OpenConnection();
+            using var transaction = conn.BeginTransaction();
+            var manager = new OpenGaussLargeObjectManager(conn);
+            if (!manager.Has64BitSupport)
+                Assert.Skip("Server does not expose the 64-bit large-object functions.");
+
+            var oid = manager.Create();
+            try
+            {
+                using (var stream = manager.OpenReadWrite(oid))
+                {
+                    Assert.True(stream.Has64BitSupport);
+                    const long offset = 3_000_000_000L;
+                    Assert.Equal(offset, stream.Seek(offset, System.IO.SeekOrigin.Begin));
+                    Assert.Equal(offset, stream.Position);
+                    Assert.Equal(0, stream.Seek(0, System.IO.SeekOrigin.Begin));
+                }
+
+                manager.Unlink(oid);
+            }
+            finally
+            {
+                transaction.Rollback();
+            }
         }
     }
 }

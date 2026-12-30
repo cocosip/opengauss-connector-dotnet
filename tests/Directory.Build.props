@@ -18,7 +18,7 @@
        suites are opted out in Directory.Build.targets. An explicit TestingPlatformCommandLineArguments
        or a live connection string overrides this. -->
   <PropertyGroup Condition="'$(OPENGAUSS_TEST_DB.Trim())' == '' And '$(NPGSQL_TEST_DB.Trim())' == '' And '$(TestingPlatformCommandLineArguments)' == ''">
-    <TestingPlatformCommandLineArguments Condition="'$(MSBuildProjectName)' == 'OpenGaussConnector.Tests'">--filter-class OpenGaussConnector.Tests.ConnectionStringBuilderTests OpenGaussConnector.Tests.PgPassEntryTests OpenGaussConnector.Tests.PgPassFileTests OpenGaussConnector.Tests.ReadBufferTests OpenGaussConnector.Tests.WriteBufferTests OpenGaussConnector.Tests.SnakeCaseNameTranslatorTests OpenGaussConnector.Tests.SqlQueryParserTests OpenGaussConnector.Tests.ServerVersionTests OpenGaussConnector.Tests.CompatibilityModeTests OpenGaussConnector.Tests.TestEnvironmentTests</TestingPlatformCommandLineArguments>
+    <TestingPlatformCommandLineArguments Condition="'$(MSBuildProjectName)' == 'OpenGaussConnector.Tests'">--filter-class OpenGaussConnector.Tests.ConnectionStringBuilderTests OpenGaussConnector.Tests.PgPassEntryTests OpenGaussConnector.Tests.PgPassFileTests OpenGaussConnector.Tests.ReadBufferTests OpenGaussConnector.Tests.WriteBufferTests OpenGaussConnector.Tests.SnakeCaseNameTranslatorTests OpenGaussConnector.Tests.SqlQueryParserTests OpenGaussConnector.Tests.ServerVersionTests OpenGaussConnector.Tests.CompatibilityModeTests OpenGaussConnector.Tests.ParameterTypeMappingTests OpenGaussConnector.Tests.TestEnvironmentTests</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
 </Project>

@@ -493,6 +493,59 @@ INSERT INTO {table} (interval) VALUES ('1 hour'::INTERVAL);");
         }
 
         [Fact]
+        public async Task CommandBuilder_uses_backticks_and_updates_in_B_mode()
+        {
+            using var conn = await OpenConnectionAsync();
+            if (conn.CompatibilityMode != OpenGaussCompatibilityMode.B)
+                Assert.Skip("This test requires openGauss B compatibility mode.");
+
+            var table = "cb_b_" + Guid.NewGuid().ToString("N");
+            try
+            {
+                await conn.ExecuteNonQueryAsync($"CREATE TABLE `{table}` (id INT PRIMARY KEY, `select` TEXT)");
+                using var da = new OpenGaussDataAdapter($"SELECT id, `select` FROM `{table}`", conn);
+                using var cb = new OpenGaussCommandBuilder(da);
+                var ds = new DataSet();
+                da.Fill(ds);
+
+                var insert = cb.GetInsertCommand();
+                var update = cb.GetUpdateCommand();
+                var delete = cb.GetDeleteCommand();
+                Assert.Contains("`", insert.CommandText);
+                Assert.Contains("`", update.CommandText);
+                Assert.Contains("`", delete.CommandText);
+                Assert.DoesNotContain("\"", insert.CommandText);
+                Assert.DoesNotContain("\"", update.CommandText);
+                Assert.DoesNotContain("\"", delete.CommandText);
+                Assert.Equal("`select`", cb.QuoteIdentifier("select"));
+                Assert.Equal("select", cb.UnquoteIdentifier("`select`"));
+
+                var data = ds.Tables[0];
+                var row = data.NewRow();
+                row["id"] = 1;
+                row["select"] = "a";
+                data.Rows.Add(row);
+                Assert.Equal(1, da.Update(ds));
+                using (var cmd = new OpenGaussCommand($"SELECT `select` FROM `{table}` WHERE id = 1", conn))
+                    Assert.Equal("a", await cmd.ExecuteScalarAsync());
+
+                row["select"] = "b";
+                Assert.Equal(1, da.Update(ds));
+                using (var cmd = new OpenGaussCommand($"SELECT `select` FROM `{table}` WHERE id = 1", conn))
+                    Assert.Equal("b", await cmd.ExecuteScalarAsync());
+
+                row.Delete();
+                Assert.Equal(1, da.Update(ds));
+                using (var cmd = new OpenGaussCommand($"SELECT COUNT(*) FROM `{table}`", conn))
+                    Assert.Equal(0L, Convert.ToInt64(await cmd.ExecuteScalarAsync()));
+            }
+            finally
+            {
+                await conn.ExecuteNonQueryAsync($"DROP TABLE IF EXISTS `{table}`");
+            }
+        }
+
+        [Fact]
         [IssueLink("https://github.com/opengauss/opengauss/issues/397")]
         public async Task Get_UpdateCommand()
         {

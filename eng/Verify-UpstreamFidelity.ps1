@@ -223,6 +223,10 @@ $expected = @(
     'tests/OpenGaussConnector.Tests/TransactionTests.cs'
     'tests/OpenGaussConnector.Tests/Types/MiscTypeTests.cs'
     'tests/OpenGaussConnector.Tests/Types/TextTests.cs'
+    # D43: openGauss type-name, metadata/sequence, B-mode CommandBuilder and large-object fixes.
+    'src/OpenGaussConnector/OpenGaussCommandBuilder.cs'
+    'src/OpenGaussConnector/OpenGaussLargeObjectManager.cs'
+    'src/OpenGaussConnector/OpenGaussLargeObjectStream.cs'
     # D41: test suites migrated from NUnit to xUnit.
     'tests/OpenGaussConnector.NodaTime.Tests/NodaTimeTests.cs'
     'tests/OpenGaussConnector.PluginTests/NetTopologySuiteTests.cs'

@@ -31,8 +31,8 @@ namespace OpenGaussConnector
         public OpenGaussCommandBuilder(OpenGaussDataAdapter? adapter)
         {
             DataAdapter = adapter;
-            QuotePrefix = "\"";
-            QuoteSuffix = "\"";
+            base.QuotePrefix = "\"";
+            base.QuoteSuffix = "\"";
         }
 
         /// <summary>
@@ -120,6 +120,7 @@ namespace OpenGaussConnector
         /// </returns>
         public new OpenGaussCommand GetInsertCommand(bool useColumnsForParameterNames)
         {
+            ApplyQuoteCharacters();
             var cmd = (OpenGaussCommand) base.GetInsertCommand(useColumnsForParameterNames);
             cmd.UpdatedRowSource = UpdateRowSource.None;
             return cmd;
@@ -147,6 +148,7 @@ namespace OpenGaussConnector
         /// </returns>
         public new OpenGaussCommand GetUpdateCommand(bool useColumnsForParameterNames)
         {
+            ApplyQuoteCharacters();
             var cmd = (OpenGaussCommand)base.GetUpdateCommand(useColumnsForParameterNames);
             cmd.UpdatedRowSource = UpdateRowSource.None;
             return cmd;
@@ -174,6 +176,7 @@ namespace OpenGaussConnector
         /// </returns>
         public new OpenGaussCommand GetDeleteCommand(bool useColumnsForParameterNames)
         {
+            ApplyQuoteCharacters();
             var cmd = (OpenGaussCommand) base.GetDeleteCommand(useColumnsForParameterNames);
             cmd.UpdatedRowSource = UpdateRowSource.None;
             return cmd;
@@ -281,9 +284,13 @@ namespace OpenGaussConnector
         ///   </PermissionSet>
         /// <exception cref="System.ArgumentNullException">Unquoted identifier parameter cannot be null</exception>
         public override string QuoteIdentifier(string unquotedIdentifier)
-            => unquotedIdentifier == null
-                ? throw new ArgumentNullException(nameof(unquotedIdentifier), "Unquoted identifier parameter cannot be null")
-                : $"{QuotePrefix}{unquotedIdentifier.Replace(QuotePrefix, QuotePrefix + QuotePrefix)}{QuoteSuffix}";
+        {
+            if (unquotedIdentifier == null)
+                throw new ArgumentNullException(nameof(unquotedIdentifier), "Unquoted identifier parameter cannot be null");
+
+            ApplyQuoteCharacters();
+            return $"{QuotePrefix}{unquotedIdentifier.Replace(QuotePrefix, QuotePrefix + QuotePrefix)}{QuoteSuffix}";
+        }
 
         /// <summary>
         /// Given a quoted identifier, returns the correct unquoted form of that identifier, including properly un-escaping any embedded quotes in the identifier.
@@ -301,6 +308,7 @@ namespace OpenGaussConnector
             if (quotedIdentifier == null)
                 throw new ArgumentNullException(nameof(quotedIdentifier), "Quoted identifier parameter cannot be null");
 
+            ApplyQuoteCharacters();
             var unquotedIdentifier = quotedIdentifier.Trim().Replace(QuotePrefix + QuotePrefix, QuotePrefix);
 
             if (unquotedIdentifier.StartsWith(QuotePrefix, StringComparison.Ordinal))
@@ -310,6 +318,40 @@ namespace OpenGaussConnector
                 unquotedIdentifier = unquotedIdentifier.Remove(unquotedIdentifier.Length - 1, 1);
 
             return unquotedIdentifier;
+        }
+
+        void ApplyQuoteCharacters()
+        {
+            var quote = ResolveCompatibilityMode() == OpenGaussCompatibilityMode.B ? "`" : "\"";
+            if (base.QuotePrefix != quote)
+                base.QuotePrefix = quote;
+            if (base.QuoteSuffix != quote)
+                base.QuoteSuffix = quote;
+        }
+
+        OpenGaussCompatibilityMode? ResolveCompatibilityMode()
+        {
+            if (DataAdapter?.SelectCommand?.Connection is not OpenGaussConnection connection)
+                return null;
+
+            if (connection.ResolvedCompatibilityMode is { } resolved)
+                return resolved;
+
+            if (connection.State == ConnectionState.Open)
+            {
+                try
+                {
+                    if (connection.CompatibilityMode is { } mode)
+                        return mode;
+                }
+                catch
+                {
+                    // Fall back to the explicitly configured mode if the server mode cannot be queried here.
+                }
+            }
+
+            var configured = connection.Settings.CompatibilityMode;
+            return configured == OpenGaussCompatibilityMode.Auto ? null : configured;
         }
     }
 }

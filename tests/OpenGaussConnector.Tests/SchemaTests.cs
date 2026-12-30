@@ -14,16 +14,26 @@ namespace OpenGaussConnector.Tests
 {
     public abstract class SchemaTests : SyncOrAsyncTestBase
     {
-        //[Test]
+        [Fact]
         public async Task MetaDataCollections()
         {
             using var conn = OpenConnection();
             var metaDataCollections = await GetSchema(conn, DbMetaDataCollectionNames.MetaDataCollections);
-            Assert.True(metaDataCollections.Rows.Count > 0);
-            foreach (var row in metaDataCollections.Rows.OfType<DataRow>())
+            var expected = new[]
             {
-                var collectionName = (string)row!["CollectionName"];
-                Assert.NotNull(conn.GetSchema(collectionName));
+                "MetaDataCollections", "DataSourceInformation", "Restrictions", "DataTypes", "ReservedWords",
+                "Databases", "Schemata", "Tables", "Columns", "Views", "Users", "Indexes", "IndexColumns",
+                "Constraints", "PrimaryKey", "UniqueKeys", "ForeignKeys", "ConstraintColumns", "Extensions", "Sequences"
+            };
+            var actual = metaDataCollections.Rows.Cast<DataRow>()
+                .Select(r => (string)r["CollectionName"])
+                .ToList();
+            Assert.Equivalent(expected, actual);
+
+            foreach (var collectionName in actual)
+            {
+                var collection = await GetSchema(conn, collectionName);
+                Assert.NotNull(collection);
             }
         }
 
@@ -252,6 +262,31 @@ CREATE TABLE {table} (
         }
 
         [Fact]
+        public async Task Columns_without_restrictions_are_returned()
+        {
+            using var conn = OpenConnection();
+            var table = "columns_all_" + Guid.NewGuid().ToString("N");
+            try
+            {
+                conn.ExecuteNonQuery($"CREATE TABLE {table} (id INT, label VARCHAR(20))");
+                var schema = (string)conn.ExecuteScalar("SELECT current_schema()")!;
+
+                var columns = await GetSchema(conn, "Columns");
+                var rows = columns.Rows.Cast<DataRow>()
+                    .Where(r => (string)r["table_schema"] == schema && (string)r["table_name"] == table)
+                    .ToList();
+
+                Assert.Equal(2, rows.Count);
+                Assert.Equal("integer", rows.Single(r => (string)r["column_name"] == "id")["data_type"]);
+                Assert.NotNull(rows.Single(r => (string)r["column_name"] == "label")["data_type"]);
+            }
+            finally
+            {
+                conn.ExecuteNonQuery($"DROP TABLE IF EXISTS {table}");
+            }
+        }
+
+        [Fact]
         public async Task Extensions()
         {
             using var conn = OpenConnection();
@@ -315,11 +350,67 @@ CREATE TABLE {table} (
         }
 
         [Fact]
+        public async Task Sequences_without_restrictions_skip_inaccessible_sequences()
+        {
+            using var conn = OpenConnection();
+            var name = "seq_meta_all_" + Guid.NewGuid().ToString("N");
+            try
+            {
+                conn.ExecuteNonQuery($"CREATE SEQUENCE {name}");
+                var schema = (string)conn.ExecuteScalar("SELECT current_schema()")!;
+
+                var sequences = await GetSchema(conn, "Sequences");
+                var rows = sequences.Rows.Cast<DataRow>()
+                    .Where(r => (string)r["sequence_schema"] == schema && (string)r["sequence_name"] == name)
+                    .ToList();
+
+                Assert.Single(rows);
+            }
+            finally
+            {
+                conn.ExecuteNonQuery($"DROP SEQUENCE IF EXISTS {name}");
+            }
+        }
+
+        [Fact]
         public async Task Restrictions()
         {
             using var conn = OpenConnection();
             var restrictions = await GetSchema(conn, DbMetaDataCollectionNames.Restrictions);
             Assert.True(restrictions.Rows.Count > 0);
+        }
+
+        [Fact]
+        public async Task Restrictions_cover_all_supported_collections()
+        {
+            using var conn = OpenConnection();
+            var metaDataCollections = await GetSchema(conn, "MetaDataCollections");
+            var collectionNames = metaDataCollections.Rows.Cast<DataRow>()
+                .Select(r => (string)r["CollectionName"])
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var restrictions = await GetSchema(conn, "Restrictions");
+            var restrictedCollections = restrictions.Rows.Cast<DataRow>()
+                .Select(r => (string)r["CollectionName"])
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            Assert.Contains("Databases", restrictedCollections);
+            Assert.DoesNotContain("Database", restrictedCollections);
+            Assert.All(restrictedCollections, name => Assert.Contains(name, collectionNames));
+
+            var expectedRestrictionCounts = new (string Name, int Count)[]
+            {
+                ("DataTypes", 1), ("Databases", 1), ("Schemata", 3), ("Tables", 4), ("Columns", 4),
+                ("Views", 3), ("Users", 1), ("Indexes", 4), ("IndexColumns", 5),
+                ("Constraints", 4), ("PrimaryKey", 4), ("UniqueKeys", 4), ("ForeignKeys", 4),
+                ("ConstraintColumns", 5), ("Extensions", 1), ("Sequences", 3)
+            };
+            foreach (var (name, count) in expectedRestrictionCounts)
+            {
+                var metadata = metaDataCollections.Rows.Cast<DataRow>()
+                    .Single(r => (string)r["CollectionName"] == name);
+                Assert.Equal(count, (int)metadata["NumberOfRestrictions"]);
+                Assert.Equal(count, restrictions.Rows.Cast<DataRow>().Count(r => (string)r["CollectionName"] == name));
+            }
         }
 
         [Fact]
@@ -511,6 +602,58 @@ ALTER TABLE data ADD PRIMARY KEY (id1, id2);");
             finally
             {
                 conn.ExecuteNonQuery("DROP TABLE IF EXISTS data");
+            }
+        }
+
+        [Fact]
+        public async Task Constraint_collection_names_are_case_insensitive()
+        {
+            using var conn = OpenConnection();
+            var suffix = Guid.NewGuid().ToString("N");
+            var parent = "cons_parent_" + suffix;
+            var child = "cons_child_" + suffix;
+            try
+            {
+                conn.ExecuteNonQuery($@"
+CREATE TABLE {parent} (
+    id INT CONSTRAINT pk_{suffix}_parent PRIMARY KEY,
+    code INT CONSTRAINT uq_{suffix}_parent UNIQUE
+);
+CREATE TABLE {child} (
+    id INT PRIMARY KEY,
+    parent_id INT,
+    CONSTRAINT fk_{suffix}_child FOREIGN KEY (parent_id) REFERENCES {parent} (id)
+)");
+                var schema = (string)conn.ExecuteScalar("SELECT current_schema()")!;
+                var db = conn.Database;
+                var parentRestrictions = new string?[] { db, schema, parent, null! };
+                var childRestrictions = new string?[] { db, schema, child, null! };
+
+                var primaryKey = await GetSchema(conn, "PrimaryKey", parentRestrictions);
+                var primaryKeyLower = await GetSchema(conn, "primarykey", parentRestrictions);
+                Assert.Equal("PrimaryKey", primaryKey.TableName);
+                Assert.Equal("PrimaryKey", primaryKeyLower.TableName);
+                Assert.Single(primaryKey.Rows.Cast<DataRow>());
+                Assert.Equal(1, primaryKeyLower.Rows.Count);
+
+                var uniqueKeys = await GetSchema(conn, "UniqueKeys", parentRestrictions);
+                var uniqueKeysLower = await GetSchema(conn, "uniqueKeys", parentRestrictions);
+                Assert.Equal("UniqueKeys", uniqueKeys.TableName);
+                Assert.Equal("UniqueKeys", uniqueKeysLower.TableName);
+                Assert.Single(uniqueKeys.Rows.Cast<DataRow>());
+                Assert.Equal(1, uniqueKeysLower.Rows.Count);
+
+                var foreignKeys = await GetSchema(conn, "ForeignKeys", childRestrictions);
+                var foreignKeysLower = await GetSchema(conn, "foreignkeys", childRestrictions);
+                Assert.Equal("ForeignKeys", foreignKeys.TableName);
+                Assert.Equal("ForeignKeys", foreignKeysLower.TableName);
+                Assert.Single(foreignKeys.Rows.Cast<DataRow>());
+                Assert.Equal(1, foreignKeysLower.Rows.Count);
+            }
+            finally
+            {
+                conn.ExecuteNonQuery($"DROP TABLE IF EXISTS {child}");
+                conn.ExecuteNonQuery($"DROP TABLE IF EXISTS {parent}");
             }
         }
 

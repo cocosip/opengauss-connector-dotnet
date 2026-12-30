@@ -238,9 +238,10 @@ namespace OpenGaussConnector
 
         /// <summary>
         /// Since PostgreSQL 9.3, large objects larger than 2GB can be handled, up to 4TB.
-        /// This property returns true whether the PostgreSQL version is >= 9.3.
+        /// This property returns true when the server exposes the 64-bit large-object functions: PostgreSQL 9.3+
+        /// or openGauss (which reports a PostgreSQL compatibility version of 9.2.4 but provides the 64-bit API).
         /// </summary>
-        public bool Has64BitSupport => Connection.PostgreSqlVersion.IsGreaterOrEqual(9, 3);
+        public bool Has64BitSupport => Connection.OpenGaussVersion is not null || Connection.PostgreSqlVersion.IsGreaterOrEqual(9, 3);
 
         /*
         internal enum Function : uint

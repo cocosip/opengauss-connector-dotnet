@@ -66,13 +66,20 @@ namespace OpenGaussConnector
             table.Rows.Add("DataSourceInformation", 0, 0);
             table.Rows.Add("Restrictions", 0, 0);
             table.Rows.Add("DataTypes", 1, 0);
+            table.Rows.Add("ReservedWords", 0, 0);
             table.Rows.Add("Databases", 1, 1);
+            table.Rows.Add("Schemata", 3, 2);
             table.Rows.Add("Tables", 4, 3);
             table.Rows.Add("Columns", 4, 4);
             table.Rows.Add("Views", 3, 3);
             table.Rows.Add("Users", 1, 1);
             table.Rows.Add("Indexes", 4, 4);
             table.Rows.Add("IndexColumns", 5, 5);
+            table.Rows.Add("Constraints", 4, 4);
+            table.Rows.Add("PrimaryKey", 4, 4);
+            table.Rows.Add("UniqueKeys", 4, 4);
+            table.Rows.Add("ForeignKeys", 4, 4);
+            table.Rows.Add("ConstraintColumns", 5, 5);
             table.Rows.Add("Extensions", 1, 1);
             table.Rows.Add("Sequences", 3, 3);
 
@@ -92,8 +99,11 @@ namespace OpenGaussConnector
             table.Columns.Add("RestrictionDefault", typeof(string));
             table.Columns.Add("RestrictionNumber", typeof(int));
 
-            table.Rows.Add("Database", "Name", "Name", 1);
+            table.Rows.Add("Databases", "Name", "datname", 1);
             table.Rows.Add("DataTypes", "TypeName", "TypeName", 1);
+            table.Rows.Add("Schemata", "Catalog", "catalog_name", 1);
+            table.Rows.Add("Schemata", "Schema", "schema_name", 2);
+            table.Rows.Add("Schemata", "Owner", "schema_owner", 3);
             table.Rows.Add("Tables", "Catalog", "table_catalog", 1);
             table.Rows.Add("Tables", "Schema", "schema_catalog", 2);
             table.Rows.Add("Tables", "Table", "table_name", 3);
@@ -115,6 +125,18 @@ namespace OpenGaussConnector
             table.Rows.Add("IndexColumns", "Table", "table_name", 3);
             table.Rows.Add("IndexColumns", "Index", "index_name", 4);
             table.Rows.Add("IndexColumns", "Column", "column_name", 5);
+            foreach (var collection in new[] { "Constraints", "PrimaryKey", "UniqueKeys", "ForeignKeys" })
+            {
+                table.Rows.Add(collection, "Catalog", "current_database()", 1);
+                table.Rows.Add(collection, "Schema", "pgtn.nspname", 2);
+                table.Rows.Add(collection, "Table", "pgt.relname", 3);
+                table.Rows.Add(collection, "Constraint", "pgc.conname", 4);
+            }
+            table.Rows.Add("ConstraintColumns", "Catalog", "current_database()", 1);
+            table.Rows.Add("ConstraintColumns", "Schema", "n.nspname", 2);
+            table.Rows.Add("ConstraintColumns", "Table", "t.relname", 3);
+            table.Rows.Add("ConstraintColumns", "Constraint", "c.conname", 4);
+            table.Rows.Add("ConstraintColumns", "Column", "a.attname", 5);
             table.Rows.Add("Extensions", "Extension", "extension_name", 1);
             table.Rows.Add("Sequences", "Catalog", "sequence_catalog", 1);
             table.Rows.Add("Sequences", "Schema", "sequence_schema", 2);
@@ -262,7 +284,8 @@ WHERE
             var getColumns = new StringBuilder(@"
 SELECT
     table_catalog, table_schema, table_name, column_name, ordinal_position, column_default, is_nullable,
-    udt_name::regtype::text AS data_type, character_maximum_length, character_octet_length, numeric_precision,
+    CASE WHEN udt_name = 'pg_node_tree' THEN udt_name ELSE udt_name::regtype::text END AS data_type,
+    character_maximum_length, character_octet_length, numeric_precision,
     numeric_precision_radix, numeric_scale, datetime_precision, character_set_catalog, character_set_schema,
     character_set_name, collation_catalog, is_identity, identity_generation, identity_start, identity_increment,
     identity_maximum, identity_minimum, identity_cycle, is_generated, generation_expression, column_comment,
@@ -333,7 +356,10 @@ LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace");
 SELECT current_database() AS sequence_catalog, n.nspname AS sequence_schema, c.relname AS sequence_name
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-WHERE c.relkind = 'z' AND n.nspname NOT IN ('pg_catalog', 'pg_toast')");
+WHERE c.relkind = 'z' AND n.nspname NOT IN ('pg_catalog', 'pg_toast')
+    AND CASE WHEN has_schema_privilege(n.oid, 'USAGE')
+        THEN has_sequence_privilege(c.oid, 'SELECT')
+        ELSE false END");
 
             var sequenceNames = new List<(string Schema, string Name)>();
             using (var command = BuildCommand(conn, getSequences, restrictions, false, "current_database()", "n.nspname", "c.relname"))
@@ -345,28 +371,35 @@ WHERE c.relkind = 'z' AND n.nspname NOT IN ('pg_catalog', 'pg_toast')");
 
             foreach (var (schema, name) in sequenceNames)
             {
-                using var sequenceCommand = new OpenGaussCommand(
-                    $"SELECT start_value, increment_by, max_value, min_value, cache_value, is_cycled, last_value, is_called FROM {QuoteIdentifier(conn, schema)}.{QuoteIdentifier(conn, name)}",
-                    conn);
-                using var sequenceReader = async
-                    ? await sequenceCommand.ExecuteReaderAsync(cancellationToken)
-                    : sequenceCommand.ExecuteReader();
-                if (!(async ? await sequenceReader.ReadAsync(cancellationToken) : sequenceReader.Read()))
-                    continue;
+                try
+                {
+                    using var sequenceCommand = new OpenGaussCommand(
+                        $"SELECT start_value, increment_by, max_value, min_value, cache_value, is_cycled, last_value, is_called FROM {QuoteIdentifier(conn, schema)}.{QuoteIdentifier(conn, name)}",
+                        conn);
+                    using var sequenceReader = async
+                        ? await sequenceCommand.ExecuteReaderAsync(cancellationToken)
+                        : sequenceCommand.ExecuteReader();
+                    if (!(async ? await sequenceReader.ReadAsync(cancellationToken) : sequenceReader.Read()))
+                        continue;
 
-                var row = sequences.NewRow();
-                row["sequence_catalog"] = conn.Database;
-                row["sequence_schema"] = schema;
-                row["sequence_name"] = name;
-                row["start_value"] = Convert.ToInt64(sequenceReader["start_value"]);
-                row["minimum_value"] = Convert.ToInt64(sequenceReader["min_value"]);
-                row["maximum_value"] = Convert.ToInt64(sequenceReader["max_value"]);
-                row["increment"] = Convert.ToInt64(sequenceReader["increment_by"]);
-                row["cycle_option"] = Convert.ToBoolean(sequenceReader["is_cycled"]) ? "YES" : "NO";
-                row["cache_value"] = Convert.ToInt64(sequenceReader["cache_value"]);
-                row["last_value"] = Convert.ToInt64(sequenceReader["last_value"]);
-                row["is_called"] = Convert.ToBoolean(sequenceReader["is_called"]);
-                sequences.Rows.Add(row);
+                    var row = sequences.NewRow();
+                    row["sequence_catalog"] = conn.Database;
+                    row["sequence_schema"] = schema;
+                    row["sequence_name"] = name;
+                    row["start_value"] = Convert.ToInt64(sequenceReader["start_value"]);
+                    row["minimum_value"] = Convert.ToInt64(sequenceReader["min_value"]);
+                    row["maximum_value"] = Convert.ToInt64(sequenceReader["max_value"]);
+                    row["increment"] = Convert.ToInt64(sequenceReader["increment_by"]);
+                    row["cycle_option"] = Convert.ToBoolean(sequenceReader["is_cycled"]) ? "YES" : "NO";
+                    row["cache_value"] = Convert.ToInt64(sequenceReader["cache_value"]);
+                    row["last_value"] = Convert.ToInt64(sequenceReader["last_value"]);
+                    row["is_called"] = Convert.ToBoolean(sequenceReader["is_called"]);
+                    sequences.Rows.Add(row);
+                }
+                catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+                {
+                    continue;
+                }
             }
 
             return sequences;
@@ -502,14 +535,25 @@ FROM
         UNION ALL
         SELECT 'UNIQUE KEY' AS ""CONSTRAINT_TYPE"", 'u' AS ""contype""
 ) mapping_table ON mapping_table.contype = pgc.contype");
-            if ("ForeignKeys".Equals(constraintType))
+            if ("ForeignKeys".Equals(constraintType, StringComparison.OrdinalIgnoreCase))
+            {
+                constraintType = "ForeignKeys";
                 getConstraints.Append(" and pgc.contype='f'");
-            else if ("PrimaryKey".Equals(constraintType))
+            }
+            else if ("PrimaryKey".Equals(constraintType, StringComparison.OrdinalIgnoreCase))
+            {
+                constraintType = "PrimaryKey";
                 getConstraints.Append(" and pgc.contype='p'");
-            else if ("UniqueKeys".Equals(constraintType))
+            }
+            else if ("UniqueKeys".Equals(constraintType, StringComparison.OrdinalIgnoreCase))
+            {
+                constraintType = "UniqueKeys";
                 getConstraints.Append(" and pgc.contype='u'");
+            }
             else
+            {
                 constraintType = "Constraints";
+            }
 
             using var command = BuildCommand(conn, getConstraints, restrictions, false, "current_database()", "pgtn.nspname", "pgt.relname", "pgc.conname");
             using var adapter = new OpenGaussDataAdapter(command);
